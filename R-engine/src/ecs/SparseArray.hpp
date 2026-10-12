@@ -78,7 +78,8 @@ public:
 
     void erase(size_type pos)
     {
-        if (pos < _data.size()) {
+        if (pos < _data.size())
+        {
             _data[pos].reset();
         }
     }
@@ -88,8 +89,10 @@ public:
         auto it = std::find_if(
             _data.begin(),
             _data.end(),
-            [&v](value_type const &e) { return std::addressof(e) == std::addressof(v); });
-        if (it == _data.end()) {
+            [&v](value_type const &e)
+            { return std::addressof(e) == std::addressof(v); });
+        if (it == _data.end())
+        {
             throw std::out_of_range("SparseArray::get_index: not an element of this array");
         }
         return static_cast<size_type>(std::distance(_data.begin(), it));
@@ -100,7 +103,8 @@ private:
 
     void _growTo(size_type pos)
     {
-        if (pos >= _data.size()) {
+        if (pos >= _data.size())
+        {
             _data.resize(pos + 1);
         }
     }

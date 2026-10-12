@@ -19,8 +19,7 @@ add_executable(r-type ${SOURCES})
 
 target_include_directories(r-type
     PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/ecs
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/components
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/systems
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 target_link_libraries(r-type PRIVATE sfml-graphics)
+target_link_libraries(r-type PRIVATE r-engine)
