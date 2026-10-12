@@ -8,9 +8,7 @@ add_library(r-engine STATIC
     src/graphics/GraphicsManager.cpp
     src/input/InputManager.cpp
     src/resources/ResourceManager.cpp
-    src/sound/SoundManager.cpp
     src/network/NetworkManager.cpp
-    src/scripting/ScriptManager.cpp
 )
 
 set_target_properties(r-engine PROPERTIES CXX_STANDARD 20)

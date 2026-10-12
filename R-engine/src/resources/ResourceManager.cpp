@@ -60,5 +60,5 @@ sf::SoundBuffer &rengine::ResourceManager::getSoundBuffer(std::string const &pat
 sf::Font &rengine::ResourceManager::getFont(std::string const &path)
 {
     return getOrLoad(_fonts, path, resolve(path),
-        [](sf::Font &font, std::filesystem::path const &f) { return font.loadFromFile(f); });
+        [](sf::Font &font, std::filesystem::path const &f) { return font.openFromFile(f); });
 }

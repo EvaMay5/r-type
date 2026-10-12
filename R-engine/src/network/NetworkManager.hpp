@@ -24,8 +24,6 @@ namespace rengine
     class NetworkManager
     {
     public:
-        using Endpoint = asio::ip::udp::endpoint;
-
         explicit NetworkManager(Engine &engine) : _engine(engine) {};
         
         void startup();
