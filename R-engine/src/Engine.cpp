@@ -58,21 +58,21 @@ void rengine::Engine::shutdown()
 void rengine::Engine::run(UpdateCallback const &update)
 {
     using clock = std::chrono::steady_clock;
-    const auto tick = std::chrono::duration_cast<clock::duration>(
-        std::chrono::duration<double>(1.0 / _config.tickRate));
-    const auto maxLag = tick * 5;
+    // const auto tick = std::chrono::duration_cast<clock::duration>(
+    //     std::chrono::duration<double>(1.0 / _config.tickRate));
+    // const auto maxLag = tick * 5;
 
     startup();
     _running = true;
-    auto previous = clock::now();
-    clock::duration lag{0};
-
+    // auto previous = clock::now();
+    // clock::duration lag{0};
+    
     while (_running) {
-        auto const now = clock::now();
-        lag = std::min(lag + (now - previous), maxLag);
-        previous = now;
+        // auto const now = clock::now();
+        // lag = std::min(lag + (now - previous), maxLag);
+        // previous = now;
 
-        while (lag >= tick && _running) {
+        // while (lag >= tick && _running) {
             _inputManager.update();
             _networkManager.update();
             _graphicsManager.clear();
@@ -82,11 +82,12 @@ void rengine::Engine::run(UpdateCallback const &update)
             if (update) {
                 update(*this);
             }
-            lag -= tick;
-        }
-        if (_running) {
+            // lag -= tick;
+        // }
+
+        // if (_running) {
             _graphicsManager.display();
-        }
+        // }
     }
 }
 

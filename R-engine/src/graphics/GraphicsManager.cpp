@@ -5,6 +5,8 @@
 ** GraphicsManager
 */
 
+#include <iostream>
+
 #include "GraphicsManager.hpp"
 #include "Engine.hpp"
 
@@ -48,7 +50,6 @@ void rengine::GraphicsManager::display() {
     for (const auto& cmd : _commandsQueue) {
         if (!cmd.texture)
             continue;
-
         _sprite.setTexture(*cmd.texture);
         _sprite.setTextureRect(cmd.textureRect);
         _sprite.setPosition(cmd.position);
@@ -57,5 +58,6 @@ void rengine::GraphicsManager::display() {
 
         _window.draw(_sprite);
     }
+    _commandsQueue.clear();
     _window.display();
 }

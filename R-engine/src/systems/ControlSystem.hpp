@@ -24,29 +24,30 @@ namespace rengine
 
         void operator()(Engine &e) override
         {
-            // using Key = rengine::InputManager::Key;
-            // auto const &controllables = r.getComponents<Controllable>();
-            // auto &velocities = r.getComponents<Velocity>();
+            using Key = rengine::InputManager::Key;
+            auto &inputManager = e.getInputManager();
+            const auto &controllables = e.getRegistry().getComponents<Controllable>();
+            auto &velocities = e.getRegistry().getComponents<Velocity>();
 
-            // constexpr float speed = 5.f;
-            // float vx = 0.f, vy = 0.f;
-            // if (input.isKeyDown(Key::Left))
-            //     vx -= speed;
-            // if (input.isKeyDown(Key::Right))
-            //     vx += speed;
-            // if (input.isKeyDown(Key::Up))
-            //     vy -= speed;
-            // if (input.isKeyDown(Key::Down))
-            //     vy += speed;
+            constexpr float speed = 5.f;
+            float vx = 0.f, vy = 0.f;
+            if (inputManager.isKeyPressed(Key::Left))
+                vx -= speed;
+            if (inputManager.isKeyPressed(Key::Right))
+                vx += speed;
+            if (inputManager.isKeyPressed(Key::Up))
+                vy -= speed;
+            if (inputManager.isKeyPressed(Key::Down))
+                vy += speed;
 
-            // for (std::size_t i = 0; i < controllables.size() && i < velocities.size(); ++i)
-            // {
-            //     if (controllables[i] && velocities[i])
-            //     {
-            //         velocities[i]->x = vx;
-            //         velocities[i]->y = vy;
-            //     }
-            // }
+            for (std::size_t i = 0; i < controllables.size() && i < velocities.size(); ++i)
+            {
+                if (controllables[i] && velocities[i])
+                {
+                    velocities[i]->x = vx;
+                    velocities[i]->y = vy;
+                }
+            }
         }
     };
 }

@@ -36,8 +36,15 @@ std::filesystem::path rengine::ResourceManager::resolve(std::filesystem::path co
 
 sf::Texture &rengine::ResourceManager::getTexture(std::string const &path)
 {
-    return getOrLoad(_textures, path, resolve(path),
-        [](sf::Texture &t, std::filesystem::path const &f) { return t.loadFromFile(f); });
+    if (auto it = _textures.find(path); it != _textures.end()) {
+        return it->second;
+    }
+    sf::Texture texture;
+    if (!texture.loadFromFile(resolve(path)))
+    {
+        return _textures.emplace(path, _defaultTexture).first->second;
+    }
+    return _textures.emplace(path, std::move(texture)).first->second;
 }
 
 sf::SoundBuffer &rengine::ResourceManager::getSoundBuffer(std::string const &path)
