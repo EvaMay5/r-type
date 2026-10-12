@@ -1,5 +1,5 @@
 # CMake
-build
+build*
 
 # vscode
 /.vscode
@@ -11,3 +11,5 @@ build
 .DS_Store
 # Windows
 Thumbs.db
+# vcpkg
+vcpkg_installed

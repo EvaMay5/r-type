@@ -8,36 +8,47 @@
 #ifndef DRAWSYSTEM_HPP_
 #define DRAWSYSTEM_HPP_
 
-#include "Registry.hpp"
-#include "Position.hpp"
-#include "Drawable.hpp"
-#include <SFML/Window.hpp>
+#include <algorithm>
+#include <vector>
 #include <SFML/Graphics.hpp>
+#include "ISystem.hpp"
+#include "Registry.hpp"
+#include "Transform.hpp"
+#include "Sprite.hpp"
+#include "ResourceManager.hpp"
 
-class DrawSystem
+namespace rengine
 {
-public:
-    DrawSystem() = default;
-    ~DrawSystem() = default;
+    class DrawSystem : public ISystem
+    {
+    public:
+        DrawSystem() = default;
+        ~DrawSystem() = default;
 
-    void operator()(Registry &r, sf::RenderWindow &window) {
-        auto const &positions = r.getComponents<Position>();
-        auto const &drawables = r.getComponents<Drawable>();
+        void operator()(Engine &e) override
+        {
+            auto const &transforms = e.getRegistry().getComponents<Transform>();
+            auto const &sprites = e.getRegistry().getComponents<Sprite>();
 
-        for (std::size_t i = 0; i < positions.size() && i < drawables.size(); ++i) {
-            auto const &position = positions[i];
-            auto const &drawable = drawables[i];
-            if (position && drawable) {
-                sf::RectangleShape shape(drawable->size);
-                shape.setFillColor(drawable->color);
-                shape.setPosition(position->x, position->y);
-                window.draw(shape);
+            for (std::size_t i = 0; i < transforms.size() && i < sprites.size(); ++i)
+            {
+                auto const &transform = transforms[i];
+                auto const &sprite = sprites[i];
+                if (transform && sprite)
+                {
+                    DrawCommand cmd;
+                    cmd.texture = e.getRessourceManager().getTexture(sprite->texture);
+                    cmd.textureRect = sprite->textureRect;
+                    cmd.position = transform->position;
+                    cmd.rotation = transform->rotation;
+                    cmd.scale = transform->scale;
+                    cmd.zIndex = sprite->zIndex;
+
+                    e.getGraphicsManager().draw(cmd);
+                }
             }
         }
-    }
-
-protected:
-private:
-};
+    };
+}
 
 #endif /* !DRAWSYSTEM_HPP_ */

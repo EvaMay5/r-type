@@ -5,12 +5,113 @@
 ** Engine.cpp
 */
 
+#include <chrono>
 #include "Engine.hpp"
+#include "Controllable.hpp"
+#include "Transform.hpp"
+#include "Sprite.hpp"
+#include "Velocity.hpp"
+#include "ControlSystem.hpp"
+#include "DrawSystem.hpp"
+#include "PositionSystem.hpp"
 
-rengine::Engine::Engine()
+rengine::Engine::Engine(EngineConfig config) :
+    _config(std::move(config)),
+    _resourcesManager(*this),
+    _graphicsManager(*this),
+    _inputManager(*this),
+    _networkManager(*this)
 {
+    registerDefaultComponents();
+    registerDefaultSystems();
 }
 
 rengine::Engine::~Engine()
 {
+    shutdown();
+}
+
+void rengine::Engine::startup()
+{
+    if (_started) {
+        return;
+    }
+    _resourcesManager.startup();
+    _graphicsManager.startup();
+    _inputManager.startup();
+    _networkManager.startup();
+    _started = true;
+}
+
+void rengine::Engine::shutdown()
+{
+    if (!_started) {
+        return;
+    }
+    _networkManager.shutdown();
+    _inputManager.shutdown();
+    _graphicsManager.shutdown();
+    _resourcesManager.shutdown();
+    _started = false;
+}
+
+void rengine::Engine::run(UpdateCallback const &update)
+{
+    using clock = std::chrono::steady_clock;
+    // const auto tick = std::chrono::duration_cast<clock::duration>(
+    //     std::chrono::duration<double>(1.0 / _config.tickRate));
+    // const auto maxLag = tick * 5;
+
+    startup();
+    _running = true;
+    // auto previous = clock::now();
+    // clock::duration lag{0};
+    
+    while (_running) {
+        // auto const now = clock::now();
+        // lag = std::min(lag + (now - previous), maxLag);
+        // previous = now;
+
+        // while (lag >= tick && _running) {
+            _inputManager.update();
+            _networkManager.update();
+            _graphicsManager.clear();
+            for (auto &system : _systems) {
+                system->operator()(*this);
+            }
+            if (update) {
+                update(*this);
+            }
+            // lag -= tick;
+        // }
+
+        // if (_running) {
+            _graphicsManager.display();
+        // }
+    }
+}
+
+void rengine::Engine::quit()
+{
+    _running = false;
+}
+
+void rengine::Engine::registerSystem(std::unique_ptr<ISystem> &system)
+{
+    _systems.push_back(std::move(system));
+}
+
+void rengine::Engine::registerDefaultComponents()
+{
+    _registry.registerComponent<Transform>();
+    _registry.registerComponent<Velocity>();
+    _registry.registerComponent<Sprite>();
+    _registry.registerComponent<Controllable>();
+}
+
+void rengine::Engine::registerDefaultSystems()
+{
+    _systems.emplace_back(std::make_unique<ControlSystem>());
+    _systems.emplace_back(std::make_unique<DrawSystem>());
+    _systems.emplace_back(std::make_unique<PositionSystem>());
 }
