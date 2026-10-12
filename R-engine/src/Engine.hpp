@@ -17,7 +17,6 @@
 #include "input/InputManager.hpp"
 #include "network/NetworkManager.hpp"
 #include "resources/ResourceManager.hpp"
-#include "sound/SoundManager.hpp"
 
 namespace rengine
 {
@@ -55,7 +54,6 @@ namespace rengine
         GraphicsManager &graphics() { return _graphics; }
         InputManager &input() { return _input; }
         ResourceManager &resources() { return _resources; }
-        SoundManager &sound() { return _sound; }
         NetworkManager &network() { return _network; }
 
     private:
@@ -64,7 +62,6 @@ namespace rengine
         ResourceManager _resources;
         GraphicsManager _graphics;
         InputManager _input;
-        SoundManager _sound;
         NetworkManager _network;
         std::vector<System> _systems;
         bool _started = false;

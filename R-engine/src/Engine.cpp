@@ -18,7 +18,6 @@ rengine::Engine::Engine(EngineConfig config)
       _resources(*this),
       _graphics(*this),
       _input(*this),
-      _sound(*this),
       _network(*this)
 {
     _registry.registerComponent<Position>();
@@ -41,7 +40,6 @@ void rengine::Engine::startup()
     _resources.startup();
     _graphics.startup();
     _input.startup();
-    _sound.startup();
     _network.startup();
     _started = true;
 }
@@ -52,7 +50,6 @@ void rengine::Engine::shutdown()
         return;
     }
     _network.shutdown();
-    _sound.shutdown();
     _input.shutdown();
     _graphics.shutdown();
     _resources.shutdown();
@@ -85,7 +82,6 @@ void rengine::Engine::run(UpdateCallback const &update)
             if (update) {
                 update(*this);
             }
-            _sound.update();
             lag -= tick;
         }
         if (_running) {
