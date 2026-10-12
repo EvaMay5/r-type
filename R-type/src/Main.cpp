@@ -5,29 +5,20 @@
 ** main
 */
 
-#include "SparseArray.hpp"
-#include "Registry.hpp"
-#include "Position.hpp"
-#include "Velocity.hpp"
-#include "Drawable.hpp"
-#include "Controllable.hpp"
-#include "PositionSystem.hpp"
-#include "ControlSystem.hpp"
-#include "DrawSystem.hpp"
+#include "Engine.hpp"
+#include "components/Controllable.hpp"
+#include "components/Drawable.hpp"
+#include "components/Position.hpp"
+#include "components/Velocity.hpp"
+#include "systems/ControlSystem.hpp"
+#include "systems/PositionSystem.hpp"
 
 int main() {
-    sf::RenderWindow window(sf::VideoMode(800, 600), "R-Type");
-    window.setFramerateLimit(60);
+    rengine::Engine engine({.title = "R-Type", .width = 800, .height = 600});
+    Registry &r = engine.registry();
 
-    Registry r;
-    r.registerComponent<Position>();
-    r.registerComponent<Velocity>();
-    r.registerComponent<Drawable>();
-    r.registerComponent<Controllable>();
-
-    PositionSystem positionSystem;
-    ControlSystem controlSystem;
-    DrawSystem drawSystem;
+    engine.addSystem([](rengine::Engine &e) { ControlSystem{}(e.registry(), e.input()); });
+    engine.addSystem([](rengine::Engine &e) { PositionSystem{}(e.registry()); });
 
     // The movable entity: all four components
     entity_t player = r.spawnEntity();
@@ -43,19 +34,9 @@ int main() {
         r.addComponent(wall, Drawable{{60.f, 60.f}, sf::Color::Red});
     }
 
-    while (window.isOpen()) {
-        sf::Event event;
-        while (window.pollEvent(event)) {
-            if (event.type == sf::Event::Closed) {
-                window.close();
-            }
+    engine.run([](rengine::Engine &e) {
+        if (e.input().isKeyPressed(rengine::InputManager::Key::Escape)) {
+            e.quit();
         }
-
-        controlSystem(r);
-        positionSystem(r);
-
-        window.clear();
-        drawSystem(r, window);
-        window.display();
-    }
+    });
 }
