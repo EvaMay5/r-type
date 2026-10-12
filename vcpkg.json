@@ -1,0 +1,11 @@
+{
+  "name": "rtype",
+  "version-string": "0.1.0",
+  "dependencies": [
+    {
+      "name": "sfml",
+      "features": ["graphics", "audio"]
+    },
+    "asio"
+  ]
+}
