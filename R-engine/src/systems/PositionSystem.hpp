@@ -8,9 +8,9 @@
 #ifndef POSITIONSYSTEM_HPP_
 #define POSITIONSYSTEM_HPP_
 
-#include "Registry.hpp"
-#include "Position.hpp"
-#include "Velocity.hpp"
+#include "ecs/Registry.hpp"
+#include "components/Position.hpp"
+#include "components/Velocity.hpp"
 
 class PositionSystem
 {
