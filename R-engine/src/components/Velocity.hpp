@@ -8,9 +8,11 @@
 #ifndef VELOCITY_HPP_
 #define VELOCITY_HPP_
 
-struct Velocity {
-    float x;
-    float y;
-};
+namespace rengine {
+    struct Velocity {
+        float x;
+        float y;
+    };
+}
 
 #endif /* !VELOCITY_HPP_ */

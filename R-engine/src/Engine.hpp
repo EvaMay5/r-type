@@ -12,11 +12,12 @@
 #include <functional>
 #include <string>
 #include <vector>
-#include "ecs/Registry.hpp"
-#include "graphics/GraphicsManager.hpp"
-#include "input/InputManager.hpp"
-#include "network/NetworkManager.hpp"
-#include "resources/ResourceManager.hpp"
+#include "ISystem.hpp"
+#include "Registry.hpp"
+#include "GraphicsManager.hpp"
+#include "InputManager.hpp"
+#include "NetworkManager.hpp"
+#include "ResourceManager.hpp"
 
 namespace rengine
 {
@@ -33,39 +34,40 @@ namespace rengine
     {
     public:
         using UpdateCallback = std::function<void(Engine &)>;
-        using System = std::function<void(Engine &)>;
 
-        explicit Engine(EngineConfig config = {});
+        Engine(EngineConfig config = {});
         ~Engine();
 
         Engine(Engine const &) = delete;
         Engine &operator=(Engine const &) = delete;
 
-        void startup();
-        void shutdown();
-
         void run(UpdateCallback const &update = {});
         void quit();
 
-        void addSystem(System system);
+        void registerSystem(std::unique_ptr<ISystem> &system);
 
-        EngineConfig const &config() const { return _config; }
-        Registry &registry() { return _registry; }
-        GraphicsManager &graphics() { return _graphics; }
-        InputManager &input() { return _input; }
-        ResourceManager &resources() { return _resources; }
-        NetworkManager &network() { return _network; }
+        EngineConfig const &getConfig() const { return _config; }
+        Registry &getRegistry() { return _registry; }
+        GraphicsManager &getGraphicsManager() { return _graphicsManager; }
+        InputManager &getInputManager() { return _inputManager; }
+        ResourceManager &getRessourceManager() { return _resourcesManager; }
+        NetworkManager &getNetworkManager() { return _networkManager; }
 
     private:
         EngineConfig _config;
         Registry _registry;
-        ResourceManager _resources;
-        GraphicsManager _graphics;
-        InputManager _input;
-        NetworkManager _network;
-        std::vector<System> _systems;
+        ResourceManager _resourcesManager;
+        GraphicsManager _graphicsManager;
+        InputManager _inputManager;
+        NetworkManager _networkManager;
+        std::vector<std::unique_ptr<ISystem>> _systems;
         bool _started = false;
         bool _running = false;
+
+        void startup();
+        void shutdown();
+        void registerDefaultComponents();
+        void registerDefaultSystems();
     };
 }
 

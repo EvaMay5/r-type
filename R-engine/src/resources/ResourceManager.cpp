@@ -9,27 +9,16 @@
 #include "ResourceManager.hpp"
 #include "Engine.hpp"
 
-namespace
+rengine::ResourceManager::ResourceManager(Engine &engine) : _engine(engine)
 {
-    template <typename Asset, typename Loader>
-    Asset &getOrLoad(std::unordered_map<std::string, Asset> &cache,
-        std::string const &key, std::filesystem::path const &file, Loader load)
-    {
-        if (auto it = cache.find(key); it != cache.end()) {
-            return it->second;
-        }
-        Asset asset;
-        if (!load(asset, file)) {
-            throw std::runtime_error("ResourceManager: cannot load " + file.string());
-        }
-        return cache.emplace(key, std::move(asset)).first->second;
-    }
+    sf::Image img(sf::Vector2u(32, 32), sf::Color::Magenta);
+    _defaultTexture.loadFromImage(img);
 }
 
 void rengine::ResourceManager::startup()
 {
     if (_root.empty()) {
-        _root = _engine.config().assetsRoot;
+        _root = _engine.getConfig().assetsRoot;
     }
 }
 

@@ -8,6 +8,8 @@
 #ifndef CONTROLLABLE_HPP_
 #define CONTROLLABLE_HPP_
 
-struct Controllable {};
+namespace rengine {
+    struct Controllable {};
+}
 
 #endif /* !CONTROLLABLE_HPP_ */

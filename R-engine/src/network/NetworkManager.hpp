@@ -6,7 +6,7 @@
 */
 
 #ifndef NETWORKMANAGER_HPP_
-    #define NETWORKMANAGER_HPP_
+#define NETWORKMANAGER_HPP_
 
 #include <array>
 #include <cstdint>
@@ -24,7 +24,7 @@ namespace rengine
     class NetworkManager
     {
     public:
-        explicit NetworkManager(Engine &engine) : _engine(engine) {};
+        NetworkManager(Engine &engine) : _engine(engine) {};
         
         void startup();
         void shutdown();

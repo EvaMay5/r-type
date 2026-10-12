@@ -6,7 +6,7 @@
 */
 
 #ifndef RESOURCEMANAGER_HPP_
-    #define RESOURCEMANAGER_HPP_
+#define RESOURCEMANAGER_HPP_
 
 #include <filesystem>
 #include <string>
@@ -22,16 +22,17 @@ namespace rengine
     class ResourceManager
     {
     public:
-        explicit ResourceManager(Engine &engine) : _engine(engine) {}
+        ResourceManager(Engine &engine);
 
         void startup();
         void shutdown();
 
         void setRoot(std::filesystem::path root) { _root = std::move(root); }
-        std::filesystem::path const &root() const { return _root; }
+        std::filesystem::path const &getRoot() const { return _root; }
         std::filesystem::path resolve(std::filesystem::path const &path) const;
 
         sf::Texture &getTexture(std::string const &path);
+        sf::Texture &getDefaultTexture() { return _defaultTexture; };
         sf::SoundBuffer &getSoundBuffer(std::string const &path);
         sf::Font &getFont(std::string const &path);
 
@@ -39,8 +40,28 @@ namespace rengine
         Engine &_engine;
         std::filesystem::path _root;
         std::unordered_map<std::string, sf::Texture> _textures;
+        sf::Texture _defaultTexture;
         std::unordered_map<std::string, sf::SoundBuffer> _soundBuffers;
         std::unordered_map<std::string, sf::Font> _fonts;
+
+        template <typename Asset, typename Loader>
+        Asset &getOrLoad(
+            std::unordered_map<std::string, Asset> &cache,
+            std::string const &key,
+            std::filesystem::path const &file,
+            Loader load)
+        {
+            if (auto it = cache.find(key); it != cache.end())
+            {
+                return it->second;
+            }
+            Asset asset;
+            if (!load(asset, file))
+            {
+                throw std::runtime_error("ResourceManager: cannot load " + file.string());
+            }
+            return cache.emplace(key, std::move(asset)).first->second;
+        }
     };
 }
 

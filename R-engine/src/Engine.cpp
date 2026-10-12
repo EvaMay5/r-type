@@ -5,26 +5,25 @@
 ** Engine.cpp
 */
 
-#include "Engine.hpp"
 #include <chrono>
-#include "components/Controllable.hpp"
-#include "components/Drawable.hpp"
-#include "components/Position.hpp"
-#include "components/Sprite.hpp"
-#include "components/Velocity.hpp"
+#include "Engine.hpp"
+#include "Controllable.hpp"
+#include "Transform.hpp"
+#include "Sprite.hpp"
+#include "Velocity.hpp"
+#include "ControlSystem.hpp"
+#include "DrawSystem.hpp"
+#include "PositionSystem.hpp"
 
-rengine::Engine::Engine(EngineConfig config)
-    : _config(std::move(config)),
-      _resources(*this),
-      _graphics(*this),
-      _input(*this),
-      _network(*this)
+rengine::Engine::Engine(EngineConfig config) :
+    _config(std::move(config)),
+    _resourcesManager(*this),
+    _graphicsManager(*this),
+    _inputManager(*this),
+    _networkManager(*this)
 {
-    _registry.registerComponent<Position>();
-    _registry.registerComponent<Velocity>();
-    _registry.registerComponent<Drawable>();
-    _registry.registerComponent<Sprite>();
-    _registry.registerComponent<Controllable>();
+    registerDefaultComponents();
+    registerDefaultSystems();
 }
 
 rengine::Engine::~Engine()
@@ -37,10 +36,10 @@ void rengine::Engine::startup()
     if (_started) {
         return;
     }
-    _resources.startup();
-    _graphics.startup();
-    _input.startup();
-    _network.startup();
+    _resourcesManager.startup();
+    _graphicsManager.startup();
+    _inputManager.startup();
+    _networkManager.startup();
     _started = true;
 }
 
@@ -49,19 +48,19 @@ void rengine::Engine::shutdown()
     if (!_started) {
         return;
     }
-    _network.shutdown();
-    _input.shutdown();
-    _graphics.shutdown();
-    _resources.shutdown();
+    _networkManager.shutdown();
+    _inputManager.shutdown();
+    _graphicsManager.shutdown();
+    _resourcesManager.shutdown();
     _started = false;
 }
 
 void rengine::Engine::run(UpdateCallback const &update)
 {
     using clock = std::chrono::steady_clock;
-    auto const tick = std::chrono::duration_cast<clock::duration>(
+    const auto tick = std::chrono::duration_cast<clock::duration>(
         std::chrono::duration<double>(1.0 / _config.tickRate));
-    auto const maxLag = tick * 5;
+    const auto maxLag = tick * 5;
 
     startup();
     _running = true;
@@ -74,10 +73,11 @@ void rengine::Engine::run(UpdateCallback const &update)
         previous = now;
 
         while (lag >= tick && _running) {
-            _input.update();
-            _network.update();
+            _inputManager.update();
+            _networkManager.update();
+            _graphicsManager.clear();
             for (auto &system : _systems) {
-                system(*this);
+                system->operator()(*this);
             }
             if (update) {
                 update(*this);
@@ -85,7 +85,7 @@ void rengine::Engine::run(UpdateCallback const &update)
             lag -= tick;
         }
         if (_running) {
-            _graphics.draw();
+            _graphicsManager.display();
         }
     }
 }
@@ -95,7 +95,22 @@ void rengine::Engine::quit()
     _running = false;
 }
 
-void rengine::Engine::addSystem(System system)
+void rengine::Engine::registerSystem(std::unique_ptr<ISystem> &system)
 {
     _systems.push_back(std::move(system));
+}
+
+void rengine::Engine::registerDefaultComponents()
+{
+    _registry.registerComponent<Transform>();
+    _registry.registerComponent<Velocity>();
+    _registry.registerComponent<Sprite>();
+    _registry.registerComponent<Controllable>();
+}
+
+void rengine::Engine::registerDefaultSystems()
+{
+    _systems.emplace_back(std::make_unique<ControlSystem>());
+    _systems.emplace_back(std::make_unique<DrawSystem>());
+    _systems.emplace_back(std::make_unique<PositionSystem>());
 }

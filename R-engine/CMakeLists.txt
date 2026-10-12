@@ -15,6 +15,13 @@ set_target_properties(r-engine PROPERTIES CXX_STANDARD 20)
 
 target_include_directories(r-engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/components
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/systems
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ecs
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/input
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/network
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/resources
 )
 
 # Standalone Asio (no Boost)

@@ -11,10 +11,12 @@
 #include <string>
 #include <SFML/System/Vector2.hpp>
 
-struct Sprite {
-    std::string texture;
-    sf::Vector2f scale{1.f, 1.f};
-    int z = 0;
-};
+namespace rengine {
+    struct Sprite {
+        std::string texture;
+        sf::IntRect textureRect;
+        int zIndex = 0;
+    };
+}
 
 #endif /* !SPRITE_HPP_ */

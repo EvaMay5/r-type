@@ -6,7 +6,7 @@
 */
 
 #ifndef INPUT_MANAGER_HPP_
-    #define INPUT_MANAGER_HPP_
+#define INPUT_MANAGER_HPP_
 
 #include <bitset>
 #include <SFML/Window/Keyboard.hpp>
@@ -20,7 +20,7 @@ namespace rengine
     public:
         using Key = sf::Keyboard::Key;
 
-        explicit InputManager(Engine &engine) : _engine(engine) {}
+        InputManager(Engine &engine) : _engine(engine) {}
 
         void startup();
         void shutdown();
