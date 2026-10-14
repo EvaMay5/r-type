@@ -26,7 +26,9 @@ int main() {
         .texture = "player.png",
         .textureRect = {{0, 0}, {100, 100}},
     });
-    r.addComponent(player, rengine::Controllable{});
+    r.addComponent(player, rengine::Controllable{
+        .speed = 3.f
+    });
 
     engine.run();
 }

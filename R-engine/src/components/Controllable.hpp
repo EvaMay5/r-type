@@ -9,7 +9,9 @@
 #define CONTROLLABLE_HPP_
 
 namespace rengine {
-    struct Controllable {};
+    struct Controllable {
+        float speed = 1.f;
+    };
 }
 
 #endif /* !CONTROLLABLE_HPP_ */

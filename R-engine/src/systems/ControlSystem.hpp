@@ -29,23 +29,18 @@ namespace rengine
             const auto &controllables = e.getRegistry().getComponents<Controllable>();
             auto &velocities = e.getRegistry().getComponents<Velocity>();
 
-            constexpr float speed = 5.f;
-            float vx = 0.f, vy = 0.f;
-            if (inputManager.isKeyPressed(Key::Left))
-                vx -= speed;
-            if (inputManager.isKeyPressed(Key::Right))
-                vx += speed;
-            if (inputManager.isKeyPressed(Key::Up))
-                vy -= speed;
-            if (inputManager.isKeyPressed(Key::Down))
-                vy += speed;
+            int vx = 0, vy = 0;
+            if (inputManager.isKeyPressed(Key::Left)) vx = -1;
+            if (inputManager.isKeyPressed(Key::Right)) vx = 1;
+            if (inputManager.isKeyPressed(Key::Up)) vy = -1;
+            if (inputManager.isKeyPressed(Key::Down)) vy = 1;
 
             for (std::size_t i = 0; i < controllables.size() && i < velocities.size(); ++i)
             {
                 if (controllables[i] && velocities[i])
                 {
-                    velocities[i]->x = vx;
-                    velocities[i]->y = vy;
+                    velocities[i]->x = vx * controllables[i]->speed;
+                    velocities[i]->y = vy * controllables[i]->speed;
                 }
             }
         }
