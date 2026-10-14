@@ -31,13 +31,13 @@ namespace rengine
 
             constexpr float speed = 5.f;
             float vx = 0.f, vy = 0.f;
-            if (inputManager.isKeyPressed(Key::Left))
+            if (inputManager.isKeyDown(Key::Left))
                 vx -= speed;
-            if (inputManager.isKeyPressed(Key::Right))
+            if (inputManager.isKeyDown(Key::Right))
                 vx += speed;
-            if (inputManager.isKeyPressed(Key::Up))
+            if (inputManager.isKeyDown(Key::Up))
                 vy -= speed;
-            if (inputManager.isKeyPressed(Key::Down))
+            if (inputManager.isKeyDown(Key::Down))
                 vy += speed;
 
             for (std::size_t i = 0; i < controllables.size() && i < velocities.size(); ++i)
