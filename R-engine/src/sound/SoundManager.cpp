@@ -10,7 +10,7 @@
 
 rengine::SoundManager::SoundManager(Engine &engine) :
     _engine(engine),
-    _sprite(engine.getRessourceManager().getDefaultTexture())
+
 {}
 
 void rengine::SoundManager::shutdown()
@@ -44,9 +44,10 @@ void rengine::SoundManager::play(const SoundCommand &command)
 
 void rengine::SoundManager::update()
 {
-    for (auto &sound : _playing)
-        if (sound.getStatus() == sf::SoundSource::Stopped) {
-            _playing.erase(sound)
+    for (auto it = _playing.begin(); it != _playing.end();) {
+        if (_playing.at(it).getStatus() == sf::SoundSource::Stopped) {
+            _playing.erase(it);
+        }
     }
     for (const auto &cmd : _commandsQueue) {
         if (!cmd.buffer)

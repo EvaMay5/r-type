@@ -22,7 +22,7 @@ namespace rengine
     class Engine;
 
     struct SoundCommand {
-        const sf::SoundBuffer <std::unique_ptr> buffer = nullptr;
+        const std::shared_ptr<sf::SoundBuffer> buffer = nullptr;
         float volume = 100.f;
         float pitch = 1.f;
         float pan = 0.f;
@@ -50,7 +50,8 @@ class SoundManager
     private:
         Engine &_engine;
         std::vector<SoundCommand> _commandsQueue;
-        std::list<sf::Sound> _playing;
+        std::vector<sf::Sound> _playing;
+        std::unique_ptr<sf::Music> _music;
     };
 }
 #endif /* !SOUNDMANAGER_HPP_ */
