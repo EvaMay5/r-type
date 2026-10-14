@@ -20,7 +20,8 @@ rengine::Engine::Engine(EngineConfig config) :
     _resourcesManager(*this),
     _graphicsManager(*this),
     _inputManager(*this),
-    _networkManager(*this)
+    _networkManager(*this),
+    _soundManager(*this)
 {
     registerDefaultComponents();
     registerDefaultSystems();
@@ -40,6 +41,7 @@ void rengine::Engine::startup()
     _graphicsManager.startup();
     _inputManager.startup();
     _networkManager.startup();
+    _soundManager.startup();
     _started = true;
 }
 
@@ -52,6 +54,7 @@ void rengine::Engine::shutdown()
     _inputManager.shutdown();
     _graphicsManager.shutdown();
     _resourcesManager.shutdown();
+    _soundManager.shutdown();
     _started = false;
 }
 

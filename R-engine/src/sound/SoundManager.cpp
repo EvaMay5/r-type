@@ -10,6 +10,7 @@
 
 rengine::SoundManager::SoundManager(Engine &engine) :
     _engine(engine),
+    _music(NULL)
 
 {}
 
@@ -44,9 +45,9 @@ void rengine::SoundManager::play(const SoundCommand &command)
 
 void rengine::SoundManager::update()
 {
-    for (auto it = _playing.begin(); it != _playing.end();) {
-        if (_playing.at(it).getStatus() == sf::SoundSource::Stopped) {
-            _playing.erase(it);
+    for (auto it = _playing.begin(); it != _playing.end(); it++) {
+        if (it->getStatus() == sf::SoundSource::Stopped) {
+            it = _playing.erase(it);
         }
     }
     for (const auto &cmd : _commandsQueue) {
