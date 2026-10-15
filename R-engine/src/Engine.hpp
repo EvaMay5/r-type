@@ -14,6 +14,7 @@
 #include <vector>
 #include "ISystem.hpp"
 #include "Registry.hpp"
+#include "EventBus.hpp"
 #include "GraphicsManager.hpp"
 #include "InputManager.hpp"
 #include "NetworkManager.hpp"
@@ -48,6 +49,7 @@ namespace rengine
 
         EngineConfig const &getConfig() const { return _config; }
         Registry &getRegistry() { return _registry; }
+        EventBus &getEventBus() { return _eventBus; }
         GraphicsManager &getGraphicsManager() { return _graphicsManager; }
         InputManager &getInputManager() { return _inputManager; }
         ResourceManager &getRessourceManager() { return _resourcesManager; }
@@ -56,6 +58,7 @@ namespace rengine
     private:
         EngineConfig _config;
         Registry _registry;
+        EventBus _eventBus;
         ResourceManager _resourcesManager;
         GraphicsManager _graphicsManager;
         InputManager _inputManager;
