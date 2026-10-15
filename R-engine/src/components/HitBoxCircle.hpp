@@ -10,8 +10,7 @@
 
 namespace rengine {
     struct HitBoxCircle {
-        int width;
-        int height;
+        int radius;
     };
 }
 
