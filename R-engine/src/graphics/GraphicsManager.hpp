@@ -15,11 +15,11 @@ namespace rengine
     class Engine;
 
     struct DrawCommand {
-        std::optional<sf::Texture> texture;
+        std::reference_wrapper<const sf::Texture> texture;
+        std::optional<sf::IntRect> textureRect;
         sf::Vector2f position;
         sf::Angle rotation = sf::radians(0.f);
         sf::Vector2f scale{1.f, 1.f};
-        std::optional<sf::IntRect> textureRect;
         int zIndex = 0;
     };
 

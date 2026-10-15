@@ -48,9 +48,7 @@ void rengine::GraphicsManager::display() {
     });
 
     for (const auto& cmd : _commandsQueue) {
-        if (!cmd.texture)
-            continue;
-        _sprite.setTexture(*cmd.texture, true);
+        _sprite.setTexture(cmd.texture, true);
         if (cmd.textureRect.has_value()) {
             _sprite.setTextureRect(*cmd.textureRect);
         }
