@@ -5,8 +5,10 @@
 ** InputManager
 */
 
-#include "InputManager.hpp"
 #include "Engine.hpp"
+#include "InputManager.hpp"
+#include "OnKeyPressed.hpp"
+#include "OnKeyReleased.hpp"
 
 void rengine::InputManager::startup()
 {
@@ -35,16 +37,6 @@ bool rengine::InputManager::isKeyUp(Key key) const
     return !sf::Keyboard::isKeyPressed(key);
 }
 
-void rengine::InputManager::addKeyPressedCallback(KeyPressedCallback f)
-{
-    _keyPressedCallbacks.push_back(f);
-}
-
-void rengine::InputManager::addKeyReleasedCallback(KeyReleasedCallback f)
-{
-    _keyReleasedCallbacks.push_back(f);
-}
-
 void rengine::InputManager::onClose(const sf::Event::Closed &)
 {
     _engine.quit();
@@ -52,14 +44,10 @@ void rengine::InputManager::onClose(const sf::Event::Closed &)
 
 void rengine::InputManager::onKeyPressed(const sf::Event::KeyPressed &event)
 {
-    for (const auto &callback : _keyPressedCallbacks) {
-        callback(event);
-    }
+    _engine.getEventBus().publish(OnKeyPressed{event});
 }
 
 void rengine::InputManager::onKeyReleased(const sf::Event::KeyReleased &event)
 {
-    for (const auto &callback : _keyReleasedCallbacks) {
-        callback(event);
-    }
+    _engine.getEventBus().publish(OnKeyReleased{event});
 }
