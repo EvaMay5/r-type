@@ -28,13 +28,15 @@ int main() {
         .texture = "player.gif",
         .textureRect = {{0, 0}, {0, 0}},
     });
+    r.addComponent(player, rengine::Controllable{
+        .speed = 3.f
+    });
     r.addComponent(player, rengine::SpriteSheet{
         .cellWidth = 33,
         .cellHeight = 36,
         .cellsCount = 8,
         .offsetx = 264});
     r.addComponent(player, rengine::Animator{.frameRate = 150});
-    r.addComponent(player, rengine::Controllable{});
 
     engine.run();
 }
