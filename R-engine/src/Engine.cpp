@@ -78,6 +78,7 @@ void rengine::Engine::run(UpdateCallback const &update)
         // while (lag >= tick && _running) {
             _inputManager.update();
             _networkManager.update();
+            _soundManager.update();
             _graphicsManager.clear();
             for (auto &system : _systems) {
                 system->operator()(*this);
