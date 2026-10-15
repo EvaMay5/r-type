@@ -30,10 +30,10 @@ namespace rengine
             auto &velocities = e.getRegistry().getComponents<Velocity>();
 
             int vx = 0, vy = 0;
-            if (inputManager.isKeyPressed(Key::Left)) vx = -1;
-            if (inputManager.isKeyPressed(Key::Right)) vx = 1;
-            if (inputManager.isKeyPressed(Key::Up)) vy = -1;
-            if (inputManager.isKeyPressed(Key::Down)) vy = 1;
+            if (inputManager.isKeyDown(Key::Left)) vx = -1;
+            if (inputManager.isKeyDown(Key::Right)) vx = 1;
+            if (inputManager.isKeyDown(Key::Up)) vy = -1;
+            if (inputManager.isKeyDown(Key::Down)) vy = 1;
 
             for (std::size_t i = 0; i < controllables.size() && i < velocities.size(); ++i)
             {

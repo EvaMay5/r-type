@@ -19,7 +19,7 @@ namespace rengine
         sf::Vector2f position;
         sf::Angle rotation = sf::radians(0.f);
         sf::Vector2f scale{1.f, 1.f};
-        sf::IntRect textureRect;
+        std::optional<sf::IntRect> textureRect;
         int zIndex = 0;
     };
 

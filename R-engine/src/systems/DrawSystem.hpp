@@ -37,7 +37,7 @@ namespace rengine
                 if (transform && sprite)
                 {
                     DrawCommand cmd;
-                    cmd.texture = e.getRessourceManager().getTexture(sprite->texture);
+                    cmd.texture = sprite->texture;
                     cmd.textureRect = sprite->textureRect;
                     cmd.position = transform->position;
                     cmd.rotation = transform->rotation;
