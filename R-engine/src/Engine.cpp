@@ -11,6 +11,13 @@
 #include "Transform.hpp"
 #include "Sprite.hpp"
 #include "Velocity.hpp"
+#include "AlwaysMoving.hpp"
+#include "Life.hpp"
+#include "Damages.hpp"
+#include "Heal.hpp"
+#include "HitBoxRectangle.hpp"
+#include "HitBoxCircle.hpp"
+#include "KeepInWindow.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
@@ -107,6 +114,13 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Velocity>();
     _registry.registerComponent<Sprite>();
     _registry.registerComponent<Controllable>();
+    _registry.registerComponent<AlwaysMoving>();
+    _registry.registerComponent<Damages>();
+    _registry.registerComponent<HitBoxRectangle>();
+    _registry.registerComponent<HitBoxCircle>();
+    _registry.registerComponent<Heal>();
+    _registry.registerComponent<Life>();
+    _registry.registerComponent<KeepInWindow>();
 }
 
 void rengine::Engine::registerDefaultSystems()
