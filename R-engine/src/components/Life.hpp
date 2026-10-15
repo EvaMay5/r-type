@@ -12,6 +12,8 @@ namespace rengine {
     struct Life {
         int currentLife;
         int maxLife;
+
+        Life(int maxLife) : maxLife(maxLife), currentLife(maxLife) {};
     };
 }
 

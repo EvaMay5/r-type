@@ -10,7 +10,9 @@
 
 namespace rengine {
     struct Heal {
-        int heal;
+        int amount;
+
+        Heal(int amount) : amount(amount) {}; 
     };
 }
 

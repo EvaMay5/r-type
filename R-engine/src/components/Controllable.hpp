@@ -11,6 +11,9 @@
 namespace rengine {
     struct Controllable {
         float speed = 1.f;
+
+        Controllable() {};
+        Controllable(float speed) : speed(speed) {};
     };
 }
 
