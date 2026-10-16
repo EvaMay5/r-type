@@ -8,45 +8,58 @@
 #ifndef COLLISIONSYSTEM_HPP_
 #define COLLISIONSYSTEM_HPP_
 
+#include "Engine.hpp"
 #include "ISystem.hpp"
 #include "Transform.hpp"
-#include "HitBoxCircle.hpp"
-#include "HitBoxRectangle.hpp"
+#include "HitBox.hpp"
+#include "CollisionEvent.hpp"
 
 namespace rengine
 {
     class CollisionSystem : public ISystem
     {
-    public:
-        CollisionSystem() = default;
-        ~CollisionSystem() = default;
+        public:
+            CollisionSystem() = default;
+            ~CollisionSystem() = default;
 
-        void operator()(Engine &e) override
-        {
-            const auto &transforms = e.getRegistry().getComponents<Transform>();
-            const auto &r_hitboxes = e.getRegistry().getComponents<HitBoxRectangle>();
-            const auto &c_hitboxes = e.getRegistry().getComponents<HitBoxCircle>();
-
-            for (std::size_t i = 0; i < transforms.size() && i < hitboxes.size(); ++i)
+            void operator()(Engine &e) override
             {
-                auto const &transform = transforms[i];
-                auto const &c_hitbox = hitboxes[i];
-                auto const &r_hitbox = hitboxes[i];
-                if (!transform || !(c_hitbox || r_hitbox))
-                    continue
-                for (std::size_t j = i; j < transforms.size() && j < hitboxes.size(); ++i)
+                const auto &hitboxes = e.getRegistry().getComponents<HitBox>();
+
+                for (std::size_t i = 0; i < hitboxes.size(); ++i)
                 {
-                    
+                    auto const &hitbox1 = hitboxes[i];
+                    if (!hitbox1)
+                        continue;
+                    for (std::size_t j = i; j < hitboxes.size(); ++j)
+                    {
+                        auto const &hitbox2 = hitboxes[i];
+                        if (!hitbox2)
+                            continue;
+                    }
                 }
             }
-        }
 
-    private:
-        void check_collision()
-        {
-
-        }
+        private:
+            void check_collision(Engine &e, std::size_t i, std::size_t j,
+                const std::optional<rengine::HitBox> &hitbox1,
+                const std::optional<rengine::HitBox> &hitbox2)
+            {
+                const auto &transforms = e.getRegistry().getComponents<Transform>();
+                if (i >= transforms.size() || j >= transforms.size())
+                    return;
+                const auto &t1 = transforms[i];
+                const auto &t2 = transforms[j];
+                if (!t1 || !t2)
+                    return;
+                hitbox1->shape->setPosition(t1->position);
+                hitbox2->shape->setPosition(t2->position);
+                if (hitbox1->shape->getGlobalBounds().intersects(hitbox2->shape->getGlobalBounds()))
+                    e.getEventBus().publish<CollisionEvent>(CollisionEvent{.e1 = e.getRegistry().entityFromIndex(i),
+                        .e2 = e.getRegistry().entityFromIndex(j)});
+            }
     };
+
 }
 
 #endif /* !COLLISIONSYSTEM_HPP_ */
