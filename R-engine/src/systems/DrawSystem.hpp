@@ -37,7 +37,7 @@ namespace rengine
                 if (transform && sprite)
                 {
                     DrawCommand cmd {
-                        .texture = std::ref(sprite->texture),
+                        .texture = sprite->texture,
                         .textureRect = sprite->textureRect,
                         .position = transform->position,
                         .rotation = transform->rotation,

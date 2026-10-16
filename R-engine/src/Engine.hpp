@@ -45,7 +45,7 @@ namespace rengine
         void run(UpdateCallback const &update = {});
         void quit();
 
-        void registerSystem(std::unique_ptr<ISystem> &system);
+        void registerSystem(std::unique_ptr<ISystem> system);
 
         EngineConfig const &getConfig() const { return _config; }
         Registry &getRegistry() { return _registry; }
