@@ -19,7 +19,7 @@ void rengine::GraphicsManager::startup()
 {
     auto const &config = _engine.getConfig();
 
-    _window.create(sf::VideoMode({config.width, config.height}), config.title);
+    _window.create(sf::VideoMode({config.width, config.height}), config.title, sf::Style::Default);
     if (config.vsync) {
         _window.setVerticalSyncEnabled(true);
     } else {
