@@ -11,7 +11,6 @@
 #include "Transform.hpp"
 #include "Sprite.hpp"
 #include "Velocity.hpp"
-#include "AlwaysMoving.hpp"
 #include "Life.hpp"
 #include "Damages.hpp"
 #include "Heal.hpp"
@@ -117,7 +116,6 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Controllable>();
     _registry.registerComponent<SpriteSheet>();
     _registry.registerComponent<Animator>();
-    _registry.registerComponent<AlwaysMoving>();
     _registry.registerComponent<Damages>();
     _registry.registerComponent<HitBoxRectangle>();
     _registry.registerComponent<HitBoxCircle>();

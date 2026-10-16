@@ -20,23 +20,12 @@ int main() {
     rengine::Registry &r = engine.getRegistry();
 
     rengine::entity_t player = r.spawnEntity();
-    r.addComponent(player, rengine::Transform{
-        .position{10.f, 10.f}
-    });
-    r.addComponent(player, rengine::Velocity{0.f, 0.f});
-    r.addComponent(player, rengine::Sprite{
-        .texture = "player.gif",
-        .textureRect = {{0, 0}, {0, 0}},
-    });
-    r.addComponent(player, rengine::Controllable{
-        .speed = 3.f
-    });
-    r.addComponent(player, rengine::SpriteSheet{
-        .cellWidth = 33,
-        .cellHeight = 36,
-        .cellsCount = 8,
-        .offsetx = 264});
-    r.addComponent(player, rengine::Animator{.frameRate = 150});
+    r.addComponent(player, rengine::Sprite(engine.getRessourceManager().getTexture("assets/player.gif")));
+    r.addComponent(player, rengine::SpriteSheet(33, 36, 8, 264, 0));
+    r.addComponent(player, rengine::Animator(150));
+    r.addComponent(player, rengine::Transform(10, 10));
+    r.addComponent(player, rengine::Velocity());
+    r.addComponent(player, rengine::Controllable(3));
 
     engine.run();
 }

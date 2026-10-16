@@ -13,9 +13,14 @@
 
 namespace rengine {
     struct Sprite {
-        std::string texture;
-        sf::IntRect textureRect;
+        sf::Texture texture;
+        std::optional<sf::IntRect> textureRect = std::nullopt;
         int zIndex = 0;
+
+        Sprite(const sf::Texture &texture) : texture(texture) {};
+        Sprite(const sf::Texture &texture, int zIndex) : texture(texture), zIndex(zIndex) {};
+        Sprite(const sf::Texture &texture, int offsetX, int offsetY, int sizeX, int sizeY) : texture(texture), textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY})) {};
+        Sprite(const sf::Texture &texture, int offsetX, int offsetY, int sizeX, int sizeY, int zIndex) : texture(texture), textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY})), zIndex(zIndex) {};
     };
 }
 

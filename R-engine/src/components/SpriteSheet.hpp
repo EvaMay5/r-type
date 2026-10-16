@@ -13,11 +13,14 @@
 
 namespace rengine {
     struct SpriteSheet {
-        int cellWidth = 0;
-        int cellHeight = 0;
-        int cellsCount = 0;
-        int offsetx = 0;
-        int offsety = 0;
+        int cellWidth;
+        int cellHeight;
+        int cellsCount;
+        int offsetX = 0;
+        int offsetY = 0;
+
+        SpriteSheet(int cellWidth, int cellHeight, int cellsCount) : cellWidth(cellWidth), cellHeight(cellHeight), cellsCount(cellsCount) {};
+        SpriteSheet(int cellWidth, int cellHeight, int cellsCount, int offsetX, int offsetY) : cellWidth(cellWidth), cellHeight(cellHeight), cellsCount(cellsCount), offsetX(offsetX), offsetY(offsetY) {};
     };
 }
 

@@ -15,6 +15,9 @@ namespace rengine {
         int idx = 0;
         int frameRate = 100;
         sf::Clock clock;
+
+        Animator() {};
+        Animator(int frameRate) : frameRate(frameRate) {};
     };
 }
 
