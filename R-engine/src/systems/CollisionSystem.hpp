@@ -24,26 +24,27 @@ namespace rengine
 
             void operator()(Engine &e) override
             {
-                const auto &hitboxes = e.getRegistry().getComponents<HitBox>();
+                auto &hitboxes = e.getRegistry().getComponents<HitBox>();
 
                 for (std::size_t i = 0; i < hitboxes.size(); ++i)
                 {
-                    auto const &hitbox1 = hitboxes[i];
+                    auto &hitbox1 = hitboxes[i];
                     if (!hitbox1)
                         continue;
-                    for (std::size_t j = i; j < hitboxes.size(); ++j)
+                    for (std::size_t j = i + 1; j < hitboxes.size(); ++j)
                     {
-                        auto const &hitbox2 = hitboxes[i];
+                        auto &hitbox2 = hitboxes[j];
                         if (!hitbox2)
                             continue;
+                        check_collision(e, i, j, hitbox1, hitbox2);
                     }
                 }
             }
 
         private:
             void check_collision(Engine &e, std::size_t i, std::size_t j,
-                const std::optional<rengine::HitBox> &hitbox1,
-                const std::optional<rengine::HitBox> &hitbox2)
+                std::optional<rengine::HitBox> &hitbox1,
+                std::optional<rengine::HitBox> &hitbox2)
             {
                 const auto &transforms = e.getRegistry().getComponents<Transform>();
                 if (i >= transforms.size() || j >= transforms.size())
@@ -52,9 +53,9 @@ namespace rengine
                 const auto &t2 = transforms[j];
                 if (!t1 || !t2)
                     return;
-                hitbox1->shape->setPosition(t1->position);
-                hitbox2->shape->setPosition(t2->position);
-                if (hitbox1->shape->getGlobalBounds().intersects(hitbox2->shape->getGlobalBounds()))
+                hitbox1->setPosition(t1->position);
+                hitbox2->setPosition(t2->position);
+                if (hitbox1->getGlobalBounds().findIntersection(hitbox2->getGlobalBounds()))
                     e.getEventBus().publish<CollisionEvent>(CollisionEvent{.e1 = e.getRegistry().entityFromIndex(i),
                         .e2 = e.getRegistry().entityFromIndex(j)});
             }
