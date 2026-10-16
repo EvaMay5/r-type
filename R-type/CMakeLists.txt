@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 set(SOURCES
     src/Main.cpp
+    src/NetworkTest.cpp
 )
 
 add_executable(r-type ${SOURCES})
