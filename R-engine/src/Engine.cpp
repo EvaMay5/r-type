@@ -21,6 +21,7 @@
 #include "PositionSystem.hpp"
 #include "AnimationSystem.hpp"
 #include "CollisionSystem.hpp"
+#include "LifeSystem.hpp"
 
 rengine::Engine::Engine(EngineConfig config) :
     _config(std::move(config)),
@@ -130,4 +131,5 @@ void rengine::Engine::registerDefaultSystems()
     _systems.emplace_back(std::make_unique<PositionSystem>());
     _systems.emplace_back(std::make_unique<AnimationSystem>());
     _systems.emplace_back(std::make_unique<CollisionSystem>());
+    _systems.emplace_back(std::make_unique<LifeSystem>(*this));
 }
