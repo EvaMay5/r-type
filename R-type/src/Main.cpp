@@ -16,6 +16,10 @@
 #include "PositionSystem.hpp"
 #include "Animation.hpp"
 #include "NetworkTest.hpp"
+#include "Life.hpp"
+#include "Damages.hpp"
+#include "DeathEvent.hpp"
+#include "HitBox.hpp"
 #include "PlayerShip.hpp"
 #include "ShipAnimationSystem.hpp"
 
@@ -45,7 +49,12 @@ int main(int ac, char **av) {
         {"tiltDown", rengine::AnimationClip(SHIP_W, SHIP_H, {{1, SHIP_ROW}, {0, SHIP_ROW}}, 300, false)},
     });
 
+    engine.getEventBus().subscribe<rengine::DeathEvent>([&r](const rengine::DeathEvent &e) {
+        r.killEntity(e.entity);
+    });
+
     rengine::entity_t player = r.spawnEntity();
+    r.addComponent(player, rengine::HitBox(34, 18));
     r.addComponent(player, rengine::Sprite(res.getTexture("assets/player.gif")));
     r.addComponent(player, rengine::Animation(shipAnimations, "idle"));
     r.addComponent(player, rengine::Transform(10, 300));
