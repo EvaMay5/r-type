@@ -10,6 +10,7 @@
 #include "Controllable.hpp"
 #include "Transform.hpp"
 #include "Sprite.hpp"
+#include "Animation.hpp"
 #include "Velocity.hpp"
 #include "Life.hpp"
 #include "Damages.hpp"
@@ -104,7 +105,7 @@ void rengine::Engine::quit()
     _running = false;
 }
 
-void rengine::Engine::registerSystem(std::unique_ptr<ISystem> &system)
+void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system)
 {
     _systems.push_back(std::move(system));
 }
@@ -115,8 +116,7 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Velocity>();
     _registry.registerComponent<Sprite>();
     _registry.registerComponent<Controllable>();
-    _registry.registerComponent<SpriteSheet>();
-    _registry.registerComponent<Animator>();
+    _registry.registerComponent<Animation>();
     _registry.registerComponent<Damages>();
     _registry.registerComponent<HitBox>();
     _registry.registerComponent<Heal>();

@@ -8,12 +8,14 @@
 #ifndef SPRITE_HPP_
 #define SPRITE_HPP_
 
-#include <string>
-#include <SFML/System/Vector2.hpp>
+#include <functional>
+#include <optional>
+#include <SFML/Graphics/Rect.hpp>
+#include <SFML/Graphics/Texture.hpp>
 
 namespace rengine {
     struct Sprite {
-        sf::Texture texture;
+        std::reference_wrapper<const sf::Texture> texture;
         std::optional<sf::IntRect> textureRect = std::nullopt;
         int zIndex = 0;
 
