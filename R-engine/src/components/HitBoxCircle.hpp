@@ -11,6 +11,8 @@
 namespace rengine {
     struct HitBoxCircle {
         int radius;
+
+        HitBoxCircle(int radius) : radius(radius) {};
     };
 }
 

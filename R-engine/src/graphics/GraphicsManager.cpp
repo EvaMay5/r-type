@@ -48,10 +48,10 @@ void rengine::GraphicsManager::display() {
     });
 
     for (const auto& cmd : _commandsQueue) {
-        if (!cmd.texture)
-            continue;
-        _sprite.setTexture(*cmd.texture);
-        _sprite.setTextureRect(cmd.textureRect);
+        _sprite.setTexture(cmd.texture, true);
+        if (cmd.textureRect.has_value()) {
+            _sprite.setTextureRect(*cmd.textureRect);
+        }
         _sprite.setPosition(cmd.position);
         _sprite.setRotation(cmd.rotation);
         _sprite.setScale(cmd.scale);

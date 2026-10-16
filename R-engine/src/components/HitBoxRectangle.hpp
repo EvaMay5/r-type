@@ -13,6 +13,8 @@ namespace rengine {
     struct HitBoxRectangle {
         int width;
         int height;
+
+        HitBoxRectangle(int width, int height) : width(width), height(height) {}; 
     };
 }
 

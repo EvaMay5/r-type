@@ -10,7 +10,9 @@
 
 namespace rengine {
     struct Damages {
-        int damage;
+        int amount;
+
+        Damages(int amount) : amount(amount) {};
     };
 }
 
