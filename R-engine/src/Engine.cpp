@@ -11,9 +11,16 @@
 #include "Transform.hpp"
 #include "Sprite.hpp"
 #include "Velocity.hpp"
+#include "Life.hpp"
+#include "Damages.hpp"
+#include "Heal.hpp"
+#include "HitBoxRectangle.hpp"
+#include "HitBoxCircle.hpp"
+#include "KeepInWindow.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
+#include "AnimationSystem.hpp"
 
 rengine::Engine::Engine(EngineConfig config) :
     _config(std::move(config)),
@@ -107,6 +114,14 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Velocity>();
     _registry.registerComponent<Sprite>();
     _registry.registerComponent<Controllable>();
+    _registry.registerComponent<SpriteSheet>();
+    _registry.registerComponent<Animator>();
+    _registry.registerComponent<Damages>();
+    _registry.registerComponent<HitBoxRectangle>();
+    _registry.registerComponent<HitBoxCircle>();
+    _registry.registerComponent<Heal>();
+    _registry.registerComponent<Life>();
+    _registry.registerComponent<KeepInWindow>();
 }
 
 void rengine::Engine::registerDefaultSystems()
@@ -114,4 +129,5 @@ void rengine::Engine::registerDefaultSystems()
     _systems.emplace_back(std::make_unique<ControlSystem>());
     _systems.emplace_back(std::make_unique<DrawSystem>());
     _systems.emplace_back(std::make_unique<PositionSystem>());
+    _systems.emplace_back(std::make_unique<AnimationSystem>());
 }
