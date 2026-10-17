@@ -10,9 +10,13 @@
 
 namespace rengine {
     struct Velocity {
-        float x;
-        float y;
+        float x = 0;
+        float y = 0;
+
+        Velocity() {};
+        Velocity(float x, float y) : x(x), y(y) {};
     };
+
 }
 
 #endif /* !VELOCITY_HPP_ */

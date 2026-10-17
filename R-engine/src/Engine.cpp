@@ -10,10 +10,22 @@
 #include "Controllable.hpp"
 #include "Transform.hpp"
 #include "Sprite.hpp"
+#include "Animation.hpp"
 #include "Velocity.hpp"
+#include "Life.hpp"
+#include "Damages.hpp"
+#include "Heal.hpp"
+#include "HitBox.hpp"
+#include "KeepInWindow.hpp"
+#include "Team.hpp"
+#include "ScrollingBackground.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
+#include "BackgroundScrollSystem.hpp"
+#include "AnimationSystem.hpp"
+#include "CollisionSystem.hpp"
+#include "LifeSystem.hpp"
 
 rengine::Engine::Engine(EngineConfig config) :
     _config(std::move(config)),
@@ -100,7 +112,7 @@ void rengine::Engine::quit()
     _running = false;
 }
 
-void rengine::Engine::registerSystem(std::unique_ptr<ISystem> &system)
+void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system)
 {
     _systems.push_back(std::move(system));
 }
@@ -111,11 +123,23 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Velocity>();
     _registry.registerComponent<Sprite>();
     _registry.registerComponent<Controllable>();
+    _registry.registerComponent<Animation>();
+    _registry.registerComponent<Damages>();
+    _registry.registerComponent<HitBox>();
+    _registry.registerComponent<Heal>();
+    _registry.registerComponent<Life>();
+    _registry.registerComponent<KeepInWindow>();
+    _registry.registerComponent<Team>();
+    _registry.registerComponent<ScrollingBackground>();
 }
 
 void rengine::Engine::registerDefaultSystems()
 {
     _systems.emplace_back(std::make_unique<ControlSystem>());
+    _systems.emplace_back(std::make_unique<BackgroundScrollSystem>());
     _systems.emplace_back(std::make_unique<DrawSystem>());
     _systems.emplace_back(std::make_unique<PositionSystem>());
+    _systems.emplace_back(std::make_unique<AnimationSystem>());
+    _systems.emplace_back(std::make_unique<CollisionSystem>());
+    _systems.emplace_back(std::make_unique<LifeSystem>(*this));
 }

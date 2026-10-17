@@ -36,14 +36,14 @@ namespace rengine
                 auto const &sprite = sprites[i];
                 if (transform && sprite)
                 {
-                    DrawCommand cmd;
-                    cmd.texture = e.getRessourceManager().getTexture(sprite->texture);
-                    cmd.textureRect = sprite->textureRect;
-                    cmd.position = transform->position;
-                    cmd.rotation = transform->rotation;
-                    cmd.scale = transform->scale;
-                    cmd.zIndex = sprite->zIndex;
-
+                    DrawCommand cmd {
+                        .texture = sprite->texture,
+                        .textureRect = sprite->textureRect,
+                        .position = transform->position,
+                        .rotation = transform->rotation,
+                        .scale = transform->scale,
+                        .zIndex = sprite->zIndex,
+                    };
                     e.getGraphicsManager().draw(cmd);
                 }
             }

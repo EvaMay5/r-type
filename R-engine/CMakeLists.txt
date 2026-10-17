@@ -24,6 +24,7 @@ target_include_directories(r-engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/network
     ${CMAKE_CURRENT_SOURCE_DIR}/src/resources
     ${CMAKE_CURRENT_SOURCE_DIR}/src/sound
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/event_bus
 )
 
 # Standalone Asio (no Boost)
