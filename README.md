@@ -98,12 +98,26 @@ The developer documentation is in [`docs/`](docs/index.md):
 - [Contributing](docs/contributing.md): branches, commits and pull requests
 
 The docs are plain Markdown, so you can read them on GitHub. To browse them as a
-website with search:
+website with search, first install MkDocs and the `pymdown-extensions` plugin
+(needed for the diagrams). Pick **one** of these:
 
 ```sh
-pip install mkdocs pymdown-extensions
+# Ubuntu / Debian
+sudo apt install mkdocs python3-pymdownx
+
+# Any Linux, macOS or Windows (with pipx)
+pipx install mkdocs
+pipx inject mkdocs pymdown-extensions
+```
+
+Then, from the root of the repository:
+
+```sh
 mkdocs serve        # then open http://127.0.0.1:8000
 ```
+
+> On recent Ubuntu/Debian, `pip install` fails with an `externally-managed-environment`
+> error. Use `apt` or `pipx` as shown above.
 
 ---
 
