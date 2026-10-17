@@ -18,6 +18,7 @@
 #include "HitBox.hpp"
 #include "KeepInWindow.hpp"
 #include "Team.hpp"
+#include "KillWhenOutOfWindow.hpp"
 #include "ScrollingBackground.hpp"
 #include "Invinsible.hpp"
 #include "ControlSystem.hpp"
@@ -33,7 +34,8 @@ rengine::Engine::Engine(EngineConfig config) :
     _resourcesManager(*this),
     _graphicsManager(*this),
     _inputManager(*this),
-    _networkManager(*this)
+    _networkManager(*this),
+    _soundManager(*this)
 {
     registerDefaultComponents();
     registerDefaultSystems();
@@ -53,6 +55,7 @@ void rengine::Engine::startup()
     _graphicsManager.startup();
     _inputManager.startup();
     _networkManager.startup();
+    _soundManager.startup();
     _started = true;
 }
 
@@ -65,6 +68,7 @@ void rengine::Engine::shutdown()
     _inputManager.shutdown();
     _graphicsManager.shutdown();
     _resourcesManager.shutdown();
+    _soundManager.shutdown();
     _started = false;
 }
 
@@ -88,6 +92,7 @@ void rengine::Engine::run(UpdateCallback const &update)
         // while (lag >= tick && _running) {
             _inputManager.update();
             _networkManager.update();
+            _soundManager.update();
             _graphicsManager.clear();
             for (auto &system : _systems) {
                 system->operator()(*this);
@@ -129,6 +134,7 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Team>();
     _registry.registerComponent<ScrollingBackground>();
     _registry.registerComponent<Invinsible>();
+    _registry.registerComponent<KillWhenOutOfWindow>();
 }
 
 void rengine::Engine::registerDefaultSystems()

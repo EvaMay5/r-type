@@ -6,6 +6,7 @@
 */
 
 #include <memory>
+#include <iostream>
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "Controllable.hpp"
@@ -17,10 +18,12 @@
 #include "Life.hpp"
 #include "Damages.hpp"
 #include "Team.hpp"
+#include "KeepInWindow.hpp"
 #include "DeathEvent.hpp"
 #include "HitBox.hpp"
 #include "PlayerShip.hpp"
 #include "ShipAnimationSystem.hpp"
+#include "ScrollingBackground.hpp"
 #include "OnKeyReleased.hpp"
 
 int main() {
@@ -44,16 +47,26 @@ int main() {
         r.killEntity(e.entity);
     });
 
+    auto &bgTexture = res.getTexture("assets/background.png");
+    bgTexture.setRepeated(true);
+    float bgScale = 450.f / bgTexture.getSize().y;
+
+    rengine::entity_t background = r.spawnEntity();
+    r.addComponent(background, rengine::Sprite(bgTexture, -10));
+    r.addComponent(background, rengine::Transform(0, 0, 0, bgScale));
+    r.addComponent(background, rengine::ScrollingBackground(50));
+
     rengine::entity_t player = r.spawnEntity();
     r.addComponent(player, rengine::HitBox(34, 18));
     r.addComponent(player, rengine::Sprite(res.getTexture("assets/player.gif")));
     r.addComponent(player, rengine::Animation(shipAnimations, "idle"));
     r.addComponent(player, rengine::Transform(10, 300));
     r.addComponent(player, rengine::Velocity());
-    r.addComponent(player, rengine::Controllable(3));
+    r.addComponent(player, rengine::Controllable(2));
     r.addComponent(player, rtype::PlayerShip{});
     r.addComponent(player, rengine::Life(3));
     r.addComponent(player, rengine::Team(1));
+    r.addComponent(player, rengine::KeepInWindow());
 
     auto enemyAnimations = std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
@@ -62,19 +75,22 @@ int main() {
     engine.getEventBus().subscribe<rengine::OnKeyReleased>([&engine, &r, &player, &enemyAnimations](const rengine::OnKeyReleased &e) {
         if (e.event.code == sf::Keyboard::Key::Space) {
             auto const &transforms = engine.getRegistry().getComponents<rengine::Transform>();
-            if (player >= transforms.size())
+            auto const &sprites = engine.getRegistry().getComponents<rengine::Sprite>();
+            if (player >= transforms.size() || player >= sprites.size())
                 return;
             auto const &transform = transforms[player];
-            if (!transform)
+            auto const &sprite = sprites[player];
+            if (!transform || !sprite)
                 return;
             rengine::entity_t missile = r.spawnEntity();
-            r.addComponent(missile, rengine::Sprite(engine.getRessourceManager().getTexture("assets/enemy.gif")));
-            r.addComponent(missile, rengine::Animation(enemyAnimations, "fly"));
-            r.addComponent(missile, rengine::Transform(transform->position.x, transform->position.y));
-            r.addComponent(missile, rengine::Velocity(2, 0));
-            r.addComponent(missile, rengine::HitBox(34, 18));
+            const auto size = sprite->textureRect->size;
+            r.addComponent(missile, rengine::Sprite(engine.getRessourceManager().getTexture("missile.png")));
+            r.addComponent(missile, rengine::Transform(transform->position.x + size.x, transform->position.y + size.y / 2));
+            r.addComponent(missile, rengine::Velocity(7, 0));
+            r.addComponent(missile, rengine::HitBox(16, 4));
             r.addComponent(missile, rengine::Damages(1));
             r.addComponent(missile, rengine::Team(1));
+            r.addComponent(missile, rengine::KillWhenOutOfWindow());
         }
     });
 
@@ -87,6 +103,7 @@ int main() {
         r.addComponent(enemy, rengine::Damages(3));
         r.addComponent(enemy, rengine::Life(3));
         r.addComponent(enemy, rengine::HitBox(36, 36));
+        r.addComponent(enemy, rengine::Team(2));
     }
 
     engine.run();
