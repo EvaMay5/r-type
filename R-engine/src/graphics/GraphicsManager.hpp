@@ -37,10 +37,12 @@ namespace rengine
         void display();
 
         sf::RenderWindow &window() { return _window; }
+        void moveCamera(sf::Vector2f pos) {_camera.move(pos);}
 
     private:
         Engine &_engine;
         sf::RenderWindow _window;
+        sf::View _camera;
         std::vector<DrawCommand> _commandsQueue;
         sf::Sprite _sprite;
     };

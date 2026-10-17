@@ -20,6 +20,7 @@
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
+#include "CameraSystem.hpp"
 #include "AnimationSystem.hpp"
 #include "CollisionSystem.hpp"
 #include "LifeSystem.hpp"
@@ -131,5 +132,6 @@ void rengine::Engine::registerDefaultSystems()
     _systems.emplace_back(std::make_unique<PositionSystem>());
     _systems.emplace_back(std::make_unique<AnimationSystem>());
     _systems.emplace_back(std::make_unique<CollisionSystem>());
+    _systems.emplace_back(std::make_unique<CameraSystem>());
     _systems.emplace_back(std::make_unique<LifeSystem>(*this));
 }
