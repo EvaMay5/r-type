@@ -52,7 +52,7 @@ int main() {
     rengine::entity_t background = r.spawnEntity();
     r.addComponent(background, rengine::Sprite(bgTexture, -10));
     r.addComponent(background, rengine::Transform(0, 0, 0, bgScale));
-    r.addComponent(background, rengine::ScrollingBackground(1));
+    r.addComponent(background, rengine::ScrollingBackground(50));
 
     rengine::entity_t player = r.spawnEntity();
     r.addComponent(player, rengine::HitBox(34, 18));
@@ -60,7 +60,7 @@ int main() {
     r.addComponent(player, rengine::Animation(shipAnimations, "idle"));
     r.addComponent(player, rengine::Transform(10, 300));
     r.addComponent(player, rengine::Velocity());
-    r.addComponent(player, rengine::Controllable(3));
+    r.addComponent(player, rengine::Controllable(2));
     r.addComponent(player, rtype::PlayerShip{});
     r.addComponent(player, rengine::Life(3));
     r.addComponent(player, rengine::Team(1));

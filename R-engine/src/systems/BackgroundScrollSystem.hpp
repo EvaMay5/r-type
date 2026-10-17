@@ -30,15 +30,22 @@ namespace rengine
             {
                 auto &scroll = scrolls[i];
                 auto &sprite = sprites[i];
+
                 if (!scroll || !sprite)
                     continue;
+
                 int width = sprite->texture.get().getSize().x;
                 int height = sprite->texture.get().getSize().y;
-                if (!sprite->textureRect)
+                if (!sprite->textureRect) {
                     sprite->textureRect = sf::IntRect({0, 0}, {width, height});
-                sprite->textureRect->position.x += scroll->speed;
-                if (sprite->textureRect->position.x >= width)
+                }
+                if (scroll->clock.getElapsedTime().asMilliseconds() >= scroll->frameDuration) {
+                    sprite->textureRect->position.x++;
+                    scroll->clock.restart();
+                }
+                if (sprite->textureRect->position.x >= width) {
                     sprite->textureRect->position.x = 0;
+                }
             }
         }
     };

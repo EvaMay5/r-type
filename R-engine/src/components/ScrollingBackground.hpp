@@ -10,9 +10,10 @@
 
 namespace rengine {
     struct ScrollingBackground {
-        float speed;
+        int frameDuration;
+        sf::Clock clock;
 
-        ScrollingBackground(float speed) : speed(speed) {};
+        ScrollingBackground(int frameDuration) : frameDuration(frameDuration) {};
     };
 }
 
