@@ -12,6 +12,12 @@
 #include <string>
 #include <unordered_map>
 #include <iostream>
+#include <functional>
+#include <memory>
+#include <list>
+#include <vector>
+#include <SFML/Audio/Music.hpp>
+#include <SFML/Audio/Listener.hpp>
 #include <SFML/Audio/SoundBuffer.hpp>
 #include <SFML/Audio/Sound.hpp>
 #include <SFML/Graphics.hpp>
@@ -23,7 +29,7 @@ namespace rengine
     class Engine;
 
     struct SoundCommand {
-        const std::shared_ptr<sf::SoundBuffer> buffer = nullptr;
+        std::reference_wrapper<const sf::SoundBuffer> buffer;
         float volume = 100.f;
         float pitch = 1.f;
         float pan = 0.f;
@@ -46,12 +52,13 @@ class SoundManager
         void stopAll();
         void play(const SoundCommand &command);
         void update();
+        void playMusic(std::string const &path, float volume = 50.f);
         void setMasterVolume(float volume) { sf::Listener::setGlobalVolume(volume); }
 
     private:
         Engine &_engine;
         std::vector<SoundCommand> _commandsQueue;
-        std::vector<sf::Sound> _playing;
+        std::list<sf::Sound> _playing;
         std::unique_ptr<sf::Music> _music;
     };
 }

@@ -10,7 +10,7 @@
 
 rengine::SoundManager::SoundManager(Engine &engine) :
     _engine(engine),
-    _music(NULL)
+    _music(nullptr)
 
 {}
 
@@ -45,16 +45,14 @@ void rengine::SoundManager::play(const SoundCommand &command)
 
 void rengine::SoundManager::update()
 {
-    for (auto it = _playing.begin(); it != _playing.end(); it++) {
-        if (it->getStatus() == sf::SoundSource::Stopped) {
+    for (auto it = _playing.begin(); it != _playing.end();) {
+        if (it->getStatus() == sf::SoundSource::Status::Stopped)
             it = _playing.erase(it);
-        }
+        else
+            ++it;
     }
     for (const auto &cmd : _commandsQueue) {
-        if (!cmd.buffer)
-            continue;
-
-        sf::Sound &sound = _playing.emplace_back(*cmd.buffer);
+        sf::Sound &sound = _playing.emplace_back(cmd.buffer.get());
         sound.setVolume(cmd.volume);
         sound.setPitch(cmd.pitch);
         sound.setPan(cmd.pan);
@@ -67,4 +65,16 @@ void rengine::SoundManager::update()
         sound.play();
     }
     _commandsQueue.clear();
+}
+
+void rengine::SoundManager::playMusic(std::string const &path, float volume)
+{
+    _music = std::make_unique<sf::Music>();
+    if (!_music->openFromFile(_engine.getRessourceManager().resolve(path))) {
+        _music.reset();
+        return;
+    }
+    _music->setLooping(true);
+    _music->setVolume(volume);
+    _music->play();
 }

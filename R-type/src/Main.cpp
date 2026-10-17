@@ -28,5 +28,12 @@ int main() {
     });
     r.addComponent(player, rengine::Controllable{});
 
-    engine.run();
+    // start the music on the first frame (the assets folder is ready only after startup)
+    bool musicStarted = false;
+    engine.run([&musicStarted](rengine::Engine &e) {
+        if (!musicStarted) {
+            e.getSoundManager().playMusic("music.wav");
+            musicStarted = true;
+        }
+    });
 }

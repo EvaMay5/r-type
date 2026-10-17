@@ -9,6 +9,7 @@ add_library(r-engine STATIC
     src/input/InputManager.cpp
     src/resources/ResourceManager.cpp
     src/network/NetworkManager.cpp
+    src/sound/SoundManager.cpp
 )
 
 set_target_properties(r-engine PROPERTIES CXX_STANDARD 20)
@@ -22,6 +23,7 @@ target_include_directories(r-engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/input
     ${CMAKE_CURRENT_SOURCE_DIR}/src/network
     ${CMAKE_CURRENT_SOURCE_DIR}/src/resources
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/sound
 )
 
 # Standalone Asio (no Boost)
