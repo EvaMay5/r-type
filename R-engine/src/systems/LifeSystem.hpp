@@ -17,6 +17,8 @@
     #include "CollisionEvent.hpp"
     #include "DeathEvent.hpp"
 
+    #include <iostream>
+
 namespace rengine
 {
     class LifeSystem : public ISystem
@@ -36,20 +38,22 @@ namespace rengine
                     auto e1 = _collisions.back().first;
                     auto e2 = _collisions.back().second;
                     _collisions.pop_back();
-                    if (e1 >= lives.size() || e2 >= lives.size())
-                        continue;
-                    auto &life1 = lives[e1];
-                    auto &life2 = lives[e2];
 
-                    if (life1) {
-                        changeLife(e, life1, e2);
-                        if (life1->currentLife == 0)
-                            e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e1});
+                    if (e1 < lives.size()) {
+                        auto &life1 = lives[e1];
+                        if (life1) {
+                            changeLife(e, life1, e2);
+                            if (life1->currentLife == 0)
+                                e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e1});
+                        }
                     }
-                    if (life2) {
-                        changeLife(e, life2, e1);
-                        if (life2->currentLife == 0)
-                            e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e2});
+                    if (e2 < lives.size()) {
+                        auto &life2 = lives[e2];
+                        if (life2) {
+                            changeLife(e, life2, e1);
+                            if (life2->currentLife == 0)
+                                e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e2});
+                        }
                     }
                 }
             };

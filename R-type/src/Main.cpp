@@ -50,6 +50,7 @@ int main() {
     r.addComponent(player, rengine::Velocity());
     r.addComponent(player, rengine::Controllable(3));
     r.addComponent(player, rtype::PlayerShip{});
+    r.addComponent(player, rengine::Life(3));
 
     auto enemyAnimations = std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
@@ -61,6 +62,8 @@ int main() {
         r.addComponent(enemy, rengine::Animation(enemyAnimations, "fly"));
         r.addComponent(enemy, rengine::Transform(800 + i * 80, 100 + i * 100));
         r.addComponent(enemy, rengine::Velocity(-2, 0));
+        r.addComponent(enemy, rengine::Damages(3));
+        r.addComponent(enemy, rengine::HitBox(36, 36));
     }
 
     engine.run();
