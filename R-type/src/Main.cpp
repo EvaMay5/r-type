@@ -20,6 +20,7 @@
 #include "HitBox.hpp"
 #include "PlayerShip.hpp"
 #include "ShipAnimationSystem.hpp"
+#include "ScrollingBackground.hpp"
 
 int main() {
     rengine::Engine engine({.title = "R-Type", .width = 800, .height = 450});
@@ -41,6 +42,15 @@ int main() {
     engine.getEventBus().subscribe<rengine::DeathEvent>([&r](const rengine::DeathEvent &e) {
         r.killEntity(e.entity);
     });
+
+    auto &bgTexture = res.getTexture("assets/background.png");
+    bgTexture.setRepeated(true);
+    float bgScale = 450.f / bgTexture.getSize().y;
+
+    rengine::entity_t background = r.spawnEntity();
+    r.addComponent(background, rengine::Sprite(bgTexture, -10));
+    r.addComponent(background, rengine::Transform(0, 0, 0, bgScale));
+    r.addComponent(background, rengine::ScrollingBackground(1));
 
     rengine::entity_t player = r.spawnEntity();
     r.addComponent(player, rengine::HitBox(34, 18));
