@@ -6,6 +6,7 @@
 */
 
 #include <memory>
+#include <iostream>
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "Controllable.hpp"
@@ -77,7 +78,7 @@ int main() {
             r.addComponent(missile, rengine::HitBox(34, 18));
             r.addComponent(missile, rengine::Damages(1));
             r.addComponent(missile, rengine::Team(1));
-            r.addComponent(missile, rengine::KeepInWindow());
+            r.addComponent(missile, rengine::KillWhenOutOfWindow());
         }
     });
 
@@ -90,7 +91,6 @@ int main() {
         r.addComponent(enemy, rengine::Damages(3));
         r.addComponent(enemy, rengine::Life(3));
         r.addComponent(enemy, rengine::HitBox(36, 36));
-        r.addComponent(enemy, rengine::KeepInWindow());
         r.addComponent(enemy, rengine::Team(2));
     }
 
