@@ -6,6 +6,7 @@
 */
 
 #include <memory>
+#include <iostream>
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "Controllable.hpp"
@@ -17,6 +18,7 @@
 #include "Life.hpp"
 #include "Damages.hpp"
 #include "Team.hpp"
+#include "KeepInWindow.hpp"
 #include "DeathEvent.hpp"
 #include "HitBox.hpp"
 #include "PlayerShip.hpp"
@@ -64,6 +66,7 @@ int main() {
     r.addComponent(player, rtype::PlayerShip{});
     r.addComponent(player, rengine::Life(3));
     r.addComponent(player, rengine::Team(1));
+    r.addComponent(player, rengine::KeepInWindow());
 
     auto enemyAnimations = std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
@@ -87,6 +90,7 @@ int main() {
             r.addComponent(missile, rengine::HitBox(16, 4));
             r.addComponent(missile, rengine::Damages(1));
             r.addComponent(missile, rengine::Team(1));
+            r.addComponent(missile, rengine::KillWhenOutOfWindow());
         }
     });
 
@@ -99,6 +103,7 @@ int main() {
         r.addComponent(enemy, rengine::Damages(3));
         r.addComponent(enemy, rengine::Life(3));
         r.addComponent(enemy, rengine::HitBox(36, 36));
+        r.addComponent(enemy, rengine::Team(2));
     }
 
     engine.run();
