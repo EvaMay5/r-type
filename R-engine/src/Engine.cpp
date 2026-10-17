@@ -17,6 +17,7 @@
 #include "Heal.hpp"
 #include "HitBox.hpp"
 #include "KeepInWindow.hpp"
+#include "Team.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
@@ -122,6 +123,7 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Heal>();
     _registry.registerComponent<Life>();
     _registry.registerComponent<KeepInWindow>();
+    _registry.registerComponent<Team>();
 }
 
 void rengine::Engine::registerDefaultSystems()
