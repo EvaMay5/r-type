@@ -72,7 +72,8 @@ int main() {
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
     });
 
-    engine.getEventBus().subscribe<rengine::OnKeyReleased>([&engine, &r, &player, &enemyAnimations](const rengine::OnKeyReleased &e) {
+    auto &shootSound = res.getSoundBuffer("assets/CMN.BD_00013.wav");
+    engine.getEventBus().subscribe<rengine::OnKeyReleased>([&engine, &r, &player, &enemyAnimations, &shootSound](const rengine::OnKeyReleased &e) {
         if (e.event.code == sf::Keyboard::Key::Space) {
             auto const &transforms = engine.getRegistry().getComponents<rengine::Transform>();
             auto const &sprites = engine.getRegistry().getComponents<rengine::Sprite>();
@@ -89,6 +90,7 @@ int main() {
             r.addComponent(missile, rengine::Velocity(7, 0));
             r.addComponent(missile, rengine::HitBox(16, 4));
             r.addComponent(missile, rengine::Damages(1));
+            engine.getSoundManager().play({.buffer = shootSound, .volume = 20.f, .pitch = 1.2f});
             r.addComponent(missile, rengine::Team(1));
             r.addComponent(missile, rengine::KillWhenOutOfWindow());
         }
@@ -105,6 +107,8 @@ int main() {
         r.addComponent(enemy, rengine::HitBox(36, 36));
         r.addComponent(enemy, rengine::Team(2));
     }
+
+    engine.getSoundManager().playMusic("assets/music.wav");
 
     engine.run();
 }
