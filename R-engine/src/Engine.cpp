@@ -17,10 +17,11 @@
 #include "Heal.hpp"
 #include "HitBox.hpp"
 #include "KeepInWindow.hpp"
+#include "ScrollingBackground.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
-#include "CameraSystem.hpp"
+#include "BackgroundScrollSystem.hpp"
 #include "AnimationSystem.hpp"
 #include "CollisionSystem.hpp"
 #include "LifeSystem.hpp"
@@ -123,15 +124,16 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Heal>();
     _registry.registerComponent<Life>();
     _registry.registerComponent<KeepInWindow>();
+    _registry.registerComponent<ScrollingBackground>();
 }
 
 void rengine::Engine::registerDefaultSystems()
 {
     _systems.emplace_back(std::make_unique<ControlSystem>());
+    _systems.emplace_back(std::make_unique<BackgroundScrollSystem>());
     _systems.emplace_back(std::make_unique<DrawSystem>());
     _systems.emplace_back(std::make_unique<PositionSystem>());
     _systems.emplace_back(std::make_unique<AnimationSystem>());
     _systems.emplace_back(std::make_unique<CollisionSystem>());
-    _systems.emplace_back(std::make_unique<CameraSystem>());
     _systems.emplace_back(std::make_unique<LifeSystem>(*this));
 }

@@ -20,7 +20,6 @@ void rengine::GraphicsManager::startup()
     auto const &config = _engine.getConfig();
 
     _window.create(sf::VideoMode({config.width, config.height}), config.title, sf::Style::Default);
-    _camera = _window.getDefaultView();
     if (config.vsync) {
         _window.setVerticalSyncEnabled(true);
     } else {
@@ -36,7 +35,6 @@ void rengine::GraphicsManager::shutdown()
 void rengine::GraphicsManager::clear()
 {
     _window.clear();
-    _window.setView(_camera);
 }
 
 void rengine::GraphicsManager::draw(const DrawCommand& command)
