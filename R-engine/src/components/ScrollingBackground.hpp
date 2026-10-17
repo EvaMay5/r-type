@@ -11,7 +11,6 @@
 namespace rengine {
     struct ScrollingBackground {
         float speed;
-        float offset = 0.f;
 
         ScrollingBackground(float speed) : speed(speed) {};
     };

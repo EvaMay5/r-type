@@ -8,7 +8,6 @@
 #ifndef BACKGROUNDSCROLLSYSTEM_HPP_
     #define BACKGROUNDSCROLLSYSTEM_HPP_
 
-#include <cmath>
 #include "ISystem.hpp"
 #include "Registry.hpp"
 #include "ScrollingBackground.hpp"
@@ -33,18 +32,13 @@ namespace rengine
                 auto &sprite = sprites[i];
                 if (!scroll || !sprite)
                     continue;
-
-                auto const textureSize = sprite->texture.get().getSize();
-                if (textureSize.x == 0)
-                    continue;
-
-                scroll->offset = std::fmod(scroll->offset + scroll->speed, static_cast<float>(textureSize.x));
-                if (scroll->offset < 0.f)
-                    scroll->offset += static_cast<float>(textureSize.x);
-
-                sprite->textureRect = sf::IntRect(
-                    {static_cast<int>(scroll->offset), 0},
-                    {static_cast<int>(textureSize.x), static_cast<int>(textureSize.y)});
+                int width = sprite->texture.get().getSize().x;
+                int height = sprite->texture.get().getSize().y;
+                if (!sprite->textureRect)
+                    sprite->textureRect = sf::IntRect({0, 0}, {width, height});
+                sprite->textureRect->position.x += scroll->speed;
+                if (sprite->textureRect->position.x >= width)
+                    sprite->textureRect->position.x = 0;
             }
         }
     };
