@@ -16,10 +16,12 @@
 #include "PositionSystem.hpp"
 #include "Life.hpp"
 #include "Damages.hpp"
+#include "Team.hpp"
 #include "DeathEvent.hpp"
 #include "HitBox.hpp"
 #include "PlayerShip.hpp"
 #include "ShipAnimationSystem.hpp"
+#include "OnKeyReleased.hpp"
 
 int main() {
     rengine::Engine engine({.title = "R-Type", .width = 800, .height = 450});
@@ -51,9 +53,29 @@ int main() {
     r.addComponent(player, rengine::Controllable(3));
     r.addComponent(player, rtype::PlayerShip{});
     r.addComponent(player, rengine::Life(3));
+    r.addComponent(player, rengine::Team(1));
 
     auto enemyAnimations = std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
+    });
+
+    engine.getEventBus().subscribe<rengine::OnKeyReleased>([&engine, &r, &player, &enemyAnimations](const rengine::OnKeyReleased &e) {
+        if (e.event.code == sf::Keyboard::Key::Space) {
+            auto const &transforms = engine.getRegistry().getComponents<rengine::Transform>();
+            if (player >= transforms.size())
+                return;
+            auto const &transform = transforms[player];
+            if (!transform)
+                return;
+            rengine::entity_t missile = r.spawnEntity();
+            r.addComponent(missile, rengine::Sprite(engine.getRessourceManager().getTexture("assets/enemy.gif")));
+            r.addComponent(missile, rengine::Animation(enemyAnimations, "fly"));
+            r.addComponent(missile, rengine::Transform(transform->position.x, transform->position.y));
+            r.addComponent(missile, rengine::Velocity(2, 0));
+            r.addComponent(missile, rengine::HitBox(34, 18));
+            r.addComponent(missile, rengine::Damages(1));
+            r.addComponent(missile, rengine::Team(1));
+        }
     });
 
     for (int i = 0; i < 3; ++i) {
@@ -63,6 +85,7 @@ int main() {
         r.addComponent(enemy, rengine::Transform(800 + i * 80, 100 + i * 100));
         r.addComponent(enemy, rengine::Velocity(-2, 0));
         r.addComponent(enemy, rengine::Damages(3));
+        r.addComponent(enemy, rengine::Life(3));
         r.addComponent(enemy, rengine::HitBox(36, 36));
     }
 

@@ -14,6 +14,7 @@
     #include "Life.hpp"
     #include "Damages.hpp"
     #include "Heal.hpp"
+    #include "Team.hpp"
     #include "CollisionEvent.hpp"
     #include "DeathEvent.hpp"
 
@@ -33,12 +34,15 @@ namespace rengine
 
             void operator()(Engine &e) override {
                 auto &lives = e.getRegistry().getComponents<Life>();
+                const auto &teams = e.getRegistry().getComponents<Team>();
 
                 while (_collisions.size() != 0) {
                     auto e1 = _collisions.back().first;
                     auto e2 = _collisions.back().second;
                     _collisions.pop_back();
 
+                    if (areOnSameTeam(teams, e1, e2))
+                        continue;
                     if (e1 < lives.size()) {
                         auto &life1 = lives[e1];
                         if (life1) {
@@ -60,6 +64,15 @@ namespace rengine
 
         private:
             std::list<std::pair<entity_t, entity_t>> _collisions;
+
+            bool areOnSameTeam(const rengine::SparseArray<rengine::Team> &teams, entity_t e1, entity_t e2) {
+                if (e1 >= teams.size() || e2 >= teams.size())
+                    return false;
+                auto const &t1 = teams[e1];
+                auto const &t2 = teams[e2];
+
+                return t1 && t2 && t1->id == t2->id;
+            }
 
             void changeLife(Engine &e, std::optional<rengine::Life> &life, entity_t entity) {
                 const auto &heals = e.getRegistry().getComponents<Heal>();
