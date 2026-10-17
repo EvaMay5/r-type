@@ -62,17 +62,19 @@ int main() {
     engine.getEventBus().subscribe<rengine::OnKeyReleased>([&engine, &r, &player, &enemyAnimations](const rengine::OnKeyReleased &e) {
         if (e.event.code == sf::Keyboard::Key::Space) {
             auto const &transforms = engine.getRegistry().getComponents<rengine::Transform>();
-            if (player >= transforms.size())
+            auto const &sprites = engine.getRegistry().getComponents<rengine::Sprite>();
+            if (player >= transforms.size() || player >= sprites.size())
                 return;
             auto const &transform = transforms[player];
-            if (!transform)
+            auto const &sprite = sprites[player];
+            if (!transform || !sprite)
                 return;
             rengine::entity_t missile = r.spawnEntity();
-            r.addComponent(missile, rengine::Sprite(engine.getRessourceManager().getTexture("assets/enemy.gif")));
-            r.addComponent(missile, rengine::Animation(enemyAnimations, "fly"));
-            r.addComponent(missile, rengine::Transform(transform->position.x, transform->position.y));
-            r.addComponent(missile, rengine::Velocity(2, 0));
-            r.addComponent(missile, rengine::HitBox(34, 18));
+            const auto size = sprite->textureRect->size;
+            r.addComponent(missile, rengine::Sprite(engine.getRessourceManager().getTexture("missile.png")));
+            r.addComponent(missile, rengine::Transform(transform->position.x + size.x, transform->position.y + size.y / 2));
+            r.addComponent(missile, rengine::Velocity(7, 0));
+            r.addComponent(missile, rengine::HitBox(16, 4));
             r.addComponent(missile, rengine::Damages(1));
             r.addComponent(missile, rengine::Team(1));
         }
