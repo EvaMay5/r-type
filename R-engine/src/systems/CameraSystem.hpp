@@ -23,7 +23,7 @@ namespace rengine
 
         void operator()(Engine &e) override
         {
-            e.getGraphicsManager().moveCamera((1, 1, 1));
+            e.getGraphicsManager().moveCamera({2.f, 0.f});
         }
     };
 }
