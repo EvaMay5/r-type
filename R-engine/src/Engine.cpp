@@ -20,6 +20,7 @@
 #include "Team.hpp"
 #include "KillWhenOutOfWindow.hpp"
 #include "ScrollingBackground.hpp"
+#include "Invinsible.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
@@ -132,6 +133,7 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<KeepInWindow>();
     _registry.registerComponent<Team>();
     _registry.registerComponent<ScrollingBackground>();
+    _registry.registerComponent<Invinsible>();
     _registry.registerComponent<KillWhenOutOfWindow>();
 }
 
