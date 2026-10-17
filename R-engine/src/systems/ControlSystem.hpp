@@ -6,7 +6,7 @@
 */
 
 #ifndef CONTROLSYSTEM_HPP_
-#define CONTROLSYSTEM_HPP_
+    #define CONTROLSYSTEM_HPP_
 
 #include "ISystem.hpp"
 #include "Registry.hpp"
