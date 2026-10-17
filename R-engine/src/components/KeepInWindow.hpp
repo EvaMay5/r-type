@@ -9,7 +9,9 @@
 #define KEEPINWINDOW_HPP_
 
 namespace rengine {
-    struct KeepInWindow {};
+    struct KeepInWindow {
+        KeepInWindow(){};
+    };
 }
 
 #endif /* !KEEPINWINDOW_HPP_ */
