@@ -12,7 +12,6 @@
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "AnimationSystem.hpp"
-#include "Velocity.hpp"
 #include "PlayerShip.hpp"
 
 namespace rtype
@@ -27,16 +26,15 @@ namespace rtype
         {
             auto &r = e.getRegistry();
             auto const &ships = r.getComponents<PlayerShip>();
-            auto const &velocities = r.getComponents<rengine::Velocity>();
             auto &animations = r.getComponents<rengine::Animation>();
 
-            for (std::size_t i = 0; i < ships.size() && i < velocities.size() && i < animations.size(); ++i)
+            for (std::size_t i = 0; i < ships.size() && i < animations.size(); ++i)
             {
-                if (!ships[i] || !velocities[i] || !animations[i])
+                if (!ships[i] || !animations[i])
                     continue;
-                if (velocities[i]->y < 0)
+                if (ships[i]->verticalSpeed < 0)
                     rengine::AnimationSystem::play(*animations[i], "tiltUp");
-                else if (velocities[i]->y > 0)
+                else if (ships[i]->verticalSpeed > 0)
                     rengine::AnimationSystem::play(*animations[i], "tiltDown");
                 else
                     rengine::AnimationSystem::play(*animations[i], "idle");

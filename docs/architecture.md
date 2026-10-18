@@ -51,7 +51,7 @@ flowchart TB
 | **InputManager** | Reads window events (close, key pressed, key released) and publishes them on the event bus. Also answers "is this key down?". | `R-engine/src/input/` |
 | **SoundManager** | Plays short sound effects (many at the same time) and one background music. | `R-engine/src/sound/` |
 | **ResourceManager** | Loads textures, sound buffers and fonts from disk once, and keeps them in a cache. | `R-engine/src/resources/` |
-| **NetworkManager** | Will handle client/server communication. **Empty for now.** | `R-engine/src/network/` |
+| **NetworkManager** | Sends and receives UDP datagrams (Asio). The game protocol on top of it is in [Network protocol](protocol.md). | `R-engine/src/network/` |
 
 ## Managers vs systems
 
