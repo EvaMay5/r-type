@@ -8,6 +8,8 @@
 #ifndef GRAPHICSMANAGER_HPP_
 #define GRAPHICSMANAGER_HPP_
 
+#include <optional>
+#include <vector>
 #include <SFML/Graphics.hpp>
 
 namespace rengine
@@ -36,13 +38,16 @@ namespace rengine
         void draw(const DrawCommand& command);
         void display();
 
-        sf::RenderWindow &window() { return _window; }
+        // Only valid after startup(): a headless engine never creates a window
+        // (nor the OpenGL context that comes with it).
+        sf::RenderWindow &window() { return *_window; }
+        bool hasWindow() const { return _window.has_value(); }
 
     private:
         Engine &_engine;
-        sf::RenderWindow _window;
+        std::optional<sf::RenderWindow> _window;
         std::vector<DrawCommand> _commandsQueue;
-        sf::Sprite _sprite;
+        std::optional<sf::Sprite> _sprite;
     };
 }
 

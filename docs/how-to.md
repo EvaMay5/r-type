@@ -10,6 +10,7 @@ Short, practical recipes for the most common tasks.
 - [Add a scrolling background](#add-a-scrolling-background)
 - [Play music and sound effects](#play-music-and-sound-effects)
 - [React to a key](#react-to-a-key)
+- [Send a message or replicate a component over the network](network.md#how-to-add-a-networked-message)
 
 ---
 
@@ -17,10 +18,10 @@ Short, practical recipes for the most common tasks.
 
 ```cpp
 rengine::Registry &r = engine.getRegistry();
-auto &res = engine.getRessourceManager();
+auto &res = engine.getResourceManager();
 
 rengine::entity_t enemy = r.spawnEntity();
-r.addComponent(enemy, rengine::Sprite(res.getTexture("assets/enemy.gif")));
+r.addComponent(enemy, rengine::Sprite(res.getTexture("enemy.gif")));
 r.addComponent(enemy, rengine::Transform(800, 100));
 r.addComponent(enemy, rengine::Velocity(-2, 0));
 r.addComponent(enemy, rengine::HitBox(36, 36));
@@ -29,6 +30,12 @@ r.addComponent(enemy, rengine::Life(3));
 
 With a `Transform` and a `Sprite` it is drawn. With a `Velocity` it moves. With a
 `HitBox` it collides. You choose the behaviour by choosing the components.
+
+In a networked game, gameplay entities are created **on the server** with a
+`Replicated{archetype}` component and no `Sprite`: the clients add the sprite in the
+archetype setup (see [Networking](network.md#client)).
+
+To destroy an entity, call `r.markForDestroy(entity)`; it is removed at the end of the tick.
 
 ## Add a new component
 
@@ -45,7 +52,8 @@ With a `Transform` and a `Sprite` it is drawn. With a `Velocity` it moves. With 
 
 2. Register it **once**, before using it:
    - engine component → in `Engine::registerDefaultComponents()` (`R-engine/src/Engine.cpp`)
-   - game component → in `Main.cpp`: `r.registerComponent<rtype::Score>();`
+   - game component → where the game sets up its engine: `r.registerComponent<rtype::Score>();`
+     (in `registerShared` if both the client and the server use it)
 
 Using a component that was never registered throws an exception (`std::out_of_range`
 from `getComponents`).
@@ -73,30 +81,29 @@ from `getComponents`).
 
 2. Register it:
    - engine system → in `Engine::registerDefaultSystems()`
-   - game system → in `Main.cpp`: `engine.registerSystem(std::make_unique<rtype::ScoreSystem>());`
+   - game system → `engine.registerSystem(std::make_unique<rtype::ScoreSystem>());`
+     Gameplay goes in the tick stage (the default). Display-only logic goes in
+     `rengine::SystemStage::Frame`, which a headless server never runs.
 
 Systems run in registration order (see [Architecture](architecture.md#system-order)).
 
 ## Load assets (and the path rule)
 
 ```cpp
-auto &res = engine.getRessourceManager();
-sf::Texture &tex = res.getTexture("assets/player.gif");
-sf::SoundBuffer &buf = res.getSoundBuffer("assets/shoot.wav");
-sf::Font &font = res.getFont("assets/font.ttf");
+auto &res = engine.getResourceManager();
+sf::Texture &tex = res.getTexture("player.gif");
+sf::SoundBuffer &buf = res.getSoundBuffer("shoot.wav");
+sf::Font &font = res.getFont("font.ttf");
 ```
 
 Each file is loaded only once; the next calls return the cached one.
 
-> **Path rule (important).** The `ResourceManager` puts `assetsRoot` (`"assets"`) in
-> front of the path, but only **after** `engine.run()` has started.
-> - Code in `main()` before `run()` → write `"assets/player.gif"`.
-> - Code that runs during the game (systems, event callbacks) → write `"player.gif"`.
->
-> In both cases, start the game from the root of the repository.
+> **Path rule.** Paths are relative to `EngineConfig::assetsRoot` (`"assets"`), always:
+> write `"player.gif"`, not `"assets/player.gif"`. Start the game from the root of the
+> repository, or set `assetsRoot` to an absolute path.
 
-If a texture is missing, you get a magenta square instead (and an SFML error in the
-terminal). If a sound or a font is missing, `getSoundBuffer` / `getFont` throw a
+If a texture is missing, you get a magenta square instead, and if a sound is missing,
+silence (both with an error in the terminal). A missing font makes `getFont` throw a
 `std::runtime_error`.
 
 ## Add an animation
@@ -122,7 +129,7 @@ Share the same `AnimationSet` between all entities of the same kind (it is a
 ## Add a scrolling background
 
 ```cpp
-auto &bgTexture = res.getTexture("assets/background.png");
+auto &bgTexture = res.getTexture("background.png");
 bgTexture.setRepeated(true);                        // required: the image loops
 float bgScale = 450.f / bgTexture.getSize().y;      // fill the window height
 
@@ -151,11 +158,11 @@ There are two kinds of sound:
 
 ```cpp
 // music, once at the start
-engine.getSoundManager().playMusic("assets/music.wav");        // volume 50 by default
-engine.getSoundManager().playMusic("assets/music.wav", 100.f);
+engine.getSoundManager().playMusic("music.wav");        // volume 50 by default
+engine.getSoundManager().playMusic("music.wav", 100.f);
 
 // sound effect, each time it happens
-auto &shoot = engine.getRessourceManager().getSoundBuffer("shoot.wav");
+auto &shoot = engine.getResourceManager().getSoundBuffer("shoot.wav");
 engine.getSoundManager().play({.buffer = shoot});
 engine.getSoundManager().play({.buffer = shoot, .volume = 60.f, .pitch = 1.2f});
 ```
@@ -165,20 +172,34 @@ Prefer `.ogg` over `.wav` for music: same quality for the player, files about 10
 
 ## React to a key
 
-Two ways:
+Gameplay never reads the keyboard directly: it reads **actions**, so the same code works
+for a local player and for a remote one (whose actions come from the network).
 
-- **Held keys** (movement): ask the `InputManager` every frame, in a system.
+1. Give the action a bit, in code shared by client and server. Bits 0-3 are the
+   engine's Up/Down/Left/Right (bound to the arrow keys by default):
 
-  ```cpp
-  if (e.getInputManager().isKeyDown(rengine::InputManager::Key::Left)) { ... }
-  ```
+   ```cpp
+   namespace actions { inline constexpr std::uint32_t Fire = rengine::actions::Custom << 0; }
+   ```
 
-- **One-time actions** (shoot, pause): subscribe to `OnKeyPressed` or `OnKeyReleased`.
+2. Bind keys to it on the client:
 
-  ```cpp
-  engine.getEventBus().subscribe<rengine::OnKeyReleased>([&](const rengine::OnKeyReleased &e) {
-      if (e.event.code == sf::Keyboard::Key::Space) {
-          // spawn a missile
-      }
-  });
-  ```
+   ```cpp
+   engine.getInputManager().bind(sf::Keyboard::Key::Space, actions::Fire);
+   ```
+
+3. Read it in a system, from the entity's `ActionState`:
+
+   ```cpp
+   if (actionState->isDown(actions::Fire)) { ... }       // held
+   if (actionState->justPressed(actions::Fire)) { ... }  // this tick only
+   ```
+
+For something that only matters locally (open a menu, toggle the music), subscribe to
+`OnKeyPressed` / `OnKeyReleased` instead:
+
+```cpp
+engine.getEventBus().subscribe<rengine::OnKeyReleased>([&](const rengine::OnKeyReleased &e) {
+    if (e.event.code == sf::Keyboard::Key::M) { /* ... */ }
+});
+```

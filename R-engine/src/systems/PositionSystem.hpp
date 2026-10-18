@@ -9,18 +9,20 @@
 #define POSITIONSYSTEM_HPP_
 
 #include "ISystem.hpp"
-#include "Registry.hpp"
+#include "Engine.hpp"
 #include "Transform.hpp"
 #include "Velocity.hpp"
 #include "KeepInWindow.hpp"
 #include "HitBox.hpp"
 #include "KillWhenOutOfWindow.hpp"
-#include "DeathEvent.hpp"
-
-#include <iostream>
+#include "NetComponents.hpp"
 
 namespace rengine
 {
+    // Moves entities by their velocity (pixels per tick), then applies the
+    // world bounds (EngineConfig::worldSize) to KeepInWindow and
+    // KillWhenOutOfWindow entities. Entities driven by snapshots
+    // (Interpolation, client side) are left to the InterpolationSystem.
     class PositionSystem : public ISystem
     {
     public:
@@ -29,61 +31,52 @@ namespace rengine
 
         void operator()(Engine &e) override
         {
-            auto &transforms = e.getRegistry().getComponents<Transform>();
-            auto const &velocities = e.getRegistry().getComponents<Velocity>();
-            auto const &inWindows = e.getRegistry().getComponents<KeepInWindow>();
-            auto const &killsWhenOut = e.getRegistry().getComponents<KillWhenOutOfWindow>();
-            auto const &hitboxes = e.getRegistry().getComponents<HitBox>();
+            auto &r = e.getRegistry();
+            auto &transforms = r.getComponents<Transform>();
+            auto const &velocities = r.getComponents<Velocity>();
+            auto const &interpolated = r.getComponents<Interpolation>();
+            auto const &keeps = r.getComponents<KeepInWindow>();
+            auto const &kills = r.getComponents<KillWhenOutOfWindow>();
+            auto const &hitboxes = r.getComponents<HitBox>();
+            sf::Vector2f const world = e.getConfig().worldSize;
 
-            for (std::size_t i = 0; i < transforms.size() && i < velocities.size(); ++i)
+            for (std::size_t i = 0; i < transforms.size(); ++i)
             {
                 auto &transform = transforms[i];
-                auto const &velocity = velocities[i];
-                if (transform && velocity)
+                if (!transform || (i < interpolated.size() && interpolated[i]))
+                    continue;
+                if (i < velocities.size() && velocities[i])
                 {
-                    transform->position.x += velocity->x;
-                    transform->position.y += velocity->y;
+                    transform->position.x += velocities[i]->x;
+                    transform->position.y += velocities[i]->y;
                 }
-                if (i < hitboxes.size()) {
-                    auto const &keep = i < inWindows.size() ? inWindows[i] : std::nullopt;
-                    auto const &kill = i < killsWhenOut.size() ? killsWhenOut[i] : std::nullopt;
-                    auto const &hitbox = hitboxes[i];
-                    if (!hitbox)
-                        continue;
-                    auto [width, height] = e.getGraphicsManager().window().getSize();
-                    auto [sizeX, sizeY] = hitbox->getGlobalBounds().size;
-                    if (transform->position.x + sizeX > width) {
-                        if (keep)
-                            transform->position.x = width - sizeX;
-                        if (kill) {
-                            e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e.getRegistry().entityFromIndex(i)});
-                            continue;
-                        }
-                    }
-                    if (keep && transform->position.x < 0) {
-                        if (keep)
-                            transform->position.x = 0;
-                        if (kill) {
-                            e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e.getRegistry().entityFromIndex(i)});
-                            continue;
-                        }
-                    }
-                    if (keep && transform->position.y + sizeY > height) {
-                        if (keep)
-                            transform->position.y = height - sizeY;
-                        if (kill) {
-                            e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e.getRegistry().entityFromIndex(i)});
-                            continue;
-                        }
-                    }
-                    if (keep && transform->position.y < 0) {
-                        if (keep)
-                            transform->position.y = 0;
-                        if (kill)
-                            e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e.getRegistry().entityFromIndex(i)});
-                    }
-                }
+                if (i >= hitboxes.size() || !hitboxes[i])
+                    continue;
+                sf::FloatRect const box = hitboxes[i]->bounds(transform->position);
+                if (i < keeps.size() && keeps[i])
+                    keepInside(*transform, box, world);
+                if (i < kills.size() && kills[i] && isOutside(box, world, kills[i]->margin))
+                    r.markForDestroy(r.entityFromIndex(i));
             }
+        }
+
+    private:
+        static void keepInside(Transform &transform, sf::FloatRect const &box, sf::Vector2f world)
+        {
+            if (box.position.x < 0)
+                transform.position.x -= box.position.x;
+            else if (box.position.x + box.size.x > world.x)
+                transform.position.x -= box.position.x + box.size.x - world.x;
+            if (box.position.y < 0)
+                transform.position.y -= box.position.y;
+            else if (box.position.y + box.size.y > world.y)
+                transform.position.y -= box.position.y + box.size.y - world.y;
+        }
+
+        static bool isOutside(sf::FloatRect const &box, sf::Vector2f world, float margin)
+        {
+            return box.position.x + box.size.x < -margin || box.position.x > world.x + margin
+                || box.position.y + box.size.y < -margin || box.position.y > world.y + margin;
         }
     };
 }

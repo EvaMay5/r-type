@@ -70,7 +70,7 @@ void rengine::SoundManager::update()
 void rengine::SoundManager::playMusic(std::string const &path, float volume)
 {
     _music = std::make_unique<sf::Music>();
-    if (!_music->openFromFile(_engine.getRessourceManager().resolve(path))) {
+    if (!_music->openFromFile(_engine.getResourceManager().resolve(path))) {
         _music.reset();
         return;
     }

@@ -17,9 +17,8 @@
     #include "Team.hpp"
     #include "CollisionEvent.hpp"
     #include "DeathEvent.hpp"
-    #include "Invinsible.hpp"
-
-    #include <iostream>
+    #include "Invincible.hpp"
+    #include "DestroyOnCollision.hpp"
 
 namespace rengine
 {
@@ -34,38 +33,46 @@ namespace rengine
             ~LifeSystem() = default;
 
             void operator()(Engine &e) override {
-                auto &lives = e.getRegistry().getComponents<Life>();
-                const auto &teams = e.getRegistry().getComponents<Team>();
-                const auto &invinsibles = e.getRegistry().getComponents<Invinsible>();
+                auto &r = e.getRegistry();
+                const auto &teams = r.getComponents<Team>();
+                const auto &destroyOnHit = r.getComponents<DestroyOnCollision>();
 
                 while (_collisions.size() != 0) {
                     auto e1 = _collisions.back().first;
                     auto e2 = _collisions.back().second;
                     _collisions.pop_back();
 
-                    if (areOnSameTeam(teams, e1, e2))
+                    if (!r.isAlive(e1) || !r.isAlive(e2) || areOnSameTeam(teams, e1, e2))
                         continue;
-                    if (e1 < lives.size() && (e1 >= invinsibles.size() || !invinsibles[e1])) {
-                        auto &life1 = lives[e1];
-                        if (life1) {
-                            changeLife(e, life1, e2);
-                            if (life1->currentLife == 0)
-                                e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e1});
-                        }
-                    }
-                    if (e2 < lives.size() && (e2 >= invinsibles.size() || !invinsibles[e2])) {
-                        auto &life2 = lives[e2];
-                        if (life2) {
-                            changeLife(e, life2, e1);
-                            if (life2->currentLife == 0)
-                                e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e2});
-                        }
-                    }
+                    // Already dead this tick (e.g. a missile that hit something else).
+                    if (r.isMarkedForDestroy(e1) || r.isMarkedForDestroy(e2))
+                        continue;
+                    hit(e, e1, e2);
+                    hit(e, e2, e1);
+                    if (e1 < destroyOnHit.size() && destroyOnHit[e1])
+                        r.markForDestroy(e1);
+                    if (e2 < destroyOnHit.size() && destroyOnHit[e2])
+                        r.markForDestroy(e2);
                 }
             };
 
         private:
             std::list<std::pair<entity_t, entity_t>> _collisions;
+
+            // `target` is hit by `source`. DeathEvent is published once, when
+            // the life reaches 0.
+            void hit(Engine &e, entity_t target, entity_t source) {
+                auto &lives = e.getRegistry().getComponents<Life>();
+                const auto &invincibles = e.getRegistry().getComponents<Invincible>();
+
+                if (target >= lives.size() || !lives[target] || lives[target]->currentLife == 0)
+                    return;
+                if (target < invincibles.size() && invincibles[target])
+                    return;
+                changeLife(e, lives[target], source);
+                if (lives[target]->currentLife == 0)
+                    e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = target});
+            }
 
             bool areOnSameTeam(const rengine::SparseArray<rengine::Team> &teams, entity_t e1, entity_t e2) {
                 if (e1 >= teams.size() || e2 >= teams.size())

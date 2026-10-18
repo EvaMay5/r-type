@@ -8,24 +8,21 @@
 #ifndef HITBOX_HPP_
     #define HITBOX_HPP_
 
-    #include <SFML/Graphics.hpp>
-    #include <variant>
+    #include <SFML/Graphics/Rect.hpp>
+    #include <SFML/System/Vector2.hpp>
 
 namespace rengine {
+    // Axis-aligned box, relative to the entity's Transform position.
     struct HitBox {
-        std::variant<sf::CircleShape, sf::RectangleShape> shape;
+        sf::Vector2f size;
+        sf::Vector2f offset{0.f, 0.f};
 
-        HitBox(float radius) : shape(sf::CircleShape(radius)) {};
-        HitBox(float width, float height) : shape(sf::RectangleShape({width, height})) {};
+        HitBox(float width, float height) : size({width, height}) {};
+        HitBox(float width, float height, float offsetX, float offsetY) : size({width, height}), offset({offsetX, offsetY}) {};
 
-        void setPosition(sf::Vector2f pos)
+        sf::FloatRect bounds(sf::Vector2f position) const
         {
-            std::visit([&](auto &s) { s.setPosition(pos); }, shape);
-        }
-
-        sf::FloatRect getGlobalBounds() const
-        {
-            return std::visit([](const auto &s) { return s.getGlobalBounds(); }, shape);
+            return sf::FloatRect(position + offset, size);
         }
     };
 }

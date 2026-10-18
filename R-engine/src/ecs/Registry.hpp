@@ -10,6 +10,7 @@
 
 #include <any>
 #include <functional>
+#include <set>
 #include <typeindex>
 #include <unordered_map>
 #include <vector>
@@ -40,21 +41,52 @@ namespace rengine {
         }
 
         entity_t spawnEntity() {
+            std::size_t id = _next_entity;
             if (!_dead_entities.empty()) {
-                std::size_t id = _dead_entities.back();
+                id = _dead_entities.back();
                 _dead_entities.pop_back();
-                return entity_t(id);
+            } else {
+                ++_next_entity;
+                _alive.resize(_next_entity, false);
             }
-            return entity_t(_next_entity++);
+            _alive[id] = true;
+            return entity_t(id);
         }
         entity_t entityFromIndex(std::size_t idx) {
             return entity_t(idx);
         }
+        bool isAlive(std::size_t idx) const {
+            return idx < _alive.size() && _alive[idx];
+        }
+        // Removes the entity right away. Killing a dead entity does nothing, so
+        // its id can never be handed out twice by spawnEntity().
         void killEntity(entity_t const &e) {
+            if (!isAlive(e))
+                return;
             for (auto &[key, erase_fn] : _erase_functions) {
                 erase_fn(*this, e);
             }
+            _alive[e] = false;
+            _pendingDestroy.erase(e);
             _dead_entities.push_back(e);
+        }
+        // Safe to call from systems and event handlers: the entity is killed
+        // by the engine at the end of the tick (see Engine), after an
+        // EntityDestroyed event. Calling it several times is fine.
+        void markForDestroy(entity_t const &e) {
+            if (isAlive(e))
+                _pendingDestroy.insert(e);
+        }
+        bool isMarkedForDestroy(std::size_t idx) const {
+            return _pendingDestroy.contains(idx);
+        }
+        std::vector<entity_t> takePendingDestroy() {
+            std::vector<entity_t> out;
+            out.reserve(_pendingDestroy.size());
+            for (std::size_t id : _pendingDestroy)
+                out.push_back(entity_t(id));
+            _pendingDestroy.clear();
+            return out;
         }
 
         template <typename Component>
@@ -74,6 +106,8 @@ namespace rengine {
         std::unordered_map<std::type_index, std::any> _components_arrays;
         std::unordered_map<std::type_index, std::function<void(Registry &, entity_t const &)>> _erase_functions;
         std::vector<std::size_t> _dead_entities;
+        std::vector<bool> _alive;
+        std::set<std::size_t> _pendingDestroy;
         std::size_t _next_entity = 0;
     };
 }

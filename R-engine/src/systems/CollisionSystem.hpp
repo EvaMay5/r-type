@@ -8,6 +8,7 @@
 #ifndef COLLISIONSYSTEM_HPP_
 #define COLLISIONSYSTEM_HPP_
 
+#include <vector>
 #include "Engine.hpp"
 #include "ISystem.hpp"
 #include "Transform.hpp"
@@ -16,6 +17,7 @@
 
 namespace rengine
 {
+    // Publishes a CollisionEvent for every pair of overlapping hitboxes.
     class CollisionSystem : public ISystem
     {
         public:
@@ -24,41 +26,28 @@ namespace rengine
 
             void operator()(Engine &e) override
             {
-                auto &hitboxes = e.getRegistry().getComponents<HitBox>();
+                auto &r = e.getRegistry();
+                auto const &hitboxes = r.getComponents<HitBox>();
+                auto const &transforms = r.getComponents<Transform>();
 
-                for (std::size_t i = 0; i < hitboxes.size(); ++i)
-                {
-                    auto &hitbox1 = hitboxes[i];
-                    if (!hitbox1)
-                        continue;
-                    for (std::size_t j = i + 1; j < hitboxes.size(); ++j)
-                    {
-                        auto &hitbox2 = hitboxes[j];
-                        if (!hitbox2)
-                            continue;
-                        check_collision(e, i, j, hitbox1, hitbox2);
-                    }
-                }
+                _boxes.clear();
+                for (std::size_t i = 0; i < hitboxes.size() && i < transforms.size(); ++i)
+                    if (hitboxes[i] && transforms[i])
+                        _boxes.push_back({i, hitboxes[i]->bounds(transforms[i]->position)});
+                for (std::size_t a = 0; a < _boxes.size(); ++a)
+                    for (std::size_t b = a + 1; b < _boxes.size(); ++b)
+                        if (_boxes[a].bounds.findIntersection(_boxes[b].bounds))
+                            e.getEventBus().publish(CollisionEvent{
+                                .e1 = r.entityFromIndex(_boxes[a].index),
+                                .e2 = r.entityFromIndex(_boxes[b].index)});
             }
 
         private:
-            void check_collision(Engine &e, std::size_t i, std::size_t j,
-                std::optional<rengine::HitBox> &hitbox1,
-                std::optional<rengine::HitBox> &hitbox2)
-            {
-                const auto &transforms = e.getRegistry().getComponents<Transform>();
-                if (i >= transforms.size() || j >= transforms.size())
-                    return;
-                const auto &t1 = transforms[i];
-                const auto &t2 = transforms[j];
-                if (!t1 || !t2)
-                    return;
-                hitbox1->setPosition(t1->position);
-                hitbox2->setPosition(t2->position);
-                if (hitbox1->getGlobalBounds().findIntersection(hitbox2->getGlobalBounds()))
-                    e.getEventBus().publish<CollisionEvent>(CollisionEvent{.e1 = e.getRegistry().entityFromIndex(i),
-                        .e2 = e.getRegistry().entityFromIndex(j)});
-            }
+            struct Box {
+                std::size_t index;
+                sf::FloatRect bounds;
+            };
+            std::vector<Box> _boxes;
     };
 
 }

@@ -4,7 +4,7 @@ The engine uses an **Entity Component System** (ECS):
 
 - An **entity** is just a number (an ID). It has no data and no behaviour.
 - A **component** is a small struct of data attached to an entity (a position, a sprite, a life count...).
-- A **system** is a piece of logic that runs every frame on all entities that have some given components.
+- A **system** is a piece of logic that runs every tick (or every frame) on all entities that have some given components.
 
 What an entity *is* comes only from its components. The player is "an entity with a
 `Transform`, a `Sprite`, a `Velocity`, a `Controllable`, a `Life`, ...". A missile is
@@ -35,10 +35,12 @@ Controllable[ {speed 2} ]
 | `registerComponent<T>()` | Creates the array for component `T`. Must be called once before using `T`. |
 | `getComponents<T>()` | Returns the `SparseArray<T>`. |
 | `spawnEntity()` | Returns a new entity. IDs of killed entities are reused. |
+| `isAlive(e)` | Whether `e` is a live entity. |
 | `addComponent(e, T{...})` | Attaches a component to `e` (replaces it if it exists). |
 | `emplaceComponent<T>(e, args...)` | Same, but builds the component in place. |
 | `removeComponent<T>(e)` | Removes one component from `e`. |
-| `killEntity(e)` | Removes all components of `e` and frees its ID. |
+| `markForDestroy(e)` | **The usual way to destroy.** The engine publishes `EntityDestroyed`, then kills `e`, at the end of the tick. Safe to call several times and from any system or event handler. |
+| `killEntity(e)` | Removes all components of `e` right away and frees its ID. Does nothing on a dead entity. |
 | `entityFromIndex(i)` | Turns an array index back into an `entity_t`. |
 
 ## Writing a system
@@ -67,42 +69,58 @@ void operator()(Engine &e) override
 
 ## Engine components
 
-All in `R-engine/src/components/`, registered automatically by the engine.
+All in `R-engine/src/components/` (network ones in `R-engine/src/network/replication/NetComponents.hpp`),
+registered automatically by the engine.
 
 | Component | Data | Used by |
 |---|---|---|
 | `Transform` | `position`, `rotation`, `scale` | Draw, Position, Collision |
-| `Velocity` | `x`, `y` (pixels per frame) | Position, Control |
+| `Velocity` | `x`, `y` (pixels per tick) | Position, Control |
 | `Sprite` | `texture`, optional `textureRect`, `zIndex` (lower = drawn first) | Draw, Animation, BackgroundScroll |
 | `Animation` | an `AnimationSet` (named clips), the current clip and frame | Animation |
+| `ActionState` | `bits` (actions held this tick), `previous` | Control, game systems |
+| `LocalPlayer` | none (tag): `ActionState` comes from this machine's keyboard | LocalInput |
 | `Controllable` | `speed` | Control |
-| `HitBox` | a rectangle or a circle | Collision |
+| `HitBox` | `size`, `offset` from the position | Collision, Position |
 | `Life` | `currentLife`, `maxLife` | Life |
 | `Damages` | `amount` removed from what it touches | Life |
 | `Heal` | `amount` added to what it touches | Life |
 | `Team` | `id`; entities of the same team don't hurt each other | Life |
+| `Invincible` | none (tag): takes no damage | Life |
+| `DestroyOnCollision` | none (tag): destroyed when it hits another team (missiles) | Life |
+| `KeepInWindow` | none (tag): stays inside the world | Position |
+| `KillWhenOutOfWindow` | `margin`: destroyed once fully outside the world by more than that | Position |
 | `ScrollingBackground` | `frameDuration` (ms between two 1-pixel steps) | BackgroundScroll |
-| `KeepInWindow` | none (tag) | not used by any system yet |
+| `Replicated` | `archetype`: sent to the clients (server side) | Replication |
+| `NetworkId` | `id` on the network, set by the engine | Replication |
+| `NetOwner` | `peer` that controls the entity | Input sync, Replication |
+| `Interpolation` | received positions (client side, set by the engine) | Interpolation |
 
 ## Engine systems
 
-All in `R-engine/src/systems/`, registered automatically, in this order.
+All in `R-engine/src/systems/` (and `network/replication/InterpolationSystem.hpp`),
+registered automatically. See [Architecture](architecture.md#system-order) for the order.
 
-| System | Needs | What it does |
-|---|---|---|
-| `ControlSystem` | `Controllable` + `Velocity` | Reads the arrow keys and sets the velocity to `direction × speed`. |
-| `BackgroundScrollSystem` | `ScrollingBackground` + `Sprite` | Moves the sprite's `textureRect` 1 pixel to the right every `frameDuration` ms, and goes back to 0 at the end of the image. The texture must have `setRepeated(true)`. |
-| `DrawSystem` | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager`. |
-| `PositionSystem` | `Transform` + `Velocity` | Adds the velocity to the position. |
-| `AnimationSystem` | `Animation` + `Sprite` | Picks the current frame from the clock and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
-| `CollisionSystem` | `HitBox` + `Transform` | Tests every pair of hitboxes and publishes a `CollisionEvent` for each overlap. |
-| `LifeSystem` | `Life`, `Damages`, `Heal`, `Team` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
+| System | Stage | Needs | What it does |
+|---|---|---|---|
+| `LocalInputSystem` | tick | `LocalPlayer` + `ActionState` | Copies the keyboard actions (`InputManager::getActions`) into `ActionState`. |
+| `ControlSystem` | tick | `Controllable` + `ActionState` + `Velocity` | Sets the velocity to `direction × speed` from the Up/Down/Left/Right actions. |
+| `PositionSystem` | tick | `Transform` + `Velocity` | Adds the velocity to the position, then applies `KeepInWindow` and `KillWhenOutOfWindow`. Skips `Interpolation` entities. |
+| `CollisionSystem` | tick | `HitBox` + `Transform` | Tests every pair of hitboxes and publishes a `CollisionEvent` for each overlap. |
+| `LifeSystem` | tick | `Life`, `Damages`, `Heal`, `Team` | On each `CollisionEvent` between different teams, applies damages/heals, publishes `DeathEvent` once when a life reaches 0, destroys `DestroyOnCollision` entities. |
+| `BackgroundScrollSystem` | frame | `ScrollingBackground` + `Sprite` | Moves the sprite's `textureRect` 1 pixel to the right every `frameDuration` ms. The texture must have `setRepeated(true)`. |
+| `InterpolationSystem` | frame | `Interpolation` + `Transform` | Places replicated entities between two snapshots (client). |
+| `AnimationSystem` | frame | `Animation` + `Sprite` | Picks the current frame from the clock and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
+| `DrawSystem` | frame | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager`. |
 
 ## Game components and systems
 
-In `R-type/src/`, registered in `Main.cpp`.
-
-| Name | Kind | What it does |
-|---|---|---|
-| `PlayerShip` | component (tag) | Marks the player's ship. |
-| `ShipAnimationSystem` | system | Plays `tiltUp`, `tiltDown` or `idle` depending on the ship's vertical velocity. |
+| Name | Where | Kind | What it does |
+|---|---|---|---|
+| `PlayerSlot` | `R-type/common/` | component, replicated | Player number 0-3, gives the ship its color. |
+| `Weapon` | `R-type/server/` | component | Fire cooldown of a ship. |
+| `EnemyGun` | `R-type/server/` | component | When an enemy shoots next. |
+| `WeaponSystem` | `R-type/server/` | system | Spawns a missile while Fire is held. |
+| `EnemySystem` | `R-type/server/` | system | Spawns Bydos on the right at random heights, makes them shoot. |
+| `PlayerShip` | `R-type/client/` | component (tag) | Marks ships for the tilt animation. |
+| `ShipAnimationSystem` | `R-type/client/` | system | Plays `tiltUp`, `tiltDown` or `idle` from the ship's vertical velocity. |

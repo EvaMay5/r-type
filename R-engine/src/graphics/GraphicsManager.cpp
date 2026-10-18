@@ -11,30 +11,34 @@
 #include "Engine.hpp"
 
 rengine::GraphicsManager::GraphicsManager(Engine &engine) :
-    _engine(engine),
-    _sprite(engine.getRessourceManager().getDefaultTexture())
+    _engine(engine)
 {}
 
 void rengine::GraphicsManager::startup()
 {
     auto const &config = _engine.getConfig();
 
-    _window.create(sf::VideoMode({config.width, config.height}), config.title, sf::Style::Default);
+    _window.emplace(sf::VideoMode({config.width, config.height}), config.title, sf::Style::Default);
     if (config.vsync) {
-        _window.setVerticalSyncEnabled(true);
+        _window->setVerticalSyncEnabled(true);
     } else {
-        _window.setFramerateLimit(config.tickRate);
+        _window->setFramerateLimit(config.tickRate);
     }
+    // Game coordinates are world coordinates, whatever the window size.
+    _window->setView(sf::View(sf::FloatRect({0.f, 0.f}, config.worldSize)));
+    _sprite.emplace(_engine.getResourceManager().getDefaultTexture());
 }
 
 void rengine::GraphicsManager::shutdown()
 {
-    _window.close();
+    _sprite.reset();
+    _window.reset();
 }
 
 void rengine::GraphicsManager::clear()
 {
-    _window.clear();
+    if (_window)
+        _window->clear();
 }
 
 void rengine::GraphicsManager::draw(const DrawCommand& command)
@@ -43,21 +47,25 @@ void rengine::GraphicsManager::draw(const DrawCommand& command)
 }
 
 void rengine::GraphicsManager::display() {
+    if (!_window) {
+        _commandsQueue.clear();
+        return;
+    }
     std::sort(_commandsQueue.begin(), _commandsQueue.end(), [](const DrawCommand& a, const DrawCommand& b) {
         return a.zIndex < b.zIndex;
     });
 
     for (const auto& cmd : _commandsQueue) {
-        _sprite.setTexture(cmd.texture, true);
+        _sprite->setTexture(cmd.texture, true);
         if (cmd.textureRect.has_value()) {
-            _sprite.setTextureRect(*cmd.textureRect);
+            _sprite->setTextureRect(*cmd.textureRect);
         }
-        _sprite.setPosition(cmd.position);
-        _sprite.setRotation(cmd.rotation);
-        _sprite.setScale(cmd.scale);
+        _sprite->setPosition(cmd.position);
+        _sprite->setRotation(cmd.rotation);
+        _sprite->setScale(cmd.scale);
 
-        _window.draw(_sprite);
+        _window->draw(*_sprite);
     }
     _commandsQueue.clear();
-    _window.display();
+    _window->display();
 }

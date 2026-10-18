@@ -7,6 +7,8 @@ nav:
   - Architecture: architecture.md
   - ECS: ecs.md
   - Events: events.md
+  - Networking: network.md
+  - Protocol: protocol.md
   - How-to guides: how-to.md
   - Contributing: contributing.md
 

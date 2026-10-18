@@ -9,13 +9,15 @@
     #define CONTROLSYSTEM_HPP_
 
 #include "ISystem.hpp"
-#include "Registry.hpp"
+#include "Engine.hpp"
+#include "ActionState.hpp"
 #include "Controllable.hpp"
 #include "Velocity.hpp"
-#include "InputManager.hpp"
 
 namespace rengine
 {
+    // Turns the movement actions of each Controllable entity into a velocity.
+    // Works the same for a local player and for a remote one (server side).
     class ControlSystem : public ISystem
     {
     public:
@@ -24,24 +26,21 @@ namespace rengine
 
         void operator()(Engine &e) override
         {
-            using Key = rengine::InputManager::Key;
-            auto &inputManager = e.getInputManager();
-            const auto &controllables = e.getRegistry().getComponents<Controllable>();
+            auto const &controllables = e.getRegistry().getComponents<Controllable>();
+            auto const &actions = e.getRegistry().getComponents<ActionState>();
             auto &velocities = e.getRegistry().getComponents<Velocity>();
 
-            int vx = 0, vy = 0;
-            if (inputManager.isKeyDown(Key::Left)) vx = -1;
-            if (inputManager.isKeyDown(Key::Right)) vx = 1;
-            if (inputManager.isKeyDown(Key::Up)) vy = -1;
-            if (inputManager.isKeyDown(Key::Down)) vy = 1;
-
-            for (std::size_t i = 0; i < controllables.size() && i < velocities.size(); ++i)
+            for (std::size_t i = 0; i < controllables.size() && i < actions.size() && i < velocities.size(); ++i)
             {
-                if (controllables[i] && velocities[i])
-                {
-                    velocities[i]->x = vx * controllables[i]->speed;
-                    velocities[i]->y = vy * controllables[i]->speed;
-                }
+                if (!controllables[i] || !actions[i] || !velocities[i])
+                    continue;
+                int vx = 0, vy = 0;
+                if (actions[i]->isDown(actions::Left)) vx -= 1;
+                if (actions[i]->isDown(actions::Right)) vx += 1;
+                if (actions[i]->isDown(actions::Up)) vy -= 1;
+                if (actions[i]->isDown(actions::Down)) vy += 1;
+                velocities[i]->x = vx * controllables[i]->speed;
+                velocities[i]->y = vy * controllables[i]->speed;
             }
         }
     };

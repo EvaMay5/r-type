@@ -10,5 +10,17 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "" FORCE)
 endif()
 
+if(MSVC)
+    add_compile_options(/W4)
+else()
+    add_compile_options(-Wall -Wextra)
+endif()
+
 add_subdirectory(R-engine)
 add_subdirectory(R-type)
+
+option(RTYPE_BUILD_TESTS "Build the unit tests" ON)
+if(RTYPE_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

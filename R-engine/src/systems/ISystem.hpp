@@ -16,7 +16,7 @@ namespace rengine
     {
     public:
         virtual ~ISystem() = default;
-        virtual void operator()(Engine &e) {};
+        virtual void operator()(Engine &e) = 0;
     };
 }
 

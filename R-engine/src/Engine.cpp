@@ -5,9 +5,12 @@
 ** Engine.cpp
 */
 
-#include <chrono>
+#include <thread>
 #include "Engine.hpp"
+#include "ActionState.hpp"
 #include "Controllable.hpp"
+#include "DestroyOnCollision.hpp"
+#include "LocalPlayer.hpp"
 #include "Transform.hpp"
 #include "Sprite.hpp"
 #include "Animation.hpp"
@@ -20,7 +23,10 @@
 #include "Team.hpp"
 #include "KillWhenOutOfWindow.hpp"
 #include "ScrollingBackground.hpp"
-#include "Invinsible.hpp"
+#include "Invincible.hpp"
+#include "NetComponents.hpp"
+#include "EntityDestroyed.hpp"
+#include "LocalInputSystem.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
@@ -28,17 +34,21 @@
 #include "AnimationSystem.hpp"
 #include "CollisionSystem.hpp"
 #include "LifeSystem.hpp"
+#include "InterpolationSystem.hpp"
 
 rengine::Engine::Engine(EngineConfig config) :
     _config(std::move(config)),
     _resourcesManager(*this),
     _graphicsManager(*this),
     _inputManager(*this),
-    _networkManager(*this),
-    _soundManager(*this)
+    _soundManager(*this),
+    _netServer(*this),
+    _netClient(*this)
 {
     registerDefaultComponents();
     registerDefaultSystems();
+    if (!_config.headless)
+        _netClient.setInputSource([this] { return _inputManager.getActions(); });
 }
 
 rengine::Engine::~Engine()
@@ -52,10 +62,11 @@ void rengine::Engine::startup()
         return;
     }
     _resourcesManager.startup();
-    _graphicsManager.startup();
-    _inputManager.startup();
-    _networkManager.startup();
-    _soundManager.startup();
+    if (!_config.headless) {
+        _graphicsManager.startup();
+        _inputManager.startup();
+        _soundManager.startup();
+    }
     _started = true;
 }
 
@@ -64,48 +75,79 @@ void rengine::Engine::shutdown()
     if (!_started) {
         return;
     }
-    _networkManager.shutdown();
-    _inputManager.shutdown();
-    _graphicsManager.shutdown();
+    _netClient.disconnect();
+    _netServer.stop();
+    if (!_config.headless) {
+        _soundManager.shutdown();
+        _inputManager.shutdown();
+        _graphicsManager.shutdown();
+    }
     _resourcesManager.shutdown();
-    _soundManager.shutdown();
     _started = false;
 }
 
 void rengine::Engine::run(UpdateCallback const &update)
 {
     using clock = std::chrono::steady_clock;
-    // const auto tick = std::chrono::duration_cast<clock::duration>(
-    //     std::chrono::duration<double>(1.0 / _config.tickRate));
-    // const auto maxLag = tick * 5;
+    auto const tickDuration = std::chrono::duration_cast<clock::duration>(
+        std::chrono::duration<double>(1.0 / std::max(1u, _config.tickRate)));
+    // After a freeze, the game slows down instead of running hundreds of ticks at once.
+    auto const maxLag = tickDuration * 5;
 
     startup();
     _running = true;
-    // auto previous = clock::now();
-    // clock::duration lag{0};
-    
+    auto previous = clock::now();
+    clock::duration lag{0};
+
     while (_running) {
-        // auto const now = clock::now();
-        // lag = std::min(lag + (now - previous), maxLag);
-        // previous = now;
+        auto const now = clock::now();
+        lag = std::min(lag + (now - previous), maxLag);
+        previous = now;
 
-        // while (lag >= tick && _running) {
+        if (!_config.headless)
             _inputManager.update();
-            _networkManager.update();
-            _soundManager.update();
-            _graphicsManager.clear();
-            for (auto &system : _systems) {
-                system->operator()(*this);
-            }
-            if (update) {
-                update(*this);
-            }
-            // lag -= tick;
-        // }
+        while (lag >= tickDuration && _running) {
+            tick(update);
+            lag -= tickDuration;
+        }
+        if (_config.headless) {
+            std::this_thread::sleep_until(now + (tickDuration - lag));
+            continue;
+        }
+        _soundManager.update();
+        _graphicsManager.clear();
+        for (auto &system : _frameSystems)
+            (*system)(*this);
+        _graphicsManager.display();
+    }
+    shutdown();
+}
 
-        // if (_running) {
-            _graphicsManager.display();
-        // }
+void rengine::Engine::tick(UpdateCallback const &update)
+{
+    _netServer.beginTick();
+    _netClient.beginTick();
+    if (update)
+        update(*this);
+    for (auto &system : _tickSystems)
+        (*system)(*this);
+    flushDestroyed();
+    _netServer.endTick();
+    _netClient.endTick();
+    ++_tick;
+}
+
+void rengine::Engine::flushDestroyed()
+{
+    // Handlers may destroy more entities (e.g. children): a few passes at most.
+    for (int pass = 0; pass < 8; ++pass) {
+        auto dead = _registry.takePendingDestroy();
+        if (dead.empty())
+            return;
+        for (auto const &entity : dead)
+            _eventBus.publish(EntityDestroyed{entity});
+        for (auto const &entity : dead)
+            _registry.killEntity(entity);
     }
 }
 
@@ -114,9 +156,15 @@ void rengine::Engine::quit()
     _running = false;
 }
 
-void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system)
+void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system, SystemStage stage)
 {
-    _systems.push_back(std::move(system));
+    if (stage == SystemStage::Frame) {
+        // Nothing is drawn on a headless engine.
+        if (!_config.headless)
+            _frameSystems.push_back(std::move(system));
+        return;
+    }
+    _tickSystems.push_back(std::move(system));
 }
 
 void rengine::Engine::registerDefaultComponents()
@@ -125,6 +173,8 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Velocity>();
     _registry.registerComponent<Sprite>();
     _registry.registerComponent<Controllable>();
+    _registry.registerComponent<ActionState>();
+    _registry.registerComponent<LocalPlayer>();
     _registry.registerComponent<Animation>();
     _registry.registerComponent<Damages>();
     _registry.registerComponent<HitBox>();
@@ -133,17 +183,25 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<KeepInWindow>();
     _registry.registerComponent<Team>();
     _registry.registerComponent<ScrollingBackground>();
-    _registry.registerComponent<Invinsible>();
+    _registry.registerComponent<Invincible>();
     _registry.registerComponent<KillWhenOutOfWindow>();
+    _registry.registerComponent<DestroyOnCollision>();
+    _registry.registerComponent<Replicated>();
+    _registry.registerComponent<NetworkId>();
+    _registry.registerComponent<NetOwner>();
+    _registry.registerComponent<Interpolation>();
 }
 
 void rengine::Engine::registerDefaultSystems()
 {
-    _systems.emplace_back(std::make_unique<ControlSystem>());
-    _systems.emplace_back(std::make_unique<BackgroundScrollSystem>());
-    _systems.emplace_back(std::make_unique<DrawSystem>());
-    _systems.emplace_back(std::make_unique<PositionSystem>());
-    _systems.emplace_back(std::make_unique<AnimationSystem>());
-    _systems.emplace_back(std::make_unique<CollisionSystem>());
-    _systems.emplace_back(std::make_unique<LifeSystem>(*this));
+    if (!_config.headless)
+        registerSystem(std::make_unique<LocalInputSystem>());
+    registerSystem(std::make_unique<ControlSystem>());
+    registerSystem(std::make_unique<PositionSystem>());
+    registerSystem(std::make_unique<CollisionSystem>());
+    registerSystem(std::make_unique<LifeSystem>(*this));
+    registerSystem(std::make_unique<BackgroundScrollSystem>(), SystemStage::Frame);
+    registerSystem(std::make_unique<InterpolationSystem>(), SystemStage::Frame);
+    registerSystem(std::make_unique<AnimationSystem>(), SystemStage::Frame);
+    registerSystem(std::make_unique<DrawSystem>(), SystemStage::Frame);
 }
