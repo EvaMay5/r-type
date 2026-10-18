@@ -9,7 +9,7 @@
     #define BACKGROUNDSCROLLSYSTEM_HPP_
 
 #include "ISystem.hpp"
-#include "Registry.hpp"
+#include "Engine.hpp"
 #include "ScrollingBackground.hpp"
 #include "Sprite.hpp"
 

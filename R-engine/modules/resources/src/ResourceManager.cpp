@@ -6,20 +6,17 @@
 */
 
 #include <stdexcept>
+#include <SFML/Graphics/Color.hpp>
+#include <SFML/Graphics/Image.hpp>
 #include "ResourceManager.hpp"
 #include "Engine.hpp"
 
-rengine::ResourceManager::ResourceManager(Engine &engine) : _engine(engine)
+rengine::ResourceManager::ResourceManager(Engine &engine, std::filesystem::path root) :
+    _engine(engine),
+    _root(std::move(root))
 {
     sf::Image img(sf::Vector2u(32, 32), sf::Color::Magenta);
     _defaultTexture.loadFromImage(img);
-}
-
-void rengine::ResourceManager::startup()
-{
-    if (_root.empty()) {
-        _root = _engine.getConfig().assetsRoot;
-    }
 }
 
 void rengine::ResourceManager::shutdown()

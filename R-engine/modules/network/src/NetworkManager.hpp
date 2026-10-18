@@ -7,7 +7,6 @@
 
 #ifndef NETWORKMANAGER_HPP_
     #define NETWORKMANAGER_HPP_
-    #define MAX_PACKET_SIZE 1400
 
 #include <array>
 #include <cstdint>
@@ -17,6 +16,7 @@
 #include <string>
 #include <vector>
 #include <asio.hpp>
+#include "IModule.hpp"
 
 namespace rengine
 {
@@ -29,18 +29,26 @@ namespace rengine
         std::vector<std::uint8_t> data;
     };
 
-    class NetworkManager
+    // Network module: raw, protocol-agnostic UDP transport. Datagrams are
+    // received into a fixed buffer and queued until pollPacket(); protocol
+    // validation is up to the caller. Polls the socket before every tick.
+    class NetworkManager : public IModule
     {
     public:
+        static constexpr std::size_t RECEIVE_BUFFER_SIZE = 1500;
+        static constexpr std::size_t MAX_SEND_SIZE = 1500;
+        // Datagrams beyond this are dropped until the queue is drained.
+        static constexpr std::size_t MAX_QUEUED_PACKETS = 4096;
+
         NetworkManager(Engine &engine) : _engine(engine) {};
-        ~NetworkManager();
+        ~NetworkManager() override;
         NetworkManager(const NetworkManager &) = delete;
         NetworkManager &operator=(const NetworkManager &) = delete;
         NetworkManager(NetworkManager &&) = delete;
         NetworkManager &operator=(NetworkManager &&) = delete;
 
-        void startup() {};
-        void shutdown() {disconnect();};
+        void preTick() override { update(); }
+        void shutdown() override { disconnect(); }
 
         bool connect(const std::string &host, const std::string &port);
         bool host(std::uint16_t port);
@@ -52,6 +60,7 @@ namespace rengine
 
         std::optional<Packet> pollPacket();
         bool isOpen() const { return _socket.is_open(); }
+        udp::endpoint const &remoteEndpoint() const { return _endpoint; }
 
     private:
         Engine &_engine;
@@ -63,7 +72,7 @@ namespace rengine
         udp::socket _socket{_io_context};
         udp::endpoint _endpoint;
         udp::endpoint _remote_endpoint;
-        std::array<char, MAX_PACKET_SIZE> _buffer;
+        std::array<std::uint8_t, RECEIVE_BUFFER_SIZE> _buffer;
         std::deque<Packet> _incoming;
     };
 }

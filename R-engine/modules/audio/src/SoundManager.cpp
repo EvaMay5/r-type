@@ -7,6 +7,7 @@
 
 #include "SoundManager.hpp"
 #include "Engine.hpp"
+#include "ResourceManager.hpp"
 
 rengine::SoundManager::SoundManager(Engine &engine) :
     _engine(engine),
@@ -70,11 +71,18 @@ void rengine::SoundManager::update()
 void rengine::SoundManager::playMusic(std::string const &path, float volume)
 {
     _music = std::make_unique<sf::Music>();
-    if (!_music->openFromFile(_engine.getRessourceManager().resolve(path))) {
+    if (!_music->openFromFile(_engine.getModule<ResourceManager>().resolve(path))) {
         _music.reset();
         return;
     }
     _music->setLooping(true);
     _music->setVolume(volume);
     _music->play();
+}
+
+void rengine::SoundManager::stopMusic()
+{
+    if (_music)
+        _music->stop();
+    _music.reset();
 }

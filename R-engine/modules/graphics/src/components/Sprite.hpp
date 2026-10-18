@@ -18,6 +18,7 @@ namespace rengine {
         std::reference_wrapper<const sf::Texture> texture;
         std::optional<sf::IntRect> textureRect = std::nullopt;
         int zIndex = 0;
+        bool visible = true;
 
         Sprite(const sf::Texture &texture) : texture(texture) {};
         Sprite(const sf::Texture &texture, int zIndex) : texture(texture), zIndex(zIndex) {};

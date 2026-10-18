@@ -11,21 +11,24 @@
 #include <bitset>
 #include <functional>
 #include <SFML/Window.hpp>
+#include "IModule.hpp"
 
 namespace rengine
 {
     class Engine;
 
-    class InputManager
+    // Input module: reads the window's events (requires the GraphicsManager
+    // module), publishes OnKeyPressed / OnKeyReleased and answers "is this
+    // key down?". Closing the window quits the engine. Registers Controllable
+    // and the ControlSystem (local keyboard movement).
+    class InputManager : public IModule
     {
     public:
         using Key = sf::Keyboard::Key;
 
-        InputManager(Engine &engine) : _engine(engine) {}
+        InputManager(Engine &engine);
 
-        void startup();
-        void shutdown();
-        void update();
+        void beginFrame() override;
 
         bool isKeyDown(Key key) const;
         bool isKeyUp(Key key) const;

@@ -20,9 +20,9 @@
 #include <SFML/Audio/Listener.hpp>
 #include <SFML/Audio/SoundBuffer.hpp>
 #include <SFML/Audio/Sound.hpp>
-#include <SFML/Graphics.hpp>
-#include <SFML/Graphics/Font.hpp>
-#include <SFML/Graphics/Texture.hpp>
+#include <SFML/System/Time.hpp>
+#include <SFML/System/Vector3.hpp>
+#include "IModule.hpp"
 
 namespace rengine
 {
@@ -42,17 +42,21 @@ namespace rengine
         int priority = 0;
     };
 
-class SoundManager
+    // Audio module: sound effects (many at once) and one streamed music.
+    // Requires the ResourceManager module (paths are resolved by it).
+    class SoundManager : public IModule
     {
     public:
         SoundManager(Engine &engine);
-        ~SoundManager() = default;
-        void startup();
-        void shutdown();
+        ~SoundManager() override = default;
+        void startup() override;
+        void shutdown() override;
+        void beginFrame() override { update(); }
         void stopAll();
         void play(const SoundCommand &command);
         void update();
         void playMusic(std::string const &path, float volume = 50.f);
+        void stopMusic();
         void setMasterVolume(float volume) { sf::Listener::setGlobalVolume(volume); }
 
     private:

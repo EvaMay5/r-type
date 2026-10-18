@@ -14,18 +14,20 @@
 #include <SFML/Audio/SoundBuffer.hpp>
 #include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/Texture.hpp>
+#include "IModule.hpp"
 
 namespace rengine
 {
     class Engine;
 
-    class ResourceManager
+    // Resources module: loads textures, sound buffers and fonts once, from
+    // `root` (relative paths everywhere: "player.gif" -> "assets/player.gif").
+    class ResourceManager : public IModule
     {
     public:
-        ResourceManager(Engine &engine);
+        ResourceManager(Engine &engine, std::filesystem::path root = "assets");
 
-        void startup();
-        void shutdown();
+        void shutdown() override;
 
         void setRoot(std::filesystem::path root) { _root = std::move(root); }
         std::filesystem::path const &getRoot() const { return _root; }

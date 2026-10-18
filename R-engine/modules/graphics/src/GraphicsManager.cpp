@@ -9,22 +9,43 @@
 
 #include "GraphicsManager.hpp"
 #include "Engine.hpp"
+#include "ResourceManager.hpp"
+#include "Sprite.hpp"
+#include "Animation.hpp"
+#include "ScrollingBackground.hpp"
+#include "BackgroundScrollSystem.hpp"
+#include "AnimationSystem.hpp"
+#include "DrawSystem.hpp"
 
-rengine::GraphicsManager::GraphicsManager(Engine &engine) :
+rengine::GraphicsManager::GraphicsManager(Engine &engine, WindowConfig config) :
     _engine(engine),
-    _sprite(engine.getRessourceManager().getDefaultTexture())
-{}
+    _config(std::move(config)),
+    _sprite(engine.getModule<ResourceManager>().getDefaultTexture())
+{
+    auto &r = _engine.getRegistry();
+
+    r.registerComponent<Sprite>();
+    r.registerComponent<Animation>();
+    r.registerComponent<ScrollingBackground>();
+    _engine.registerSystem(std::make_unique<BackgroundScrollSystem>(), SystemStage::Frame);
+    _engine.registerSystem(std::make_unique<AnimationSystem>(), SystemStage::Frame);
+    _engine.registerSystem(std::make_unique<DrawSystem>(), SystemStage::Frame);
+}
 
 void rengine::GraphicsManager::startup()
 {
-    auto const &config = _engine.getConfig();
+    auto const world = _engine.getConfig().worldSize;
 
-    _window.create(sf::VideoMode({config.width, config.height}), config.title, sf::Style::Default);
-    if (config.vsync) {
-        _window.setVerticalSyncEnabled(true);
-    } else {
-        _window.setFramerateLimit(config.tickRate);
-    }
+    _window.create(sf::VideoMode({_config.width, _config.height}), _config.title, sf::Style::Default);
+    _window.setVerticalSyncEnabled(_config.vsync);
+    // Game code works in world coordinates; the view scales them to the window.
+    _window.setView(sf::View(sf::FloatRect({0.f, 0.f}, {world.x, world.y})));
+}
+
+void rengine::GraphicsManager::setTitle(std::string const &title)
+{
+    if (_window.isOpen())
+        _window.setTitle(title);
 }
 
 void rengine::GraphicsManager::shutdown()
@@ -32,17 +53,16 @@ void rengine::GraphicsManager::shutdown()
     _window.close();
 }
 
-void rengine::GraphicsManager::clear()
-{
-    _window.clear();
-}
-
 void rengine::GraphicsManager::draw(const DrawCommand& command)
 {
     _commandsQueue.push_back(command);
 }
 
-void rengine::GraphicsManager::display() {
+void rengine::GraphicsManager::endFrame()
+{
+    if (!_window.isOpen())
+        return;
+    _window.clear();
     std::sort(_commandsQueue.begin(), _commandsQueue.end(), [](const DrawCommand& a, const DrawCommand& b) {
         return a.zIndex < b.zIndex;
     });

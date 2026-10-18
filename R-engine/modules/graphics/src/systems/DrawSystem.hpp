@@ -12,10 +12,10 @@
 #include <vector>
 #include <SFML/Graphics.hpp>
 #include "ISystem.hpp"
-#include "Registry.hpp"
+#include "Engine.hpp"
 #include "Transform.hpp"
 #include "Sprite.hpp"
-#include "ResourceManager.hpp"
+#include "GraphicsManager.hpp"
 
 namespace rengine
 {
@@ -29,22 +29,23 @@ namespace rengine
         {
             auto const &transforms = e.getRegistry().getComponents<Transform>();
             auto const &sprites = e.getRegistry().getComponents<Sprite>();
+            auto &graphics = e.getModule<GraphicsManager>();
 
             for (std::size_t i = 0; i < transforms.size() && i < sprites.size(); ++i)
             {
                 auto const &transform = transforms[i];
                 auto const &sprite = sprites[i];
-                if (transform && sprite)
+                if (transform && sprite && sprite->visible)
                 {
                     DrawCommand cmd {
                         .texture = sprite->texture,
                         .textureRect = sprite->textureRect,
-                        .position = transform->position,
-                        .rotation = transform->rotation,
-                        .scale = transform->scale,
+                        .position = {transform->position.x, transform->position.y},
+                        .rotation = sf::degrees(transform->rotation),
+                        .scale = {transform->scale.x, transform->scale.y},
                         .zIndex = sprite->zIndex,
                     };
-                    e.getGraphicsManager().draw(cmd);
+                    graphics.draw(cmd);
                 }
             }
         }

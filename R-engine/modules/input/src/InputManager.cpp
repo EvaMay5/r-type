@@ -7,20 +7,22 @@
 
 #include "Engine.hpp"
 #include "InputManager.hpp"
+#include "GraphicsManager.hpp"
+#include "Controllable.hpp"
+#include "ControlSystem.hpp"
 #include "OnKeyPressed.hpp"
 #include "OnKeyReleased.hpp"
 
-void rengine::InputManager::startup()
+rengine::InputManager::InputManager(Engine &engine) : _engine(engine)
 {
+    _engine.getModule<GraphicsManager>(); // throws early if the window module is missing
+    _engine.getRegistry().registerComponent<Controllable>();
+    _engine.registerSystem(std::make_unique<ControlSystem>());
 }
 
-void rengine::InputManager::shutdown()
+void rengine::InputManager::beginFrame()
 {
-}
-
-void rengine::InputManager::update()
-{
-    _engine.getGraphicsManager().window().handleEvents(
+    _engine.getModule<GraphicsManager>().window().handleEvents(
         [this](const sf::Event::Closed &e) {onClose(e);},
         [this](const sf::Event::FocusLost &e) {onFocusLost(e);},
         [this](const sf::Event::KeyPressed &e) {onKeyPressed(e);},

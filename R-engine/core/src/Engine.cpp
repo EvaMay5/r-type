@@ -5,12 +5,12 @@
 ** Engine.cpp
 */
 
+#include <algorithm>
 #include <chrono>
+#include <thread>
 #include "Engine.hpp"
-#include "Controllable.hpp"
+#include "EngineStopping.hpp"
 #include "Transform.hpp"
-#include "Sprite.hpp"
-#include "Animation.hpp"
 #include "Velocity.hpp"
 #include "Life.hpp"
 #include "Damages.hpp"
@@ -19,23 +19,13 @@
 #include "KeepInWindow.hpp"
 #include "Team.hpp"
 #include "KillWhenOutOfWindow.hpp"
-#include "ScrollingBackground.hpp"
 #include "Invinsible.hpp"
-#include "ControlSystem.hpp"
-#include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
-#include "BackgroundScrollSystem.hpp"
-#include "AnimationSystem.hpp"
 #include "CollisionSystem.hpp"
 #include "LifeSystem.hpp"
 
 rengine::Engine::Engine(EngineConfig config) :
-    _config(std::move(config)),
-    _resourcesManager(*this),
-    _graphicsManager(*this),
-    _inputManager(*this),
-    _networkManager(*this),
-    _soundManager(*this)
+    _config(std::move(config))
 {
     registerDefaultComponents();
     registerDefaultSystems();
@@ -43,70 +33,61 @@ rengine::Engine::Engine(EngineConfig config) :
 
 rengine::Engine::~Engine()
 {
-    shutdown();
-}
-
-void rengine::Engine::startup()
-{
-    if (_started) {
-        return;
-    }
-    _resourcesManager.startup();
-    _graphicsManager.startup();
-    _inputManager.startup();
-    _networkManager.startup();
-    _soundManager.startup();
-    _started = true;
-}
-
-void rengine::Engine::shutdown()
-{
-    if (!_started) {
-        return;
-    }
-    _networkManager.shutdown();
-    _inputManager.shutdown();
-    _graphicsManager.shutdown();
-    _resourcesManager.shutdown();
-    _soundManager.shutdown();
-    _started = false;
+    // Reverse order of addition: a module may use the ones added before it.
+    while (!_modules.empty())
+        _modules.pop_back();
 }
 
 void rengine::Engine::run(UpdateCallback const &update)
 {
     using clock = std::chrono::steady_clock;
-    // const auto tick = std::chrono::duration_cast<clock::duration>(
-    //     std::chrono::duration<double>(1.0 / _config.tickRate));
-    // const auto maxLag = tick * 5;
+    const auto tickDuration = std::chrono::duration_cast<clock::duration>(
+        std::chrono::duration<double>(1.0 / std::max(1u, _config.tickRate)));
+    const auto maxLag = tickDuration * 5;
 
-    startup();
+    for (auto &module : _modules)
+        module->startup();
     _running = true;
-    // auto previous = clock::now();
-    // clock::duration lag{0};
-    
+    auto previous = clock::now();
+    clock::duration lag{0};
+
     while (_running) {
-        // auto const now = clock::now();
-        // lag = std::min(lag + (now - previous), maxLag);
-        // previous = now;
+        auto const now = clock::now();
+        lag = std::min(lag + (now - previous), maxLag);
+        previous = now;
 
-        // while (lag >= tick && _running) {
-            _inputManager.update();
-            _networkManager.update();
-            _soundManager.update();
-            _graphicsManager.clear();
-            for (auto &system : _systems) {
+        for (auto &module : _modules)
+            module->beginFrame();
+        while (lag >= tickDuration && _running) {
+            tick(update);
+            lag -= tickDuration;
+        }
+        if (_running) {
+            for (auto &system : _frameSystems)
                 system->operator()(*this);
-            }
-            if (update) {
-                update(*this);
-            }
-            // lag -= tick;
-        // }
-
-        // if (_running) {
-            _graphicsManager.display();
-        // }
+            for (auto &module : _modules)
+                module->endFrame();
+        }
+        // Sleep until the next tick is due instead of spinning.
+        if (_running && lag < tickDuration)
+            std::this_thread::sleep_for(tickDuration - lag);
     }
+    _eventBus.publish(EngineStopping{});
+    for (auto it = _modules.rbegin(); it != _modules.rend(); ++it)
+        (*it)->shutdown();
+}
+
+void rengine::Engine::tick(UpdateCallback const &update)
+{
+    for (auto &module : _modules)
+        module->preTick();
+    if (update) {
+        update(*this);
+    }
+    for (auto &system : _tickSystems) {
+        system->operator()(*this);
+    }
+    ++_tick;
 }
 
 void rengine::Engine::quit()
@@ -114,36 +95,31 @@ void rengine::Engine::quit()
     _running = false;
 }
 
-void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system)
+void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system, SystemStage stage)
 {
-    _systems.push_back(std::move(system));
+    if (stage == SystemStage::Frame)
+        _frameSystems.push_back(std::move(system));
+    else
+        _tickSystems.push_back(std::move(system));
 }
 
 void rengine::Engine::registerDefaultComponents()
 {
     _registry.registerComponent<Transform>();
     _registry.registerComponent<Velocity>();
-    _registry.registerComponent<Sprite>();
-    _registry.registerComponent<Controllable>();
-    _registry.registerComponent<Animation>();
     _registry.registerComponent<Damages>();
     _registry.registerComponent<HitBox>();
     _registry.registerComponent<Heal>();
     _registry.registerComponent<Life>();
     _registry.registerComponent<KeepInWindow>();
     _registry.registerComponent<Team>();
-    _registry.registerComponent<ScrollingBackground>();
     _registry.registerComponent<Invinsible>();
     _registry.registerComponent<KillWhenOutOfWindow>();
 }
 
 void rengine::Engine::registerDefaultSystems()
 {
-    _systems.emplace_back(std::make_unique<ControlSystem>());
-    _systems.emplace_back(std::make_unique<BackgroundScrollSystem>());
-    _systems.emplace_back(std::make_unique<DrawSystem>());
-    _systems.emplace_back(std::make_unique<PositionSystem>());
-    _systems.emplace_back(std::make_unique<AnimationSystem>());
-    _systems.emplace_back(std::make_unique<CollisionSystem>());
-    _systems.emplace_back(std::make_unique<LifeSystem>(*this));
+    registerSystem(std::make_unique<PositionSystem>());
+    registerSystem(std::make_unique<CollisionSystem>());
+    registerSystem(std::make_unique<LifeSystem>(*this));
 }

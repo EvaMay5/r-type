@@ -8,6 +8,8 @@
 #ifndef SCROLLINGBACKGROUND_HPP_
     #define SCROLLINGBACKGROUND_HPP_
 
+    #include <SFML/System/Clock.hpp>
+
 namespace rengine {
     struct ScrollingBackground {
         int frameDuration;

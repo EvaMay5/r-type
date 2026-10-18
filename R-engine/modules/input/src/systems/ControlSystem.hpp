@@ -9,7 +9,7 @@
     #define CONTROLSYSTEM_HPP_
 
 #include "ISystem.hpp"
-#include "Registry.hpp"
+#include "Engine.hpp"
 #include "Controllable.hpp"
 #include "Velocity.hpp"
 #include "InputManager.hpp"
@@ -25,7 +25,7 @@ namespace rengine
         void operator()(Engine &e) override
         {
             using Key = rengine::InputManager::Key;
-            auto &inputManager = e.getInputManager();
+            auto &inputManager = e.getModule<InputManager>();
             const auto &controllables = e.getRegistry().getComponents<Controllable>();
             auto &velocities = e.getRegistry().getComponents<Velocity>();
 

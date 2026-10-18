@@ -93,7 +93,7 @@ void rengine::NetworkManager::send(std::span<const std::uint8_t> data)
 
 void rengine::NetworkManager::sendTo(std::span<const std::uint8_t> data, const udp::endpoint &target)
 {
-    if (!_socket.is_open() || data.size() > MAX_PACKET_SIZE)
+    if (!_socket.is_open() || data.size() > MAX_SEND_SIZE)
         return;
     auto payload = std::make_shared<std::vector<std::uint8_t>>(data.begin(), data.end());
     _socket.async_send_to(
@@ -128,11 +128,11 @@ void rengine::NetworkManager::handleReceive(const asio::error_code &error, std::
 {
     if (error == asio::error::operation_aborted)
         return;
-    if (!error) {
+    if (!error && _incoming.size() < MAX_QUEUED_PACKETS) {
         _incoming.push_back(Packet{
             _remote_endpoint,
             std::vector<std::uint8_t>(_buffer.begin(), _buffer.begin() + bytesTransferred)});
-    } else {
+    } else if (error) {
         std::cerr << "[Network] receive error: " << error.message() << std::endl;
     }
     if (_socket.is_open())
