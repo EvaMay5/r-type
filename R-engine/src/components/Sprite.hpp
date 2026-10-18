@@ -23,6 +23,8 @@ namespace rengine {
         Sprite(const sf::Texture &texture, int zIndex) : texture(texture), zIndex(zIndex) {};
         Sprite(const sf::Texture &texture, int offsetX, int offsetY, int sizeX, int sizeY) : texture(texture), textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY})) {};
         Sprite(const sf::Texture &texture, int offsetX, int offsetY, int sizeX, int sizeY, int zIndex) : texture(texture), textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY})), zIndex(zIndex) {};
+        template <typename... Args>
+        Sprite(sf::Texture &&, Args &&...) = delete; // would point to a destroyed temporary
     };
 }
 

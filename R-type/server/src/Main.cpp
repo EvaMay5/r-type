@@ -6,6 +6,7 @@
 */
 
 #include <memory>
+#include <iostream>
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "Controllable.hpp"
@@ -14,9 +15,11 @@
 #include "Velocity.hpp"
 #include "ControlSystem.hpp"
 #include "PositionSystem.hpp"
+#include "Animation.hpp"
 #include "Life.hpp"
 #include "Damages.hpp"
 #include "Team.hpp"
+#include "KeepInWindow.hpp"
 #include "DeathEvent.hpp"
 #include "HitBox.hpp"
 #include "PlayerShip.hpp"
@@ -24,7 +27,8 @@
 #include "ScrollingBackground.hpp"
 #include "OnKeyReleased.hpp"
 
-int main() {
+int main(int ac, char **av) {
+
     rengine::Engine engine({.title = "R-Type", .width = 800, .height = 450});
     rengine::Registry &r = engine.getRegistry();
     auto &res = engine.getRessourceManager();
@@ -64,12 +68,14 @@ int main() {
     r.addComponent(player, rtype::PlayerShip{});
     r.addComponent(player, rengine::Life(3));
     r.addComponent(player, rengine::Team(1));
+    r.addComponent(player, rengine::KeepInWindow());
 
     auto enemyAnimations = std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
     });
 
-    engine.getEventBus().subscribe<rengine::OnKeyReleased>([&engine, &r, &player, &enemyAnimations](const rengine::OnKeyReleased &e) {
+    auto &shootSound = res.getSoundBuffer("assets/CMN.BD_00013.wav");
+    engine.getEventBus().subscribe<rengine::OnKeyReleased>([&engine, &r, &player, &enemyAnimations, &shootSound](const rengine::OnKeyReleased &e) {
         if (e.event.code == sf::Keyboard::Key::Space) {
             auto const &transforms = engine.getRegistry().getComponents<rengine::Transform>();
             auto const &sprites = engine.getRegistry().getComponents<rengine::Sprite>();
@@ -86,7 +92,9 @@ int main() {
             r.addComponent(missile, rengine::Velocity(7, 0));
             r.addComponent(missile, rengine::HitBox(16, 4));
             r.addComponent(missile, rengine::Damages(1));
+            engine.getSoundManager().play({.buffer = shootSound, .volume = 20.f, .pitch = 1.2f});
             r.addComponent(missile, rengine::Team(1));
+            r.addComponent(missile, rengine::KillWhenOutOfWindow());
         }
     });
 
@@ -99,7 +107,10 @@ int main() {
         r.addComponent(enemy, rengine::Damages(3));
         r.addComponent(enemy, rengine::Life(3));
         r.addComponent(enemy, rengine::HitBox(36, 36));
+        r.addComponent(enemy, rengine::Team(2));
     }
+
+    engine.getSoundManager().playMusic("assets/music.wav");
 
     engine.run();
 }
