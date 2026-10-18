@@ -49,8 +49,15 @@ sf::Texture &rengine::ResourceManager::getTexture(std::string const &path)
 
 sf::SoundBuffer &rengine::ResourceManager::getSoundBuffer(std::string const &path)
 {
-    return getOrLoad(_soundBuffers, path, resolve(path),
-        [](sf::SoundBuffer &b, std::filesystem::path const &f) { return b.loadFromFile(f); });
+    if (auto it = _soundBuffers.find(path); it != _soundBuffers.end()) {
+        return it->second;
+    }
+    sf::SoundBuffer sound;
+    if (!sound.loadFromFile(resolve(path)))
+    {
+        return _soundBuffers.emplace(path, sf::SoundBuffer()).first->second;
+    }
+    return _soundBuffers.emplace(path, std::move(sound)).first->second;
 }
 
 sf::Font &rengine::ResourceManager::getFont(std::string const &path)
