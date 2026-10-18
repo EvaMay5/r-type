@@ -34,7 +34,7 @@ Controllable[ {speed 2} ]
 |---|---|
 | `registerComponent<T>()` | Creates the array for component `T`. Must be called once before using `T`. |
 | `getComponents<T>()` | Returns the `SparseArray<T>`. |
-| `spawnEntity()` | Returns a new entity. IDs of killed entities are reused. |
+| `spawnEntity()` | Returns a new entity. IDs of killed entities are reused (so never send them over the network: the server uses `Replicated::netId`). |
 | `addComponent(e, T{...})` | Attaches a component to `e` (replaces it if it exists). |
 | `emplaceComponent<T>(e, args...)` | Same, but builds the component in place. |
 | `removeComponent<T>(e)` | Removes one component from `e`. |
@@ -67,42 +67,58 @@ void operator()(Engine &e) override
 
 ## Engine components
 
-All in `R-engine/src/components/`, registered automatically by the engine.
+**Core** components (`R-engine/core/src/components/`) are always registered. The others
+come with their module (`R-engine/modules/<module>/src/components/`) and exist only if that
+module was added.
 
-| Component | Data | Used by |
-|---|---|---|
-| `Transform` | `position`, `rotation`, `scale` | Draw, Position, Collision |
-| `Velocity` | `x`, `y` (pixels per frame) | Position, Control |
-| `Sprite` | `texture`, optional `textureRect`, `zIndex` (lower = drawn first) | Draw, Animation, BackgroundScroll |
-| `Animation` | an `AnimationSet` (named clips), the current clip and frame | Animation |
-| `Controllable` | `speed` | Control |
-| `HitBox` | a rectangle or a circle | Collision |
-| `Life` | `currentLife`, `maxLife` | Life |
-| `Damages` | `amount` removed from what it touches | Life |
-| `Heal` | `amount` added to what it touches | Life |
-| `Team` | `id`; entities of the same team don't hurt each other | Life |
-| `ScrollingBackground` | `frameDuration` (ms between two 1-pixel steps) | BackgroundScroll |
-| `KeepInWindow` | none (tag) | not used by any system yet |
+| Component | From | Data | Used by |
+|---|---|---|---|
+| `Transform` | core | `position`, `rotation` (degrees), `scale` | Draw, Position, Collision |
+| `Velocity` | core | `x`, `y` (pixels per tick) | Position |
+| `HitBox` | core | `size`, `offset` (a circle is its bounding square) | Collision, Position |
+| `Life` | core | `currentLife`, `maxLife` | Life |
+| `Damages` | core | `amount` removed from what it touches | Life |
+| `Heal` | core | `amount` added to what it touches | Life |
+| `Team` | core | `id`; entities of the same team don't hurt each other | Life |
+| `Invinsible` | core | none (tag): takes no damage | Life |
+| `KeepInWindow` | core | none (tag): clamped inside the world | Position |
+| `KillWhenOutOfWindow` | core | `margin`: `DeathEvent` once fully outside the world + margin | Position |
+| `Sprite` | graphics | `texture`, optional `textureRect`, `zIndex`, `visible` | Draw, Animation, BackgroundScroll |
+| `Animation` | graphics | an `AnimationSet` (named clips), the current clip and frame | Animation |
+| `Controllable` | input | `speed` | Control |
+| `ScrollingBackground` | graphics | `frameDuration` (ms between two 1-pixel steps) | BackgroundScroll |
 
 ## Engine systems
 
-All in `R-engine/src/systems/`, registered automatically, in this order.
-
-| System | Needs | What it does |
-|---|---|---|
-| `ControlSystem` | `Controllable` + `Velocity` | Reads the arrow keys and sets the velocity to `direction × speed`. |
-| `BackgroundScrollSystem` | `ScrollingBackground` + `Sprite` | Moves the sprite's `textureRect` 1 pixel to the right every `frameDuration` ms, and goes back to 0 at the end of the image. The texture must have `setRepeated(true)`. |
-| `DrawSystem` | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager`. |
-| `PositionSystem` | `Transform` + `Velocity` | Adds the velocity to the position. |
-| `AnimationSystem` | `Animation` + `Sprite` | Picks the current frame from the clock and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
-| `CollisionSystem` | `HitBox` + `Transform` | Tests every pair of hitboxes and publishes a `CollisionEvent` for each overlap. |
-| `LifeSystem` | `Life`, `Damages`, `Heal`, `Team` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
+| System | From | Stage | Needs | What it does |
+|---|---|---|---|---|
+| `PositionSystem` | core | Tick | `Transform` + `Velocity` | Adds the velocity to the position, then applies `KeepInWindow` / `KillWhenOutOfWindow` with the world bounds (`EngineConfig::worldSize`). |
+| `CollisionSystem` | core | Tick | `HitBox` + `Transform` | Publishes a `CollisionEvent` for each pair of overlapping hitboxes. |
+| `LifeSystem` | core | Tick | `Life`, `Damages`, `Heal`, `Team`, `Invinsible` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
+| `ControlSystem` | input | Tick | `Controllable` + `Velocity` | Local keyboard control (offline games). |
+| `BackgroundScrollSystem` | graphics | Frame | `ScrollingBackground` + `Sprite` | Slides the `textureRect` 1 pixel every `frameDuration` ms. The texture must have `setRepeated(true)`. |
+| `AnimationSystem` | graphics | Frame | `Animation` + `Sprite` | Picks the current frame and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
+| `DrawSystem` | graphics | Frame | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager` for visible sprites. |
 
 ## Game components and systems
 
-In `R-type/src/`, registered in `Main.cpp`.
+**Server** (`R-type/server/src/`, registered by `Game`):
 
 | Name | Kind | What it does |
 |---|---|---|
-| `PlayerShip` | component (tag) | Marks the player's ship. |
-| `ShipAnimationSystem` | system | Plays `tiltUp`, `tiltDown` or `idle` depending on the ship's vertical velocity. |
+| `Replicated` | component | `netId` (protocol entity id, never reused in a game), `type`, `variant`. Everything with it goes in snapshots. |
+| `PlayerShip` | component | `slot` of the player who owns the ship. |
+| `ShipControl` | component | Buttons applied this tick, speed, fire cooldown. |
+| `Owner` | component | Slot of the player who fired a shot. |
+| `Bounty` | component | Points, and the last player who hit it. |
+| `ShipControlSystem` | tick system | Buttons → velocity; holding FIRE publishes `FireRequest`. |
+
+**Client** (`R-type/client/src/`, registered by `Client`):
+
+| Name | Kind | What it does |
+|---|---|---|
+| `NetEntity` | component | Server id, type, flags, tick of the last snapshot that had it. |
+| `PlayerShip` | component (tag) | Marks ships for the tilt animation. |
+| `ExtrapolationSystem` | tick system | Freezes entities missing from snapshots for more than 250 ms. |
+| `ShipAnimationSystem` | tick system | `tiltUp` / `tiltDown` / `idle` from the vertical velocity. |
+| `BlinkSystem` | tick system | Invulnerable entities blink. |

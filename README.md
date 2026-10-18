@@ -3,15 +3,19 @@
 A remake of the classic horizontal shoot'em up **R-Type**, built on top of our own
 C++ game engine, **R-Engine**.
 
-The project has two parts:
+The game is client/server: the **server** runs the simulation, the **client** only
+renders what the server sends and sends the player's inputs. They talk over UDP with our
+own protocol, [RTNP v1](R-Type-Network-Protocol-RTNP.md).
 
-| Folder      | What it is                                                                 |
-|-------------|----------------------------------------------------------------------------|
-| `R-engine/` | A reusable game engine (static library): ECS, rendering, input, sound, events, resources. |
-| `R-type/`   | The game itself, written with the engine.                                  |
+| Folder        | What it is                                                                 |
+|---------------|----------------------------------------------------------------------------|
+| `R-engine/`   | Our game engine: a core (ECS, events, gameplay systems, fixed-tick loop) plus optional modules: network, resources, graphics, input, audio. |
+| `R-protocol/` | The network protocol (encoding, messages, reliability), shared by client and server. |
+| `R-type/`     | The game: `server/`, `client/` and `common/`.                              |
+| `tests/`      | Unit tests and an end-to-end test (run with `ctest`).                      |
 
-> **Status:** work in progress. The client runs locally (ship, enemies, missiles,
-> scrolling background, music). Networking is not implemented yet.
+> **Status:** work in progress. Up to 4 players in one room, 10 waves of enemies, lives,
+> scores. The server hosts one room at a time for now.
 
 ---
 
@@ -39,25 +43,36 @@ but has not been verified yet.
 export VCPKG_ROOT=/path/to/vcpkg      # once, if not already set
 cmake -B build --preset debug         # or --preset release
 cmake --build build
+cd build && ctest                     # optional: run the tests
 ```
 
-The executable is created at `build/R-type/r-type`.
+This creates `build/R-type/r-type_server` and `build/R-type/r-type_client`.
+
+**Server only** (e.g. on a machine without a screen): add `-DRTYPE_BUILD_CLIENT=OFF`. The
+server does not use SFML at all, and vcpkg will not install it.
 
 ## Run
 
-Run the game **from the root of the repository**, so the `assets/` folder is found:
+Start the server, then one client per player (up to 4), **from the root of the
+repository** so the `assets/` folder is found:
 
 ```sh
-./build/R-type/r-type
+./build/R-type/r-type_server [port]                # default port 4242
+./build/R-type/r-type_client [host] [port] [name]  # default 127.0.0.1 4242 Player
 ```
+
+The first client creates the room, the next ones join it. Each player presses **Enter**
+when ready; the game starts when everybody is ready. The window title shows the room,
+then the wave, lives and scores.
 
 ### Controls
 
-| Key          | Action        |
-|--------------|---------------|
-| Arrow keys   | Move the ship |
-| Space        | Shoot         |
-| Close window | Quit          |
+| Key          | Action                      |
+|--------------|-----------------------------|
+| Enter        | Ready / not ready (in room) |
+| Arrow keys   | Move the ship               |
+| Space (hold) | Shoot                       |
+| Escape / close window | Quit               |
 
 ---
 
@@ -65,21 +80,28 @@ Run the game **from the root of the repository**, so the `assets/` folder is fou
 
 ```
 .
-├── R-engine/           Game engine (static library)
-│   └── src/
-│       ├── ecs/        Entity, SparseArray, Registry
-│       ├── components/ Engine components (Transform, Sprite, Velocity, ...)
-│       ├── systems/    Engine systems (Draw, Position, Collision, ...)
-│       ├── event_bus/  EventBus and engine events
-│       ├── graphics/   GraphicsManager (window + rendering)
-│       ├── input/      InputManager (keyboard, window events)
-│       ├── sound/      SoundManager (sound effects + music)
-│       ├── resources/  ResourceManager (textures, sounds, fonts)
-│       └── network/    NetworkManager (not implemented yet)
-├── R-type/             The game (uses R-engine)
-│   └── src/
+├── R-engine/
+│   ├── core/src/       r-engine-core: Engine, IModule (no dependency)
+│   │   ├── ecs/        Entity, SparseArray, Registry
+│   │   ├── math/       Vector2f, FloatRect
+│   │   ├── components/ Transform, Velocity, HitBox, Life, ...
+│   │   ├── systems/    Position, Collision, Life
+│   │   └── event_bus/  EventBus and core events
+│   └── modules/        Optional modules, one library each
+│       ├── network/    NetworkManager (UDP, Asio)
+│       ├── resources/  ResourceManager (SFML)
+│       ├── graphics/   GraphicsManager, Sprite, Animation, Draw systems (SFML)
+│       ├── input/      InputManager, ControlSystem (SFML)
+│       └── audio/      SoundManager (SFML)
+├── R-protocol/src/     RTNP v1: Codec, Header, Messages, OpcodeTable, Connection
+├── R-type/
+│   ├── common/         Constants shared by server and client
+│   ├── server/src/     Server, Lobby, Game, server components and systems
+│   └── client/src/     Client, ServerConnection, WorldMirror, EntityFactory
+├── tests/              Protocol unit tests, fuzzing, end-to-end test
 ├── assets/             Images and sounds
 ├── docs/               Developer documentation
+├── R-Type-Network-Protocol-RTNP.md   The protocol specification
 ├── CMakeLists.txt
 ├── CMakePresets.json
 └── vcpkg.json
@@ -94,6 +116,7 @@ The developer documentation is in [`docs/`](docs/index.md):
 - [Architecture](docs/architecture.md): how the engine is organised and how a frame runs
 - [ECS](docs/ecs.md): entities, components and systems
 - [Events](docs/events.md): the event bus and the events it carries
+- [Networking](docs/network.md): how the code implements the protocol, and the tests
 - [How-to guides](docs/how-to.md): step-by-step tutorials (new component, new system, sounds, ...)
 - [Contributing](docs/contributing.md): branches, commits and pull requests
 
