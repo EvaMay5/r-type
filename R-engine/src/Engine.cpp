@@ -17,9 +17,12 @@
 #include "Heal.hpp"
 #include "HitBox.hpp"
 #include "KeepInWindow.hpp"
+#include "Team.hpp"
+#include "ScrollingBackground.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
+#include "BackgroundScrollSystem.hpp"
 #include "AnimationSystem.hpp"
 #include "CollisionSystem.hpp"
 #include "LifeSystem.hpp"
@@ -29,7 +32,8 @@ rengine::Engine::Engine(EngineConfig config) :
     _resourcesManager(*this),
     _graphicsManager(*this),
     _inputManager(*this),
-    _networkManager(*this)
+    _networkManager(*this),
+    _soundManager(*this)
 {
     registerDefaultComponents();
     registerDefaultSystems();
@@ -49,6 +53,7 @@ void rengine::Engine::startup()
     _graphicsManager.startup();
     _inputManager.startup();
     _networkManager.startup();
+    _soundManager.startup();
     _started = true;
 }
 
@@ -61,6 +66,7 @@ void rengine::Engine::shutdown()
     _inputManager.shutdown();
     _graphicsManager.shutdown();
     _resourcesManager.shutdown();
+    _soundManager.shutdown();
     _started = false;
 }
 
@@ -84,6 +90,7 @@ void rengine::Engine::run(UpdateCallback const &update)
         // while (lag >= tick && _running) {
             _inputManager.update();
             _networkManager.update();
+            _soundManager.update();
             _graphicsManager.clear();
             for (auto &system : _systems) {
                 system->operator()(*this);
@@ -122,11 +129,14 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Heal>();
     _registry.registerComponent<Life>();
     _registry.registerComponent<KeepInWindow>();
+    _registry.registerComponent<Team>();
+    _registry.registerComponent<ScrollingBackground>();
 }
 
 void rengine::Engine::registerDefaultSystems()
 {
     _systems.emplace_back(std::make_unique<ControlSystem>());
+    _systems.emplace_back(std::make_unique<BackgroundScrollSystem>());
     _systems.emplace_back(std::make_unique<DrawSystem>());
     _systems.emplace_back(std::make_unique<PositionSystem>());
     _systems.emplace_back(std::make_unique<AnimationSystem>());

@@ -18,6 +18,7 @@
 #include "GraphicsManager.hpp"
 #include "InputManager.hpp"
 #include "NetworkManager.hpp"
+#include "SoundManager.hpp"
 #include "ResourceManager.hpp"
 
 namespace rengine
@@ -54,6 +55,7 @@ namespace rengine
         InputManager &getInputManager() { return _inputManager; }
         ResourceManager &getRessourceManager() { return _resourcesManager; }
         NetworkManager &getNetworkManager() { return _networkManager; }
+        SoundManager &getSoundManager() { return _soundManager; }
 
     private:
         EngineConfig _config;
@@ -63,6 +65,7 @@ namespace rengine
         GraphicsManager _graphicsManager;
         InputManager _inputManager;
         NetworkManager _networkManager;
+        SoundManager _soundManager;
         std::vector<std::unique_ptr<ISystem>> _systems;
         bool _started = false;
         bool _running = false;
