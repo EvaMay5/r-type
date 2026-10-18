@@ -16,7 +16,6 @@
 #include "ControlSystem.hpp"
 #include "PositionSystem.hpp"
 #include "Animation.hpp"
-#include "NetworkTest.hpp"
 #include "Life.hpp"
 #include "Damages.hpp"
 #include "Team.hpp"
@@ -28,17 +27,9 @@
 #include "ScrollingBackground.hpp"
 #include "OnKeyReleased.hpp"
 
-
 int main(int ac, char **av) {
-    // Network test: see NetworkTest.hpp
-    //   ./r-type --server [port]          (default port 4242)
-    //   ./r-type --client [host] [port]   (default 127.0.0.1 4242)
-    if (ac >= 2 && std::string(av[1]) == "--server")
-        return networktest::runServer(static_cast<std::uint16_t>(std::stoi(ac >= 3 ? av[2] : "4242")));
-    if (ac >= 2 && std::string(av[1]) == "--client")
-        return networktest::runClient(ac >= 3 ? av[2] : "127.0.0.1", ac >= 4 ? av[3] : "4242");
 
-    rengine::Engine engine({.title = "R-Type", .width = 800, .height = 600});
+    rengine::Engine engine({.title = "R-Type", .width = 800, .height = 450});
     rengine::Registry &r = engine.getRegistry();
     auto &res = engine.getRessourceManager();
 
