@@ -17,7 +17,7 @@
     #include "Team.hpp"
     #include "CollisionEvent.hpp"
     #include "DeathEvent.hpp"
-    #include "Invinsible.hpp"
+    #include "Invincible.hpp"
 
     #include <iostream>
 
@@ -36,7 +36,7 @@ namespace rengine
             void operator()(Engine &e) override {
                 auto &lives = e.getRegistry().getComponents<Life>();
                 const auto &teams = e.getRegistry().getComponents<Team>();
-                const auto &invinsibles = e.getRegistry().getComponents<Invinsible>();
+                const auto &invincibles = e.getRegistry().getComponents<Invincible>();
 
                 while (_collisions.size() != 0) {
                     auto e1 = _collisions.back().first;
@@ -45,7 +45,7 @@ namespace rengine
 
                     if (areOnSameTeam(teams, e1, e2))
                         continue;
-                    if (e1 < lives.size() && (e1 >= invinsibles.size() || !invinsibles[e1])) {
+                    if (e1 < lives.size() && (e1 >= invincibles.size() || !invincibles[e1])) {
                         auto &life1 = lives[e1];
                         if (life1) {
                             changeLife(e, life1, e2);
@@ -53,7 +53,7 @@ namespace rengine
                                 e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e1});
                         }
                     }
-                    if (e2 < lives.size() && (e2 >= invinsibles.size() || !invinsibles[e2])) {
+                    if (e2 < lives.size() && (e2 >= invincibles.size() || !invincibles[e2])) {
                         auto &life2 = lives[e2];
                         if (life2) {
                             changeLife(e, life2, e1);
