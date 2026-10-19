@@ -44,8 +44,6 @@ namespace rtype
             if (input.isKeyDown(Key::Left)) keys |= net::Left;
             if (input.isKeyDown(Key::Right)) keys |= net::Right;
             if (input.isKeyDown(Key::Space)) keys |= net::Shoot;
-            // One input per server tick, whatever the frame rate: the server applies
-            // them one per tick, so the prediction moves the ship exactly as it will
             _accumulator = std::min(_accumulator + elapsed, MAX_CATCH_UP);
             while (_accumulator >= TICK) {
                 _accumulator -= TICK;
@@ -57,7 +55,7 @@ namespace rtype
 
     private:
         static constexpr float TICK = 1.f / net::TICK_RATE;
-        static constexpr float MAX_CATCH_UP = 5 * TICK; // after a freeze, don't burst inputs
+        static constexpr float MAX_CATCH_UP = 5 * TICK;
 
         GameClient &_client;
         sf::Clock _clock;

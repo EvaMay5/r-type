@@ -41,7 +41,6 @@ namespace rtype
                 auto &velocity = velocities[i];
                 if (!input || !velocity)
                     continue;
-                // Nothing new this tick (late or lost packet): keep the previous keys
                 if (!input->queue.empty()) {
                     auto [sequence, keys] = input->queue.front();
                     input->queue.pop_front();

@@ -27,9 +27,7 @@ namespace rtype
         using Clock = std::chrono::steady_clock;
         static constexpr auto CONNECT_RETRY = std::chrono::milliseconds(500);
         static constexpr auto SERVER_TIMEOUT = std::chrono::seconds(5);
-        // Remote entities are drawn this far in the past, between two received snapshots
         static constexpr double INTERPOLATION_DELAY = 0.1;
-        // Further than this from the server clock, the render clock jumps instead of drifting
         static constexpr double RENDER_RESYNC = 0.25;
 
         explicit GameClient(rengine::Engine &engine);
@@ -45,21 +43,19 @@ namespace rtype
         bool hasTimedOut() const { return isConnected() && Clock::now() - _lastPacket > SERVER_TIMEOUT; }
 
         void applySnapshot(net::SnapshotPacket const &snapshot);
-        // Moves the local ship right away; the server confirms it later
         void predict(std::uint32_t sequence, std::uint8_t keys);
-        // Advances the render clock and places remote entities on it
         void updateRemotes(float dt);
 
     private:
         struct Sample {
-            double time; // server time, in seconds
+            double time;
             sf::Vector2f position;
         };
 
         struct Remote {
             net::EntityType type;
             std::deque<Sample> samples;
-            std::optional<std::size_t> entity; // spawned once the render clock reaches it
+            std::optional<std::size_t> entity;
             std::optional<double> despawnAt;
         };
 
@@ -72,7 +68,7 @@ namespace rtype
 
         std::optional<std::size_t> _localShip;
         sf::Vector2f _predicted;
-        std::deque<std::pair<std::uint32_t, std::uint8_t>> _pendingInputs; // sent, not acknowledged yet
+        std::deque<std::pair<std::uint32_t, std::uint8_t>> _pendingInputs;
 
         std::unordered_map<std::uint32_t, Remote> _remotes;
         std::optional<double> _renderTime;

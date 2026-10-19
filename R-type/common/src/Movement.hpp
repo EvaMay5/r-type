@@ -2,7 +2,7 @@
 ** EPITECH PROJECT, 2026
 ** rtype
 ** File description:
-** Movement
+** Movement prédiction pour pas avoir de lag sur le server
 */
 
 #ifndef MOVEMENT_HPP_
@@ -19,8 +19,6 @@ namespace rtype
     constexpr float SHIP_HITBOX_W = 34.f;
     constexpr float SHIP_HITBOX_H = 18.f;
 
-    // One tick of ship movement. The client predicts with it, so it must give
-    // the same result as the server's PlayerControlSystem + PositionSystem.
     inline sf::Vector2f applyMove(sf::Vector2f pos, std::uint8_t keys, sf::Vector2f area)
     {
         if (keys & net::Left) pos.x -= SHIP_SPEED;

@@ -15,8 +15,6 @@
 
 namespace rtype
 {
-    // Places every entity but the local ship between the two snapshots around
-    // the render clock (GameClient::INTERPOLATION_DELAY behind the server).
     class RemoteInterpolationSystem : public rengine::ISystem
     {
     public:

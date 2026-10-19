@@ -48,7 +48,6 @@ namespace rtype
                 std::cerr << "[Server] snapshot truncated to " << net::MAX_SNAPSHOT_ENTITIES << " entities" << std::endl;
                 _warned = true;
             }
-            // One snapshot per client: each one acknowledges that client's own inputs
             for (auto const &client : _server.clients()) {
                 auto const ship = client.ship;
                 snapshot.ackInput = ship && *ship < inputs.size() && inputs[*ship] ? inputs[*ship]->lastApplied : 0;

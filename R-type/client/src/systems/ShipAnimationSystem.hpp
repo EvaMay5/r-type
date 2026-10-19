@@ -27,7 +27,6 @@ namespace rtype
         {
             auto &r = e.getRegistry();
             auto const &ships = r.getComponents<PlayerShip>();
-            // The client has no Velocity: the direction comes from the last server move
             auto const &moves = r.getComponents<rengine::Interpolation>();
             auto &animations = r.getComponents<rengine::Animation>();
 

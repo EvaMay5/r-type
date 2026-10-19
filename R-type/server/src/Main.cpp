@@ -36,8 +36,6 @@ int main(int ac, char **av)
             return 84;
         }
     }
-
-    // Same play area as the client: positions are computed here, only drawn there
     rengine::Engine engine({
         .title = "R-Type server",
         .width = 800,
@@ -52,8 +50,6 @@ int main(int ac, char **av)
     std::cout << "[Server] listening on UDP port " << port << std::endl;
 
     rtype::GameServer server(engine);
-
-    // Tick: receive -> apply inputs -> physics (engine Update) -> spawn/despawn -> snapshot
     using rengine::SystemStage;
     engine.registerSystem(std::make_unique<rtype::NetworkReceiveSystem>(server), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::PlayerControlSystem>(server), SystemStage::PreUpdate);

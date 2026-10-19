@@ -21,9 +21,7 @@ namespace
     constexpr int SHIP_W = 33;
     constexpr int SHIP_H = 17;
     constexpr int SHIP_ROW = 1;
-    // Share of the render clock's error corrected each frame: slow enough to stay invisible
     constexpr double RENDER_DRIFT_CORRECTION = 0.02;
-    // About 2 s of inputs: only reached if the server stops acknowledging them
     constexpr std::size_t MAX_PENDING_INPUTS = 120;
 }
 
@@ -107,7 +105,6 @@ void rtype::GameClient::applySnapshot(net::SnapshotPacket const &snapshot)
         _localShip.reset();
         _pendingInputs.clear();
     }
-    // Removed only once the render clock gets there, like they were spawned
     for (auto &[netId, remote] : _remotes)
         if (!remote.despawnAt && !seen.contains(netId))
             remote.despawnAt = time;
@@ -126,7 +123,6 @@ void rtype::GameClient::predict(std::uint32_t sequence, std::uint8_t keys)
 
 void rtype::GameClient::reconcile(sf::Vector2f server, std::uint32_t ackInput)
 {
-    // The server position already includes every input up to ackInput: replay the others on it
     while (!_pendingInputs.empty() && static_cast<std::int32_t>(_pendingInputs.front().first - ackInput) <= 0)
         _pendingInputs.pop_front();
     for (auto const &[sequence, keys] : _pendingInputs)
@@ -160,7 +156,6 @@ void rtype::GameClient::updateRemotes(float dt)
             ++it;
             continue;
         }
-        // samples[0] <= now < samples[1]; with a single sample, hold it until the next one
         sf::Vector2f position = samples.front().position;
         if (samples.size() >= 2) {
             auto const &[t0, p0] = samples[0];
@@ -187,8 +182,6 @@ void rtype::GameClient::moveEntity(std::size_t entity, sf::Vector2f position)
 
     if (entity >= interpolations.size() || !interpolations[entity])
         return;
-    // Duration 0: InterpolationSystem puts the Transform on `to`, and
-    // ShipAnimationSystem reads the direction from `to - from`
     interpolations[entity]->from = interpolations[entity]->to;
     interpolations[entity]->to = position;
 }

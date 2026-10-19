@@ -72,7 +72,6 @@ namespace rtype
             auto &inputs = e.getRegistry().getComponents<PlayerInput>();
             if (*client->ship >= inputs.size() || !inputs[*client->ship])
                 return;
-            // PlayerControlSystem applies one per tick, in order
             auto &state = *inputs[*client->ship];
             state.queue.emplace_back(input->sequence, input->keys);
             while (state.queue.size() > PlayerInput::MAX_QUEUED)

@@ -100,13 +100,11 @@ void rengine::Engine::run(UpdateCallback const &update)
             update(*this);
         }
         _graphicsManager.display();
-
-        // With a window, vsync / the frame limit paces the loop; headless we sleep.
         if (_config.headless) {
             nextTick += tick;
             auto const now = clock::now();
             if (now - nextTick > tick * 5)
-                nextTick = now; // too far behind: drop the backlog instead of spinning
+                nextTick = now;
             std::this_thread::sleep_until(nextTick);
         }
     }

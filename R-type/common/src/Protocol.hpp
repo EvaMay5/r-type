@@ -15,7 +15,7 @@
 
 namespace rtype::net
 {
-    constexpr std::uint16_t MAGIC = 0x5254; // "RT"
+    constexpr std::uint16_t MAGIC = 0x5254;
     constexpr std::uint8_t VERSION = 2;
     constexpr std::uint16_t DEFAULT_PORT = 4242;
     constexpr unsigned int TICK_RATE = 60;
@@ -67,7 +67,7 @@ namespace rtype::net
 
     struct SnapshotPacket {
         std::uint32_t tick;
-        std::uint32_t ackInput; // last Input sequence applied for the client receiving it
+        std::uint32_t ackInput;
         std::vector<EntityState> entities;
     };
     constexpr std::size_t SNAPSHOT_FIXED_SIZE = HEADER_SIZE + 4 + 4 + 2;
