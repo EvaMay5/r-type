@@ -6,6 +6,7 @@
 */
 
 #include <chrono>
+#include <thread>
 #include "Engine.hpp"
 #include "Controllable.hpp"
 #include "Transform.hpp"
@@ -21,6 +22,8 @@
 #include "KillWhenOutOfWindow.hpp"
 #include "ScrollingBackground.hpp"
 #include "Invinsible.hpp"
+#include "NetworkIdentity.hpp"
+#include "Interpolation.hpp"
 #include "ControlSystem.hpp"
 #include "DrawSystem.hpp"
 #include "PositionSystem.hpp"
@@ -28,6 +31,7 @@
 #include "AnimationSystem.hpp"
 #include "CollisionSystem.hpp"
 #include "LifeSystem.hpp"
+#include "InterpolationSystem.hpp"
 
 rengine::Engine::Engine(EngineConfig config) :
     _config(std::move(config)),
@@ -75,37 +79,36 @@ void rengine::Engine::shutdown()
 void rengine::Engine::run(UpdateCallback const &update)
 {
     using clock = std::chrono::steady_clock;
-    // const auto tick = std::chrono::duration_cast<clock::duration>(
-    //     std::chrono::duration<double>(1.0 / _config.tickRate));
-    // const auto maxLag = tick * 5;
+    const auto tick = std::chrono::duration_cast<clock::duration>(
+        std::chrono::duration<double>(1.0 / _config.tickRate));
 
     startup();
     _running = true;
-    // auto previous = clock::now();
-    // clock::duration lag{0};
-    
-    while (_running) {
-        // auto const now = clock::now();
-        // lag = std::min(lag + (now - previous), maxLag);
-        // previous = now;
+    auto nextTick = clock::now();
 
-        // while (lag >= tick && _running) {
-            _inputManager.update();
-            _networkManager.update();
-            _soundManager.update();
-            _graphicsManager.clear();
-            for (auto &system : _systems) {
+    while (_running) {
+        _inputManager.update();
+        _networkManager.update();
+        _soundManager.update();
+        _graphicsManager.clear();
+        for (auto &stage : _systems) {
+            for (auto &system : stage) {
                 system->operator()(*this);
             }
-            if (update) {
-                update(*this);
-            }
-            // lag -= tick;
-        // }
+        }
+        if (update) {
+            update(*this);
+        }
+        _graphicsManager.display();
 
-        // if (_running) {
-            _graphicsManager.display();
-        // }
+        // With a window, vsync / the frame limit paces the loop; headless we sleep.
+        if (_config.headless) {
+            nextTick += tick;
+            auto const now = clock::now();
+            if (now - nextTick > tick * 5)
+                nextTick = now; // too far behind: drop the backlog instead of spinning
+            std::this_thread::sleep_until(nextTick);
+        }
     }
 }
 
@@ -114,9 +117,9 @@ void rengine::Engine::quit()
     _running = false;
 }
 
-void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system)
+void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system, SystemStage stage)
 {
-    _systems.push_back(std::move(system));
+    _systems[static_cast<std::size_t>(stage)].push_back(std::move(system));
 }
 
 void rengine::Engine::registerDefaultComponents()
@@ -135,15 +138,18 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<ScrollingBackground>();
     _registry.registerComponent<Invinsible>();
     _registry.registerComponent<KillWhenOutOfWindow>();
+    _registry.registerComponent<NetworkIdentity>();
+    _registry.registerComponent<Interpolation>();
 }
 
 void rengine::Engine::registerDefaultSystems()
 {
-    _systems.emplace_back(std::make_unique<ControlSystem>());
-    _systems.emplace_back(std::make_unique<BackgroundScrollSystem>());
-    _systems.emplace_back(std::make_unique<DrawSystem>());
-    _systems.emplace_back(std::make_unique<PositionSystem>());
-    _systems.emplace_back(std::make_unique<AnimationSystem>());
-    _systems.emplace_back(std::make_unique<CollisionSystem>());
-    _systems.emplace_back(std::make_unique<LifeSystem>(*this));
+    registerSystem(std::make_unique<ControlSystem>());
+    registerSystem(std::make_unique<BackgroundScrollSystem>());
+    registerSystem(std::make_unique<PositionSystem>());
+    registerSystem(std::make_unique<InterpolationSystem>());
+    registerSystem(std::make_unique<AnimationSystem>());
+    registerSystem(std::make_unique<CollisionSystem>());
+    registerSystem(std::make_unique<LifeSystem>(*this));
+    registerSystem(std::make_unique<DrawSystem>(), SystemStage::Render);
 }

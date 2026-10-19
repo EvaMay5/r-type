@@ -8,6 +8,7 @@
 #ifndef ENGINE_HPP_
     #define ENGINE_HPP_
 
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -29,7 +30,17 @@ namespace rengine
         unsigned int height = 600;
         unsigned int tickRate = 60;
         bool vsync = true;
+        // No window, no audio: the loop runs at a fixed tickRate (dedicated server).
+        bool headless = false;
         std::filesystem::path assetsRoot = "assets";
+    };
+
+    // Systems run stage by stage, and in registration order inside a stage.
+    enum class SystemStage {
+        PreUpdate,  // network receive, input
+        Update,     // gameplay, physics
+        PostUpdate, // spawn/despawn, network send
+        Render,     // draw
     };
 
     class Engine
@@ -46,7 +57,7 @@ namespace rengine
         void run(UpdateCallback const &update = {});
         void quit();
 
-        void registerSystem(std::unique_ptr<ISystem> system);
+        void registerSystem(std::unique_ptr<ISystem> system, SystemStage stage = SystemStage::Update);
 
         EngineConfig const &getConfig() const { return _config; }
         Registry &getRegistry() { return _registry; }
@@ -66,7 +77,7 @@ namespace rengine
         InputManager _inputManager;
         NetworkManager _networkManager;
         SoundManager _soundManager;
-        std::vector<std::unique_ptr<ISystem>> _systems;
+        std::array<std::vector<std::unique_ptr<ISystem>>, 4> _systems;
         bool _started = false;
         bool _running = false;
 

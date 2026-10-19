@@ -10,8 +10,8 @@ The project has two parts:
 | `R-engine/` | A reusable game engine (static library): ECS, rendering, input, sound, events, resources. |
 | `R-type/`   | The game itself, written with the engine.                                  |
 
-> **Status:** work in progress. The client runs locally (ship, enemies, missiles,
-> scrolling background, music). Networking is not implemented yet.
+> **Status:** work in progress. Authoritative UDP server + rendering client: up to 4
+> players, enemies, missiles, scrolling background, music. See [docs/network.md](docs/network.md).
 
 ---
 
@@ -41,15 +41,20 @@ cmake -B build --preset debug         # or --preset release
 cmake --build build
 ```
 
-The executable is created at `build/R-type/r-type`.
+The executables are created in `build/R-type/` (or `build/<preset>/R-type/` with a
+preset): `r-type_server` and `r-type_client`.
 
 ## Run
 
-Run the game **from the root of the repository**, so the `assets/` folder is found:
+Start the server, then one client per player. Run the client **from the root of the
+repository**, so the `assets/` folder is found:
 
 ```sh
-./build/R-type/r-type
+./build/R-type/r-type_server [port]          # default port 4242, no window
+./build/R-type/r-type_client [host] [port]   # default 127.0.0.1 4242
 ```
+
+Unit tests: `ctest --test-dir build`.
 
 ### Controls
 
@@ -75,9 +80,12 @@ Run the game **from the root of the repository**, so the `assets/` folder is fou
 │       ├── input/      InputManager (keyboard, window events)
 │       ├── sound/      SoundManager (sound effects + music)
 │       ├── resources/  ResourceManager (textures, sounds, fonts)
-│       └── network/    NetworkManager (not implemented yet)
+│       └── network/    NetworkManager (UDP), Serializer
 ├── R-type/             The game (uses R-engine)
-│   └── src/
+│   ├── common/src/     Protocol shared by server and client
+│   ├── server/src/     r-type_server: authoritative gameplay, no window
+│   └── client/src/     r-type_client: input, snapshots, rendering
+├── tests/              Unit tests (ctest)
 ├── assets/             Images and sounds
 ├── docs/               Developer documentation
 ├── CMakeLists.txt

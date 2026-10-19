@@ -35,7 +35,8 @@ void rengine::SoundManager::stopAll()
 void rengine::SoundManager::startup()
 {
     _commandsQueue.reserve(64);
-    setMasterVolume(100.f);
+    if (!_engine.getConfig().headless)
+        setMasterVolume(100.f);
 }
 
 void rengine::SoundManager::play(const SoundCommand &command)

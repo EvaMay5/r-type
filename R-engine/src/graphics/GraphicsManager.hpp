@@ -8,6 +8,7 @@
 #ifndef GRAPHICSMANAGER_HPP_
 #define GRAPHICSMANAGER_HPP_
 
+#include <optional>
 #include <SFML/Graphics.hpp>
 
 namespace rengine
@@ -36,13 +37,14 @@ namespace rengine
         void draw(const DrawCommand& command);
         void display();
 
-        sf::RenderWindow &window() { return _window; }
+        sf::RenderWindow &window() { return *_window; }
+        bool isOpen() const { return _window && _window->isOpen(); }
 
     private:
         Engine &_engine;
-        sf::RenderWindow _window;
+        std::optional<sf::RenderWindow> _window;
+        std::optional<sf::Sprite> _sprite;
         std::vector<DrawCommand> _commandsQueue;
-        sf::Sprite _sprite;
     };
 }
 

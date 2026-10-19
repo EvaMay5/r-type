@@ -10,9 +10,17 @@
 #include "Engine.hpp"
 
 rengine::ResourceManager::ResourceManager(Engine &engine) : _engine(engine)
+{}
+
+sf::Texture &rengine::ResourceManager::getDefaultTexture()
 {
-    sf::Image img(sf::Vector2u(32, 32), sf::Color::Magenta);
-    _defaultTexture.loadFromImage(img);
+    if (!_defaultTexture) {
+        sf::Image img(sf::Vector2u(32, 32), sf::Color::Magenta);
+        _defaultTexture.emplace();
+        if (!_defaultTexture->loadFromImage(img))
+            throw std::runtime_error("ResourceManager: cannot create the default texture");
+    }
+    return *_defaultTexture;
 }
 
 void rengine::ResourceManager::startup()
@@ -42,7 +50,7 @@ sf::Texture &rengine::ResourceManager::getTexture(std::string const &path)
     sf::Texture texture;
     if (!texture.loadFromFile(resolve(path)))
     {
-        return _textures.emplace(path, _defaultTexture).first->second;
+        return _textures.emplace(path, getDefaultTexture()).first->second;
     }
     return _textures.emplace(path, std::move(texture)).first->second;
 }
