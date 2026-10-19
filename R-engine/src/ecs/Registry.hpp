@@ -70,11 +70,41 @@ namespace rengine {
             getComponents<Component>().erase(from);
         }
 
+        void registerLevel(std::function<void(Engine &)> levelFunc) {
+            _levels.push_back(levelFunc);
+        }
+
+        void registerEntityToLevel(entity_t &e) {
+            std::reference_wrapper<entity_t> wrapper(e);
+            _levelEntities.push_back(e);
+        }
+
+        void incrementLevel() {
+            for (auto const entity : _levelEntities) {
+                killEntity(entity.get());
+            }
+            _currentLevel++;
+        }
+
+        void decreaseLevel() {
+            for (auto const entity : _levelEntities) {
+                killEntity(entity.get());
+            }
+            _currentLevel--;
+        }
+
+        std::size_t getCurrentLevel() const {
+            return _currentLevel;
+        }
+
     private:
         std::unordered_map<std::type_index, std::any> _components_arrays;
         std::unordered_map<std::type_index, std::function<void(Registry &, entity_t const &)>> _erase_functions;
         std::vector<std::size_t> _dead_entities;
         std::size_t _next_entity = 0;
+        std::vector<std::function<void(Engine &)>> _levels;
+        std::size_t _currentLevel;
+        std::vector<std::reference_wrapper<entity_t>> _levelEntities;
     };
 }
 
