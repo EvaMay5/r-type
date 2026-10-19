@@ -13,6 +13,7 @@
 #include "Engine.hpp"
 #include "GameServer.hpp"
 #include "NetworkIdentity.hpp"
+#include "PlayerInput.hpp"
 #include "Protocol.hpp"
 #include "Transform.hpp"
 
@@ -28,7 +29,8 @@ namespace rtype
         {
             auto const &ids = e.getRegistry().getComponents<rengine::NetworkIdentity>();
             auto const &transforms = e.getRegistry().getComponents<rengine::Transform>();
-            net::SnapshotPacket snapshot{.tick = _tick++, .entities = {}};
+            auto const &inputs = e.getRegistry().getComponents<PlayerInput>();
+            net::SnapshotPacket snapshot{.tick = _tick++, .ackInput = 0, .entities = {}};
 
             if (_server.clients().empty())
                 return;
@@ -46,7 +48,12 @@ namespace rtype
                 std::cerr << "[Server] snapshot truncated to " << net::MAX_SNAPSHOT_ENTITIES << " entities" << std::endl;
                 _warned = true;
             }
-            _server.broadcast(net::encode(snapshot));
+            // One snapshot per client: each one acknowledges that client's own inputs
+            for (auto const &client : _server.clients()) {
+                auto const ship = client.ship;
+                snapshot.ackInput = ship && *ship < inputs.size() && inputs[*ship] ? inputs[*ship]->lastApplied : 0;
+                _server.sendTo(client.endpoint, net::encode(snapshot));
+            }
         }
 
     private:

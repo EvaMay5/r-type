@@ -52,7 +52,7 @@ std::vector<std::uint8_t> rtype::net::encode(SnapshotPacket const &packet)
     auto w = header(PacketType::Snapshot);
     auto count = std::min(packet.entities.size(), MAX_SNAPSHOT_ENTITIES);
 
-    w.write(packet.tick).write(static_cast<std::uint16_t>(count));
+    w.write(packet.tick).write(packet.ackInput).write(static_cast<std::uint16_t>(count));
     for (std::size_t i = 0; i < count; ++i) {
         auto const &e = packet.entities[i];
         w.write(e.netId).write(static_cast<std::uint8_t>(e.type)).write(e.x).write(e.y);
@@ -102,7 +102,7 @@ std::optional<rtype::net::SnapshotPacket> rtype::net::decodeSnapshot(std::span<c
     SnapshotPacket packet{};
     std::uint16_t count = 0;
 
-    if (!r || !r->read(packet.tick) || !r->read(count))
+    if (!r || !r->read(packet.tick) || !r->read(packet.ackInput) || !r->read(count))
         return std::nullopt;
     if (r->remaining() < count * ENTITY_STATE_SIZE)
         return std::nullopt;

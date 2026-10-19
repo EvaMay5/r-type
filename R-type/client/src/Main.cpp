@@ -17,6 +17,7 @@
 #include "Protocol.hpp"
 #include "InputSendSystem.hpp"
 #include "NetworkReceiveSystem.hpp"
+#include "RemoteInterpolationSystem.hpp"
 #include "ShipAnimationSystem.hpp"
 
 int main(int ac, char **av)
@@ -43,6 +44,7 @@ int main(int ac, char **av)
     using rengine::SystemStage;
     engine.registerSystem(std::make_unique<rtype::InputSendSystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::NetworkReceiveSystem>(client), SystemStage::PreUpdate);
+    engine.registerSystem(std::make_unique<rtype::RemoteInterpolationSystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
 
     auto &bgTexture = res.getTexture("assets/background.png");

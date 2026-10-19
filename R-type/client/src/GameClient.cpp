@@ -5,10 +5,12 @@
 ** GameClient
 */
 
+#include <cmath>
 #include <iostream>
 #include <unordered_set>
 #include "GameClient.hpp"
 #include "Interpolation.hpp"
+#include "Movement.hpp"
 #include "NetworkIdentity.hpp"
 #include "PlayerShip.hpp"
 #include "Sprite.hpp"
@@ -19,7 +21,10 @@ namespace
     constexpr int SHIP_W = 33;
     constexpr int SHIP_H = 17;
     constexpr int SHIP_ROW = 1;
-    constexpr float INTERPOLATION_TIME = 1.f / rtype::net::TICK_RATE;
+    // Share of the render clock's error corrected each frame: slow enough to stay invisible
+    constexpr double RENDER_DRIFT_CORRECTION = 0.02;
+    // About 2 s of inputs: only reached if the server stops acknowledging them
+    constexpr std::size_t MAX_PENDING_INPUTS = 120;
 }
 
 rtype::GameClient::GameClient(rengine::Engine &engine) :
@@ -48,11 +53,15 @@ void rtype::GameClient::onWelcome(std::uint32_t shipNetId)
 
 void rtype::GameClient::resetConnection()
 {
-    auto &r = _engine.getRegistry();
-
-    for (auto const &[netId, entity] : _entities)
-        r.killEntity(r.entityFromIndex(entity));
-    _entities.clear();
+    if (_localShip)
+        killEntity(*_localShip);
+    for (auto const &[netId, remote] : _remotes)
+        if (remote.entity)
+            killEntity(*remote.entity);
+    _localShip.reset();
+    _pendingInputs.clear();
+    _remotes.clear();
+    _renderTime.reset();
     _localNetId.reset();
     _lastSnapshotTick.reset();
 }
@@ -73,42 +82,132 @@ void rtype::GameClient::applySnapshot(net::SnapshotPacket const &snapshot)
         return;
     _lastSnapshotTick = snapshot.tick;
 
-    auto &r = _engine.getRegistry();
-    auto &transforms = r.getComponents<rengine::Transform>();
-    auto &interpolations = r.getComponents<rengine::Interpolation>();
+    double const time = snapshot.tick / static_cast<double>(net::TICK_RATE);
     std::unordered_set<std::uint32_t> seen;
 
+    _latestServerTime = time;
+    if (!_renderTime || std::abs(*_renderTime - (time - INTERPOLATION_DELAY)) > RENDER_RESYNC)
+        _renderTime = time - INTERPOLATION_DELAY;
     for (auto const &state : snapshot.entities) {
+        sf::Vector2f const position{state.x, state.y};
         seen.insert(state.netId);
-        auto it = _entities.find(state.netId);
-        if (it == _entities.end()) {
-            _entities.emplace(state.netId, spawn(state));
+        if (state.netId == _localNetId) {
+            if (!_localShip) {
+                _localShip = spawn(state.netId, state.type, position);
+                _predicted = position;
+            }
+            reconcile(position, snapshot.ackInput);
             continue;
         }
-        auto &transform = transforms[it->second];
-        auto &interp = interpolations[it->second];
-        if (transform && interp)
-            interp->retarget(transform->position, {state.x, state.y});
+        auto [it, inserted] = _remotes.try_emplace(state.netId, Remote{.type = state.type});
+        it->second.samples.push_back({time, position});
     }
-    for (auto it = _entities.begin(); it != _entities.end();) {
-        if (seen.contains(it->first)) {
+    if (_localShip && !seen.contains(*_localNetId)) {
+        killEntity(*_localShip);
+        _localShip.reset();
+        _pendingInputs.clear();
+    }
+    // Removed only once the render clock gets there, like they were spawned
+    for (auto &[netId, remote] : _remotes)
+        if (!remote.despawnAt && !seen.contains(netId))
+            remote.despawnAt = time;
+}
+
+void rtype::GameClient::predict(std::uint32_t sequence, std::uint8_t keys)
+{
+    if (!_localShip)
+        return;
+    _pendingInputs.emplace_back(sequence, keys);
+    if (_pendingInputs.size() > MAX_PENDING_INPUTS)
+        _pendingInputs.pop_front();
+    _predicted = applyMove(_predicted, keys, area());
+    moveEntity(*_localShip, _predicted);
+}
+
+void rtype::GameClient::reconcile(sf::Vector2f server, std::uint32_t ackInput)
+{
+    // The server position already includes every input up to ackInput: replay the others on it
+    while (!_pendingInputs.empty() && static_cast<std::int32_t>(_pendingInputs.front().first - ackInput) <= 0)
+        _pendingInputs.pop_front();
+    for (auto const &[sequence, keys] : _pendingInputs)
+        server = applyMove(server, keys, area());
+    if (server == _predicted)
+        return;
+    _predicted = server;
+    moveEntity(*_localShip, server);
+}
+
+void rtype::GameClient::updateRemotes(float dt)
+{
+    if (!_renderTime)
+        return;
+    double &now = *_renderTime;
+    now += dt;
+    now += (_latestServerTime - INTERPOLATION_DELAY - now) * RENDER_DRIFT_CORRECTION;
+
+    for (auto it = _remotes.begin(); it != _remotes.end();) {
+        auto &remote = it->second;
+        auto &samples = remote.samples;
+        if (remote.despawnAt && now >= *remote.despawnAt) {
+            if (remote.entity)
+                killEntity(*remote.entity);
+            it = _remotes.erase(it);
+            continue;
+        }
+        while (samples.size() >= 2 && samples[1].time <= now)
+            samples.pop_front();
+        if (samples.empty() || samples.front().time > now) {
             ++it;
             continue;
         }
-        r.killEntity(r.entityFromIndex(it->second));
-        it = _entities.erase(it);
+        // samples[0] <= now < samples[1]; with a single sample, hold it until the next one
+        sf::Vector2f position = samples.front().position;
+        if (samples.size() >= 2) {
+            auto const &[t0, p0] = samples[0];
+            auto const &[t1, p1] = samples[1];
+            position = p0 + (p1 - p0) * static_cast<float>((now - t0) / (t1 - t0));
+        }
+        if (remote.entity)
+            moveEntity(*remote.entity, position);
+        else
+            remote.entity = spawn(it->first, remote.type, position);
+        ++it;
     }
 }
 
-std::size_t rtype::GameClient::spawn(net::EntityState const &state)
+sf::Vector2f rtype::GameClient::area() const
+{
+    auto const &config = _engine.getConfig();
+    return {static_cast<float>(config.width), static_cast<float>(config.height)};
+}
+
+void rtype::GameClient::moveEntity(std::size_t entity, sf::Vector2f position)
+{
+    auto &interpolations = _engine.getRegistry().getComponents<rengine::Interpolation>();
+
+    if (entity >= interpolations.size() || !interpolations[entity])
+        return;
+    // Duration 0: InterpolationSystem puts the Transform on `to`, and
+    // ShipAnimationSystem reads the direction from `to - from`
+    interpolations[entity]->from = interpolations[entity]->to;
+    interpolations[entity]->to = position;
+}
+
+void rtype::GameClient::killEntity(std::size_t entity)
+{
+    auto &r = _engine.getRegistry();
+    r.killEntity(r.entityFromIndex(entity));
+}
+
+std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type, sf::Vector2f position)
 {
     auto &r = _engine.getRegistry();
     rengine::entity_t e = r.spawnEntity();
 
-    r.addComponent(e, rengine::NetworkIdentity(state.netId, static_cast<std::uint8_t>(state.type)));
-    r.addComponent(e, rengine::Transform(state.x, state.y));
-    r.addComponent(e, rengine::Interpolation({state.x, state.y}, INTERPOLATION_TIME));
-    switch (state.type) {
+    r.addComponent(e, rengine::NetworkIdentity(netId, static_cast<std::uint8_t>(type)));
+    r.addComponent(e, rengine::Transform(position.x, position.y));
+    r.addComponent(e, rengine::Interpolation(position, 0.f));
+    switch (type) {
         case net::EntityType::Player:
             r.addComponent(e, rengine::Sprite(_playerTexture));
             r.addComponent(e, rengine::Animation(_shipAnimations, "idle"));

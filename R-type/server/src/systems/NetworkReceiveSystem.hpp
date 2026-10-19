@@ -72,10 +72,11 @@ namespace rtype
             auto &inputs = e.getRegistry().getComponents<PlayerInput>();
             if (*client->ship >= inputs.size() || !inputs[*client->ship])
                 return;
+            // PlayerControlSystem applies one per tick, in order
             auto &state = *inputs[*client->ship];
-            if ((input->keys & net::Shoot) && !(state.keys & net::Shoot))
-                state.shootPressed = true;
-            state.keys = input->keys;
+            state.queue.emplace_back(input->sequence, input->keys);
+            while (state.queue.size() > PlayerInput::MAX_QUEUED)
+                state.queue.pop_front();
         }
     };
 }
