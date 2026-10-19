@@ -8,9 +8,9 @@ never knows about the game.
 ```mermaid
 flowchart TB
     subgraph Game["R-Type (R-type/)"]
-        Main["Main.cpp<br/>creates entities, subscribes to events"]
-        GameSys["Game systems<br/>ShipAnimationSystem"]
-        GameComp["Game components<br/>PlayerShip"]
+        Server["server/<br/>GameServer + gameplay and snapshot systems"]
+        Client["client/<br/>GameClient + input, snapshot and animation systems"]
+        Common["common/<br/>Protocol (packets)"]
     end
 
     subgraph Engine["R-Engine (R-engine/)"]
@@ -51,7 +51,7 @@ flowchart TB
 | **InputManager** | Reads window events (close, key pressed, key released) and publishes them on the event bus. Also answers "is this key down?". | `R-engine/src/input/` |
 | **SoundManager** | Plays short sound effects (many at the same time) and one background music. | `R-engine/src/sound/` |
 | **ResourceManager** | Loads textures, sound buffers and fonts from disk once, and keeps them in a cache. | `R-engine/src/resources/` |
-| **NetworkManager** | Will handle client/server communication. **Empty for now.** | `R-engine/src/network/` |
+| **NetworkManager** | UDP socket (host / connect / send / poll received packets). See [Networking](network.md). | `R-engine/src/network/` |
 
 ## Managers vs systems
 
@@ -86,8 +86,9 @@ engine.run();
 |---|---|---|
 | `title` | `"R-Engine"` | Window title |
 | `width`, `height` | `800`, `600` | Window size in pixels |
-| `tickRate` | `60` | Frame limit when `vsync` is off |
+| `tickRate` | `60` | Frame limit when `vsync` is off; loop rate when `headless` |
 | `vsync` | `true` | Sync with the screen refresh rate |
+| `headless` | `false` | No window, no audio, fixed `tickRate` loop (dedicated server) |
 | `assetsRoot` | `"assets"` | Folder used by the `ResourceManager` |
 
 ## One frame
@@ -107,31 +108,34 @@ sequenceDiagram
     L->>NM: update()
     L->>SM: update() — remove finished sounds, start queued ones
     L->>GM: clear()
-    L->>S: run every system, in registration order
+    L->>S: run every system, stage by stage
     L->>L: update callback (optional, passed to run())
     L->>GM: display() — sort by zIndex, draw, show
 ```
 
 ### System order
 
-Systems run in the order they were registered. The engine registers its own first, then
-the game adds its own with `engine.registerSystem(...)`:
+Systems run **stage by stage** (`PreUpdate` → `Update` → `PostUpdate` → `Render`), and
+in registration order inside a stage. The game picks the stage when registering:
+`engine.registerSystem(std::make_unique<MySystem>(), rengine::SystemStage::PreUpdate)`
+(default: `Update`). The engine's own systems:
 
-| # | System | Registered by |
+| # | System | Stage |
 |---|---|---|
-| 1 | `ControlSystem` | Engine |
-| 2 | `BackgroundScrollSystem` | Engine |
-| 3 | `DrawSystem` | Engine |
-| 4 | `PositionSystem` | Engine |
-| 5 | `AnimationSystem` | Engine |
-| 6 | `CollisionSystem` | Engine |
-| 7 | `LifeSystem` | Engine |
-| 8 | `ShipAnimationSystem` | Game (`Main.cpp`) |
+| 1 | `ControlSystem` | Update |
+| 2 | `BackgroundScrollSystem` | Update |
+| 3 | `PositionSystem` | Update |
+| 4 | `InterpolationSystem` | Update |
+| 5 | `AnimationSystem` | Update |
+| 6 | `CollisionSystem` | Update |
+| 7 | `LifeSystem` | Update |
+| 8 | `DrawSystem` | Render |
 
 `DrawSystem` only *queues* draw commands; the real drawing happens at the end of the
-frame in `GraphicsManager::display()`. Since it runs before `PositionSystem`, the
-picture shows the positions from the start of the frame.
+frame in `GraphicsManager::display()`. It runs last, so the picture shows the positions
+of the end of the frame. The server and client add their own systems: see
+[Networking](network.md#tick-order).
 
-> **Timing:** movement is in pixels **per frame**, not per second. With `vsync` on,
-> the game speed depends on the screen refresh rate. A fixed-timestep loop is
-> prepared (commented out) in `Engine::run()`.
+> **Timing:** movement is in pixels **per frame**. The gameplay runs on the headless
+> server at a fixed `tickRate`, so the game speed no longer depends on the client's
+> screen refresh rate.

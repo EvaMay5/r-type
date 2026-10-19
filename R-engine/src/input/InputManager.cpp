@@ -20,6 +20,8 @@ void rengine::InputManager::shutdown()
 
 void rengine::InputManager::update()
 {
+    if (!_engine.getGraphicsManager().isOpen())
+        return;
     _engine.getGraphicsManager().window().handleEvents(
         [this](const sf::Event::Closed &e) {onClose(e);},
         [this](const sf::Event::FocusLost &e) {onFocusLost(e);},

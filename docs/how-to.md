@@ -33,7 +33,7 @@ With a `Transform` and a `Sprite` it is drawn. With a `Velocity` it moves. With 
 ## Add a new component
 
 1. Create a struct. Put it in `R-engine/src/components/` if every game could use it,
-   or in `R-type/src/components/` if it is specific to R-Type.
+   or in `R-type/server/src/components/` / `R-type/client/src/components/` if it is specific to R-Type.
 
    ```cpp
    namespace rtype {
