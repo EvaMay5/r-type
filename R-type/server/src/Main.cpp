@@ -26,15 +26,13 @@
 #include "ShipAnimationSystem.hpp"
 #include "ScrollingBackground.hpp"
 #include "OnKeyReleased.hpp"
+#include "LevelLost.hpp"
 
-int main(int ac, char **av) {
-
-    rengine::Engine engine({.title = "R-Type", .width = 800, .height = 450});
+static void level1(rengine::Engine &engine) {
     rengine::Registry &r = engine.getRegistry();
     auto &res = engine.getRessourceManager();
 
     r.registerComponent<rtype::PlayerShip>();
-    engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
 
     constexpr int SHIP_W = 33;
     constexpr int SHIP_H = 17;
@@ -45,10 +43,6 @@ int main(int ac, char **av) {
         {"tiltDown", rengine::AnimationClip(SHIP_W, SHIP_H, {{1, SHIP_ROW}, {0, SHIP_ROW}}, 300, false)},
     });
 
-    engine.getEventBus().subscribe<rengine::DeathEvent>([&r](const rengine::DeathEvent &e) {
-        r.killEntity(e.entity);
-    });
-
     auto &bgTexture = res.getTexture("assets/background.png");
     bgTexture.setRepeated(true);
     float bgScale = 450.f / bgTexture.getSize().y;
@@ -57,6 +51,7 @@ int main(int ac, char **av) {
     r.addComponent(background, rengine::Sprite(bgTexture, -10));
     r.addComponent(background, rengine::Transform(0, 0, 0, bgScale));
     r.addComponent(background, rengine::ScrollingBackground(50));
+    r.registerEntityToLevel(background);
 
     rengine::entity_t player = r.spawnEntity();
     r.addComponent(player, rengine::HitBox(34, 18));
@@ -69,6 +64,7 @@ int main(int ac, char **av) {
     r.addComponent(player, rengine::Life(3));
     r.addComponent(player, rengine::Team(1));
     r.addComponent(player, rengine::KeepInWindow());
+    r.registerEntityToLevel(player);
 
     auto enemyAnimations = std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
@@ -95,6 +91,7 @@ int main(int ac, char **av) {
             engine.getSoundManager().play({.buffer = shootSound, .volume = 20.f, .pitch = 1.2f});
             r.addComponent(missile, rengine::Team(1));
             r.addComponent(missile, rengine::KillWhenOutOfWindow());
+            r.registerEntityToLevel(missile);
         }
     });
 
@@ -108,9 +105,25 @@ int main(int ac, char **av) {
         r.addComponent(enemy, rengine::Life(3));
         r.addComponent(enemy, rengine::HitBox(36, 36));
         r.addComponent(enemy, rengine::Team(2));
+        r.registerEntityToLevel(enemy);
     }
 
     engine.getSoundManager().playMusic("assets/music.wav");
+}
 
+int main(int ac, char **av) {
+
+    rengine::Engine engine({.title = "R-Type", .width = 800, .height = 450});
+    rengine::Registry &r = engine.getRegistry();
+
+    engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
+    engine.getEventBus().subscribe<rengine::DeathEvent>([&r, &engine](const rengine::DeathEvent &e) {
+        r.killEntity(e.entity);
+        engine.getEventBus().publish(rengine::LevelLost{});
+    });
+    engine.getEventBus().subscribe<rengine::LevelLost>([&r](const rengine::LevelLost &e) {
+        r.incrementLevel();
+    });
+    r.registerLevel(level1);
     engine.run();
 }

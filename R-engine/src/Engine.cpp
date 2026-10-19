@@ -35,7 +35,8 @@ rengine::Engine::Engine(EngineConfig config) :
     _graphicsManager(*this),
     _inputManager(*this),
     _networkManager(*this),
-    _soundManager(*this)
+    _soundManager(*this),
+    _registry(*this)
 {
     registerDefaultComponents();
     registerDefaultSystems();

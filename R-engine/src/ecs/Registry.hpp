@@ -19,6 +19,7 @@
 namespace rengine {
     class Registry {
     public:
+        Registry(Engine &e) : _engine(e) {};
         template <class Component>
         SparseArray<Component> &registerComponent() {
             auto key = std::type_index(typeid(Component));
@@ -84,6 +85,8 @@ namespace rengine {
                 killEntity(entity.get());
             }
             _currentLevel++;
+            if (_currentLevel < _levels.size() && _currentLevel > 0)
+                _levels[_currentLevel](_engine.get());
         }
 
         void decreaseLevel() {
@@ -91,6 +94,8 @@ namespace rengine {
                 killEntity(entity.get());
             }
             _currentLevel--;
+            if (_currentLevel > 0)
+                _levels[_currentLevel](_engine.get());
         }
 
         std::size_t getCurrentLevel() const {
@@ -98,6 +103,7 @@ namespace rengine {
         }
 
     private:
+        std::reference_wrapper<Engine> _engine;
         std::unordered_map<std::type_index, std::any> _components_arrays;
         std::unordered_map<std::type_index, std::function<void(Registry &, entity_t const &)>> _erase_functions;
         std::vector<std::size_t> _dead_entities;
