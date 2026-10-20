@@ -9,13 +9,19 @@
 #define PLAYERINPUT_HPP_
 
 #include <cstdint>
+#include <deque>
+#include <utility>
+#include "Movement.hpp"
 
 namespace rtype {
-    // Last input received from the client that owns this ship.
     struct PlayerInput {
-        std::uint8_t keys = 0;     // rtype::net::InputFlags
-        bool shootPressed = false; // set on a Shoot press, cleared once the missile is fired
-        float speed = 2.f;
+        static constexpr std::size_t MAX_QUEUED = 4;
+
+        std::uint8_t keys = 0;
+        bool shootPressed = false;
+        float speed = SHIP_SPEED;
+        std::deque<std::pair<std::uint32_t, std::uint8_t>> queue;
+        std::uint32_t lastApplied = 0;
     };
 }
 

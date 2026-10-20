@@ -10,9 +10,11 @@
 
 #include <chrono>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <optional>
 #include <unordered_map>
+#include <utility>
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "Protocol.hpp"
@@ -25,6 +27,8 @@ namespace rtype
         using Clock = std::chrono::steady_clock;
         static constexpr auto CONNECT_RETRY = std::chrono::milliseconds(500);
         static constexpr auto SERVER_TIMEOUT = std::chrono::seconds(5);
+        static constexpr double INTERPOLATION_DELAY = 0.1;
+        static constexpr double RENDER_RESYNC = 0.25;
 
         explicit GameClient(rengine::Engine &engine);
 
@@ -39,15 +43,36 @@ namespace rtype
         bool hasTimedOut() const { return isConnected() && Clock::now() - _lastPacket > SERVER_TIMEOUT; }
 
         void applySnapshot(net::SnapshotPacket const &snapshot);
+        void predict(std::uint32_t sequence, std::uint8_t keys);
+        void updateRemotes(float dt);
 
     private:
+        struct Sample {
+            double time;
+            sf::Vector2f position;
+        };
+
+        struct Remote {
+            net::EntityType type;
+            std::deque<Sample> samples;
+            std::optional<std::size_t> entity;
+            std::optional<double> despawnAt;
+        };
+
         rengine::Engine &_engine;
         std::optional<std::uint32_t> _localNetId;
         std::optional<std::uint32_t> _lastSnapshotTick;
         std::uint32_t _inputSequence = 0;
         Clock::time_point _lastConnectAttempt{};
         Clock::time_point _lastPacket{};
-        std::unordered_map<std::uint32_t, std::size_t> _entities;
+
+        std::optional<std::size_t> _localShip;
+        sf::Vector2f _predicted;
+        std::deque<std::pair<std::uint32_t, std::uint8_t>> _pendingInputs;
+
+        std::unordered_map<std::uint32_t, Remote> _remotes;
+        std::optional<double> _renderTime;
+        double _latestServerTime = 0;
 
         sf::Texture const &_playerTexture;
         sf::Texture const &_enemyTexture;
@@ -56,7 +81,11 @@ namespace rtype
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
 
-        std::size_t spawn(net::EntityState const &state);
+        sf::Vector2f area() const;
+        void reconcile(sf::Vector2f server, std::uint32_t ackInput);
+        void moveEntity(std::size_t entity, sf::Vector2f position);
+        void killEntity(std::size_t entity);
+        std::size_t spawn(std::uint32_t netId, net::EntityType type, sf::Vector2f position);
     };
 }
 

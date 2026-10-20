@@ -103,7 +103,7 @@ std::size_t rtype::GameServer::spawnShip(std::size_t slot)
 
     r.addComponent(ship, rengine::Transform(10, 80 + slot * 80.f));
     r.addComponent(ship, rengine::Velocity());
-    r.addComponent(ship, rengine::HitBox(34, 18));
+    r.addComponent(ship, rengine::HitBox(SHIP_HITBOX_W, SHIP_HITBOX_H));
     r.addComponent(ship, rengine::Life(3));
     r.addComponent(ship, rengine::Team(1));
     r.addComponent(ship, rengine::KeepInWindow());

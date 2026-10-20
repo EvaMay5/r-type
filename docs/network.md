@@ -5,8 +5,9 @@ R-Type uses an **authoritative server** over **UDP** (standalone Asio).
 - The **server** (`r-type_server`) runs the whole game: movement, collisions, enemies,
   damage. It has no window and no sound. It receives raw inputs and sends the state of
   the world to every client, every tick.
-- The **client** (`r-type_client`) only sends its keyboard state and draws what the
-  server says. It never decides where anything is.
+- The **client** (`r-type_client`) sends its keyboard state and draws what the
+  server says. The server always decides; the client only moves its own ship ahead
+  of time (prediction) and corrects it from the snapshots (see [Lag](#lag)).
 
 ```mermaid
 sequenceDiagram
@@ -14,11 +15,11 @@ sequenceDiagram
     participant S as Server
     C->>S: Connect (every 500 ms until answered)
     S->>C: Welcome(shipNetId)   or ServerFull
-    loop every client frame
+    loop 60 times per second
         C->>S: Input(sequence, keys)
     end
     loop every server tick (60 Hz)
-        S->>C: Snapshot(tick, [netId, type, x, y]...)
+        S->>C: Snapshot(tick, ackInput, [netId, type, x, y]...)
     end
     C->>S: Disconnect (on quit, best effort)
 ```
@@ -45,19 +46,20 @@ own systems are in `Update`, except `DrawSystem` which is in `Render`.
 
 | Stage | System | Role |
 |---|---|---|
-| PreUpdate | `NetworkReceiveSystem` | Handshakes, disconnections, timeouts; stores each client's keys in its ship's `PlayerInput`. |
-| PreUpdate | `PlayerControlSystem` | `PlayerInput` → `Velocity`; fires a missile on a Shoot press. |
+| PreUpdate | `NetworkReceiveSystem` | Handshakes, disconnections, timeouts; queues each client's inputs in its ship's `PlayerInput`. |
+| PreUpdate | `PlayerControlSystem` | Applies one queued input per tick: `PlayerInput` → `Velocity`; fires a missile on a Shoot press. |
 | Update | engine: `PositionSystem`, `CollisionSystem`, `LifeSystem`, ... | Physics and damage. |
 | PostUpdate | `EnemySpawnSystem` | Spawns enemies, destroys those that left the screen. |
-| PostUpdate | `SnapshotSystem` | Sends every `NetworkIdentity` + `Transform` to every client. |
+| PostUpdate | `SnapshotSystem` | Sends every `NetworkIdentity` + `Transform` to each client, with the last input applied for it. |
 
 **Client** (window, vsync):
 
 | Stage | System | Role |
 |---|---|---|
-| PreUpdate | `InputSendSystem` | Sends `Connect` until welcomed, then the keys every frame. |
-| PreUpdate | `NetworkReceiveSystem` | Applies snapshots: spawn new netIds, retarget known ones, destroy missing ones. |
-| Update | engine: `InterpolationSystem`, `AnimationSystem`, ... + `ShipAnimationSystem` | Smooth movement, animations. |
+| PreUpdate | `InputSendSystem` | Sends `Connect` until welcomed, then the keys 60 times per second, and predicts the local ship with them. |
+| PreUpdate | `NetworkReceiveSystem` | Applies snapshots: corrects the local ship, stores the positions of the other entities. |
+| PreUpdate | `RemoteInterpolationSystem` | Spawns, moves and destroys the other entities on the render clock. |
+| Update | engine: `InterpolationSystem`, `AnimationSystem`, ... + `ShipAnimationSystem` | Puts each `Transform` on its `Interpolation` target, animations. |
 | Render | `DrawSystem` | Draw. |
 
 ## Packets
@@ -71,7 +73,7 @@ Every packet starts with a 4-byte header:
 | Offset | Type | Value |
 |---|---|---|
 | 0 | `u16` | magic `0x5254` ("RT") |
-| 2 | `u8` | protocol version (`1`) |
+| 2 | `u8` | protocol version (`2`) |
 | 3 | `u8` | packet type |
 
 A packet with a wrong magic, version or type, or one that is too short, is ignored.
@@ -81,7 +83,7 @@ A packet with a wrong magic, version or type, or one that is too short, is ignor
 | `Connect` | 1 | C → S | none |
 | `Welcome` | 2 | S → C | `u32 shipNetId` |
 | `Input` | 3 | C → S | `u32 sequence`, `u8 keys` (bits: Up 0, Down 1, Left 2, Right 3, Shoot 4) |
-| `Snapshot` | 4 | S → C | `u32 tick`, `u16 count`, then `count` × (`u32 netId`, `u8 type`, `f32 x`, `f32 y`) |
+| `Snapshot` | 4 | S → C | `u32 tick`, `u32 ackInput` (last `Input.sequence` applied for this client), `u16 count`, then `count` × (`u32 netId`, `u8 type`, `f32 x`, `f32 y`) |
 | `Disconnect` | 5 | C → S | none |
 | `ServerFull` | 6 | S → C | none |
 
@@ -95,10 +97,29 @@ bigger; past that, clients would despawn the entities that did not fit.
 
 | Problem | What we do |
 |---|---|
-| Lost packets | Nothing is resent: the next `Input` (every frame) or `Snapshot` (every tick) replaces it. `Connect` is repeated every 500 ms until answered; a repeated `Connect` gets a new `Welcome`. |
+| Lost packets | Nothing is resent: the next `Input` (every tick) or `Snapshot` (every tick) replaces it. `Connect` is repeated every 500 ms until answered; a repeated `Connect` gets a new `Welcome`. |
 | Reordered packets | `Input.sequence` and `Snapshot.tick` only go up: anything older than the last applied one is dropped (comparison is wrap-safe). |
-| A tap shorter than one tick | The server latches a Shoot press (`PlayerInput::shootPressed`) until the next tick fires it. |
+| Late or bunched inputs | The server queues them (`PlayerInput::queue`, at most 4) and applies one per tick, like the client predicted them. With nothing queued, the previous keys are kept. |
 | Silent peer | The server drops a client after 5 s without packets (and destroys its ship). The client goes back to "connecting" after 5 s without snapshots. |
+
+## Lag
+
+Without help, the local ship would only move after a round trip to the server, and
+the other entities would stutter whenever a snapshot arrives a bit early or late.
+
+- **Prediction (local ship).** `InputSendSystem` sends one input per server tick and
+  moves the ship right away with `rtype::applyMove()` (`R-type/common/src/Movement.hpp`),
+  the same movement the server computes. Inputs are kept until a snapshot's `ackInput`
+  covers them; on each snapshot, `GameClient::reconcile()` takes the server position
+  and replays the inputs still pending. When client and server agree (almost always),
+  nothing visible happens.
+- **Interpolation (everything else).** Entities are drawn
+  `GameClient::INTERPOLATION_DELAY` (100 ms) in the past, between the two snapshots
+  around that time, so there is always a next position to move towards. They also
+  appear and disappear on that clock.
+
+Anything that changes how a ship moves must be changed in `applyMove()` too, or the
+client will mispredict and be corrected all the time.
 
 ## Run
 

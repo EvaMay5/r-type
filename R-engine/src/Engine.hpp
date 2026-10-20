@@ -30,17 +30,14 @@ namespace rengine
         unsigned int height = 600;
         unsigned int tickRate = 60;
         bool vsync = true;
-        // No window, no audio: the loop runs at a fixed tickRate (dedicated server).
         bool headless = false;
         std::filesystem::path assetsRoot = "assets";
     };
-
-    // Systems run stage by stage, and in registration order inside a stage.
     enum class SystemStage {
-        PreUpdate,  // network receive, input
-        Update,     // gameplay, physics
-        PostUpdate, // spawn/despawn, network send
-        Render,     // draw
+        PreUpdate,
+        Update,
+        PostUpdate,
+        Render,
     };
 
     class Engine
