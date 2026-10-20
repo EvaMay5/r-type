@@ -35,8 +35,8 @@ namespace rtype
 
         explicit GameServer(rengine::Engine &engine);
 
-        Client *findClient(Endpoint const &endpoint);
-        Client *addClient(Endpoint const &endpoint);
+        std::optional<Client> findClient(Endpoint const &endpoint);
+        std::optional<Client> addClient(Endpoint const &endpoint);
         void removeClient(Endpoint const &endpoint);
         void removeTimedOutClients();
         std::vector<Client> const &clients() const { return _clients; }

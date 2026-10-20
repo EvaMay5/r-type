@@ -28,17 +28,19 @@ rtype::GameServer::GameServer(rengine::Engine &engine) : _engine(engine)
     });
 }
 
-rtype::GameServer::Client *rtype::GameServer::findClient(Endpoint const &endpoint)
+std::optional<rtype::GameServer::Client> rtype::GameServer::findClient(Endpoint const &endpoint)
 {
     auto it = std::find_if(_clients.begin(), _clients.end(),
         [&endpoint](Client const &c) { return c.endpoint == endpoint; });
-    return it == _clients.end() ? nullptr : &*it;
+    if (it == _clients.end())
+        return std::nullopt;
+    return *it;
 }
 
-rtype::GameServer::Client *rtype::GameServer::addClient(Endpoint const &endpoint)
+std::optional<rtype::GameServer::Client> rtype::GameServer::addClient(Endpoint const &endpoint)
 {
     if (_clients.size() >= net::MAX_PLAYERS)
-        return nullptr;
+        return std::nullopt;
     std::size_t ship = spawnShip(_clients.size());
     auto const &ids = _engine.getRegistry().getComponents<rengine::NetworkIdentity>();
     _clients.push_back(Client{
@@ -49,7 +51,7 @@ rtype::GameServer::Client *rtype::GameServer::addClient(Endpoint const &endpoint
         .lastSeen = Clock::now(),
     });
     std::cout << "[Server] " << endpoint << " joined (" << _clients.size() << "/" << net::MAX_PLAYERS << ")" << std::endl;
-    return &_clients.back();
+    return _clients.back();
 }
 
 void rtype::GameServer::removeClient(Endpoint const &endpoint)
@@ -119,8 +121,8 @@ std::size_t rtype::GameServer::spawnEnemy(float x, float y)
     r.addComponent(enemy, rengine::Transform(x, y));
     r.addComponent(enemy, rengine::Velocity(-2, 0));
     r.addComponent(enemy, rengine::HitBox(36, 36));
-    r.addComponent(enemy, rengine::Damages(3));
-    r.addComponent(enemy, rengine::Life(3));
+    r.addComponent(enemy, rengine::Damages(1));
+    r.addComponent(enemy, rengine::Life(1));
     r.addComponent(enemy, rengine::Team(2));
     return enemy;
 }

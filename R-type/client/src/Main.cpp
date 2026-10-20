@@ -57,11 +57,11 @@ int main(int ac, char **av)
 
     engine.getSoundManager().playMusic("assets/music.wav");
 
-    engine.run();
-
     if (client.isConnected()) {
         engine.getNetworkManager().send(rtype::net::encode(rtype::net::PacketType::Disconnect));
         engine.getNetworkManager().update();
     }
+    
+    engine.run();
     return 0;
 }

@@ -46,8 +46,8 @@ namespace rtype
 
         void onConnect(GameServer::Endpoint const &sender)
         {
-            auto *client = _server.findClient(sender);
-            if (!client)
+            auto client = _server.findClient(sender);
+            if (!client.has_value())
                 client = _server.addClient(sender);
             if (!client) {
                 _server.sendTo(sender, net::encode(net::PacketType::ServerFull));
@@ -59,9 +59,9 @@ namespace rtype
 
         void onInput(rengine::Engine &e, GameServer::Endpoint const &sender, std::span<const std::uint8_t> data)
         {
-            auto *client = _server.findClient(sender);
+            auto client = _server.findClient(sender);
             auto input = net::decodeInput(data);
-            if (!client || !input)
+            if (!client.has_value() || !input)
                 return;
             if (client->lastSequence && static_cast<std::int32_t>(input->sequence - *client->lastSequence) <= 0)
                 return;
