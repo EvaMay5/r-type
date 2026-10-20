@@ -19,7 +19,10 @@
 namespace rengine {
     class Registry {
     public:
-        Registry(Engine &e) : _engine(e) {};
+        Registry(Engine &e) : _engine(e), _currentLevel(0) {
+            if (_levels.size() != 0)
+                _levels[_currentLevel](_engine.get());
+        };
         template <class Component>
         SparseArray<Component> &registerComponent() {
             auto key = std::type_index(typeid(Component));
@@ -80,22 +83,23 @@ namespace rengine {
             _levelEntities.push_back(e);
         }
 
+        void restartLevel() {
+            clearLevel();
+            _levels[_currentLevel](_engine.get());
+        }
+
         void incrementLevel() {
-            for (auto const entity : _levelEntities) {
-                killEntity(entity.get());
-            }
-            _currentLevel++;
-            if (_currentLevel < _levels.size() && _currentLevel > 0)
-                _levels[_currentLevel](_engine.get());
+            clearLevel();
+            if (_currentLevel + 1< _levels.size())
+                _currentLevel++;
+            _levels[_currentLevel](_engine.get());
         }
 
         void decreaseLevel() {
-            for (auto const entity : _levelEntities) {
-                killEntity(entity.get());
-            }
-            _currentLevel--;
-            if (_currentLevel > 0)
-                _levels[_currentLevel](_engine.get());
+            clearLevel();
+            if (_currentLevel - 1> 0)
+                _currentLevel--;
+            _levels[_currentLevel](_engine.get());
         }
 
         std::size_t getCurrentLevel() const {
@@ -111,6 +115,12 @@ namespace rengine {
         std::vector<std::function<void(Engine &)>> _levels;
         std::size_t _currentLevel;
         std::vector<std::reference_wrapper<entity_t>> _levelEntities;
+
+        void clearLevel() {
+            for (auto const entity : _levelEntities) {
+                killEntity(entity.get());
+            }
+        }
     };
 }
 

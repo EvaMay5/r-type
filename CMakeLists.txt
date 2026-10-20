@@ -12,3 +12,6 @@ endif()
 
 add_subdirectory(R-engine)
 add_subdirectory(R-type)
+
+option(RTYPE_BUILD_TESTS "Build the unit tests" ON)
+

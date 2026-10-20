@@ -32,9 +32,6 @@ namespace rengine
 
     private:
         Engine &_engine;
-
-        // Filled from the window's events, so only the focused window sees keys
-        // (sf::Keyboard::isKeyPressed reads the keyboard globally).
         std::bitset<sf::Keyboard::KeyCount> _keys;
 
         void onClose(const sf::Event::Closed&);
