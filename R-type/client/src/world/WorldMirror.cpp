@@ -31,15 +31,25 @@ void rtype::WorldMirror::apply(rtnp::WorldSnapshot const &snapshot)
         if (it == _entities.end()) {
             if (_entities.size() >= MAX_ENTITIES)
                 continue;
-            if (auto created = _factory.create(state))
-                _entities.emplace(state.entityId, *created);
+            auto created = _factory.create(state);
+            if (!created)
+                continue;
+            _entities.emplace(state.entityId, *created);
+            if (state.type == rtnp::EntityType::PlayerShip && state.variant == _localSlot) {
+                _prediction.attach(*created);
+                _prediction.reconcile({rtnp::fromPos(state.x), rtnp::fromPos(state.y)}, snapshot.lastInputSeq);
+            }
             continue;
         }
         std::size_t const i = it->second;
-        if (i < transforms.size() && transforms[i])
-            transforms[i]->position = {rtnp::fromPos(state.x), rtnp::fromPos(state.y)};
-        if (i < velocities.size() && velocities[i])
-            *velocities[i] = rengine::Velocity(rtnp::fromVel(state.vx), rtnp::fromVel(state.vy));
+        if (i == _prediction.ship()) {
+            _prediction.reconcile({rtnp::fromPos(state.x), rtnp::fromPos(state.y)}, snapshot.lastInputSeq);
+        } else {
+            if (i < transforms.size() && transforms[i])
+                transforms[i]->position = {rtnp::fromPos(state.x), rtnp::fromPos(state.y)};
+            if (i < velocities.size() && velocities[i])
+                *velocities[i] = rengine::Velocity(rtnp::fromVel(state.vx), rtnp::fromVel(state.vy));
+        }
         if (i < netEntities.size() && netEntities[i]) {
             netEntities[i]->flags = state.flags;
             netEntities[i]->lastUpdateTick = _engine.getTick();
@@ -57,6 +67,8 @@ void rtype::WorldMirror::destroy(rtnp::EntityDestroy const &message)
         auto it = _entities.find(destroyed.entityId);
         if (it == _entities.end())
             continue;
+        if (it->second == _prediction.ship())
+            _prediction.detach();
         r.killEntity(r.entityFromIndex(it->second));
         _entities.erase(it);
     }
@@ -70,5 +82,6 @@ void rtype::WorldMirror::clear()
         r.killEntity(r.entityFromIndex(index));
     _entities.clear();
     _destroyed.clear();
+    _prediction.reset();
     _newestTick.reset();
 }

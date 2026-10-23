@@ -8,6 +8,7 @@
 #include <functional>
 #include <map>
 #include <set>
+#include <utility>
 #include <thread>
 #include "Check.hpp"
 #include "Engine.hpp"
@@ -34,6 +35,11 @@ namespace
         std::set<std::uint32_t> destroyed;
         std::uint32_t inputSeq = 1;
         std::uint8_t buttons = 0;
+        std::uint8_t tap = 0;                  // OR'ed into the next input only
+        std::optional<std::uint32_t> tapSeq;   // input_seq that carried it
+        rtype::ServerConnection::TimePoint nextInput{};
+        // (last_input_seq, x) of our ship in each snapshot.
+        std::vector<std::pair<std::uint32_t, float>> track;
         bool playerLeftSeen = false;
         std::uint32_t wave = 0;
 
@@ -50,8 +56,11 @@ namespace
                     server.send(rtnp::GameLoaded{});
                     server.setState(SessionState::InGame);
                 } else if (auto const *snap = std::get_if<rtnp::WorldSnapshot>(&*m)) {
-                    for (auto const &e : snap->entities)
+                    for (auto const &e : snap->entities) {
                         entities[e.entityId] = e;
+                        if (e.entityId == myShipId())
+                            track.emplace_back(snap->lastInputSeq, rtnp::fromPos(e.x));
+                    }
                 } else if (auto const *d = std::get_if<rtnp::EntityDestroy>(&*m)) {
                     for (auto const &e : d->entities) {
                         destroyed.insert(e.entityId);
@@ -65,8 +74,25 @@ namespace
                 }
                 inbox.push_back(std::move(*m));
             }
-            if (server.state() == SessionState::InGame && !entities.empty())
-                server.send(rtnp::PlayerInput{.inputs = {{inputSeq++, buttons}}});
+            // One input per tick, like the real client.
+            auto const now = rtype::ServerConnection::Clock::now();
+            if (server.state() == SessionState::InGame && !entities.empty() && now >= nextInput) {
+                nextInput = now + 15ms;
+                if (tap)
+                    tapSeq = inputSeq;
+                server.send(rtnp::PlayerInput{.inputs = {{inputSeq++, static_cast<std::uint8_t>(buttons | std::exchange(tap, 0))}}});
+            }
+        }
+
+        std::optional<std::uint32_t> myShipId() const
+        {
+            if (!start)
+                return std::nullopt;
+            for (auto const &p : start->players) {
+                if (p.slot == start->yourSlot)
+                    return p.shipEntityId;
+            }
+            return std::nullopt;
         }
 
         template <typename T>
@@ -157,6 +183,19 @@ TEST("two clients: handshake, lobby, game, inputs, leave")
 
     // Snapshots flow and both ships are visible to both players.
     REQUIRE(runUntil(both, [&] { return alice.myShip() && bob.myShip(); }));
+
+    // Client prediction relies on a snapshot's position including every input
+    // up to its last_input_seq: the first snapshot acking a single RIGHT tap
+    // must already show the ship moved.
+    float const restX = rtnp::fromPos(alice.myShip()->x);
+    alice.tap = rtnp::Buttons::RIGHT;
+    REQUIRE(runUntil(both, [&] { return alice.tapSeq && !alice.track.empty() && alice.track.back().first >= *alice.tapSeq; }));
+    for (auto const &[ack, x] : alice.track) {
+        if (ack >= *alice.tapSeq) {
+            CHECK(x > restX);
+            break;
+        }
+    }
 
     // Alice holds RIGHT + FIRE: her ship moves right and shots appear.
     float const startX = rtnp::fromPos(alice.myShip()->x);

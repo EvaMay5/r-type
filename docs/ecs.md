@@ -111,7 +111,7 @@ module was added.
 | `ShipControl` | component | Buttons applied this tick, speed, fire cooldown. |
 | `Owner` | component | Slot of the player who fired a shot. |
 | `Bounty` | component | Points, and the last player who hit it. |
-| `ShipControlSystem` | tick system | Buttons → velocity; holding FIRE publishes `FireRequest`. |
+| `ShipControlSystem` | system, run by `Game::update()` | Buttons → velocity; holding FIRE publishes `FireRequest`. Not registered: it must run before `PositionSystem`. |
 
 **Client** (`R-type/client/src/`, registered by `Client`):
 

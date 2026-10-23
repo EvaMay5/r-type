@@ -71,6 +71,28 @@ These are also written in the RTNP document:
 - **The client enters IN_GAME after sending GAME_LOADED**, and sends inputs once the first
   snapshot arrives.
 
+## Lag
+
+Without help, the local ship would only move a round trip after the key press.
+
+- **Prediction (local ship).** `Client::sendInput()` sends one input per tick and hands it
+  to `ShipPrediction`, which gives the ship the velocity the server will give it: the
+  engine's `PositionSystem` moves it this tick, as on the server. Inputs are kept until a
+  snapshot's `last_input_seq` covers them; on each snapshot, `ShipPrediction::reconcile()`
+  takes the server position and replays the inputs still pending with `rtype::moveShip()`
+  (`R-type/common/ShipMovement.hpp`). When client and server agree, nothing visible
+  happens.
+- **Extrapolation (everything else).** Snapshots carry velocities, so `PositionSystem`
+  keeps the other entities moving between snapshots (section 7.3).
+
+This needs a snapshot's position to include **exactly** the inputs up to its
+`last_input_seq`. So `Game::update()` sends snapshots *before* applying the tick's input,
+and runs `ShipControlSystem` itself, before the engine's `PositionSystem`, so a ship moves
+on the tick its input is applied. `IntegrationTests` checks it.
+
+Anything that changes how a ship moves (speed, bounds) must go through
+`ShipMovement.hpp`, or the client will mispredict and be corrected all the time.
+
 ## Testing
 
 ```sh
@@ -82,7 +104,7 @@ cd build && ctest --output-on-failure
 | `CodecTests` | reader bounds, string rules, wrap-around, fixed point, SipHash vectors |
 | `MessageTests` | the byte-by-byte example of section 9.2, every message at max size, malformed payloads, fuzzing (200 000 random datagrams, every truncation) |
 | `ConnectionTests` | ordering, loss, duplicates, receive window, ack bits, overflow, timeouts, RTT |
-| `IntegrationTests` | a real server and two scripted clients on loopback: handshake, room, ready, game, inputs, snapshots, destroys, a player leaving |
+| `IntegrationTests` | a real server and two scripted clients on loopback: handshake, room, ready, game, inputs, snapshots match `last_input_seq` (prediction), destroys, a player leaving |
 
 To try a bad network on Linux: `sudo tc qdisc add dev lo root netem loss 5% delay 50ms reorder 10%`
 (and `sudo tc qdisc del dev lo root` afterwards).

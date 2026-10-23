@@ -95,9 +95,9 @@ then the wave, lives and scores.
 │       └── audio/      SoundManager (SFML)
 ├── R-protocol/src/     RTNP v1: Codec, Header, Messages, OpcodeTable, Connection
 ├── R-type/
-│   ├── common/         Constants shared by server and client
+│   ├── common/         Constants and ship movement shared by server and client
 │   ├── server/src/     Server, Lobby, Game, server components and systems
-│   └── client/src/     Client, ServerConnection, WorldMirror, EntityFactory
+│   └── client/src/     Client, ServerConnection, WorldMirror, ShipPrediction, EntityFactory
 ├── tests/              Protocol unit tests, fuzzing, end-to-end test
 ├── assets/             Images and sounds
 ├── docs/               Developer documentation

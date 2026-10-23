@@ -20,6 +20,7 @@
 #include "Messages.hpp"
 #include "Protocol.hpp"
 #include "FireRequest.hpp"
+#include "ShipControlSystem.hpp"
 
 namespace rtype
 {
@@ -83,6 +84,9 @@ namespace rtype
 
         rengine::Engine &_engine;
         SendToSlot _send;
+        // Run from update() rather than registered: engine tick systems run
+        // after PositionSystem, which would move ships one tick late.
+        ShipControlSystem _shipControl;
         Phase _phase = Phase::Idle;
         std::array<std::optional<Player>, rtnp::MAX_ROOM_PLAYERS> _players;
         std::uint32_t _nextNetId = 1;

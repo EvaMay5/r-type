@@ -148,7 +148,7 @@ engine.registerSystem(std::make_unique<MyDrawingSystem>(), rengine::SystemStage:
 
 | Stage | Runs | Examples |
 |---|---|---|
-| `Tick` (default) | every tick, after the update callback | `PositionSystem`, `CollisionSystem`, `LifeSystem`, `ShipControlSystem` |
+| `Tick` (default) | every tick, after the update callback | `PositionSystem`, `CollisionSystem`, `LifeSystem` |
 | `Frame` | once per frame, before `endFrame()` | `BackgroundScrollSystem`, `AnimationSystem`, `DrawSystem` |
 
 Order: core tick systems `Position → Collision → Life`, then the ones registered by modules
@@ -176,12 +176,14 @@ sequenceDiagram
 
 **Server tick** (`Server::tick`, before the systems): receive and validate datagrams →
 deliver messages to the `Lobby` → `Lobby::update` (loading timeout, game over) →
-`Game::update` (deaths, inputs, respawns, waves, snapshots) → session upkeep (timeouts,
-resends, acks, pings) → send.
+`Game::update` (deaths, snapshots, inputs → `ShipControlSystem`, respawns, waves) →
+session upkeep (timeouts, resends, acks, pings) → send.
 
 **Client tick** (`Client::tick`): `ServerConnection::update` → handle messages (lobby,
-snapshots, destroys...) → send PLAYER_INPUT. The client never simulates gameplay: it only
-moves entities with their last known velocity until the next snapshot, for at most 250 ms.
+snapshots, destroys...) → send PLAYER_INPUT and predict the local ship with it. The client
+never simulates gameplay: it only moves its own ship ahead of the server (see
+[Networking](network.md#lag)), and the other entities with their last known velocity
+until the next snapshot, for at most 250 ms.
 
 ### One room for now
 

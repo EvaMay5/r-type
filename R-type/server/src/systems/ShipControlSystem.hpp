@@ -14,6 +14,7 @@
 #include "Velocity.hpp"
 #include "Protocol.hpp"
 #include "GameConstants.hpp"
+#include "ShipMovement.hpp"
 #include "PlayerShip.hpp"
 #include "ShipControl.hpp"
 #include "FireRequest.hpp"
@@ -22,7 +23,8 @@ namespace rtype
 {
     // Turns the buttons of each ship into a velocity, and holding FIRE into
     // a FireRequest every FIRE_COOLDOWN ticks. Replaces the engine's local
-    // keyboard ControlSystem on the server.
+    // keyboard ControlSystem on the server. Run by Game::update(), before the
+    // engine's PositionSystem: a ship moves on the tick its input is applied.
     class ShipControlSystem : public rengine::ISystem
     {
     public:
@@ -42,10 +44,9 @@ namespace rtype
                 if (!control || !ships[i] || !velocities[i])
                     continue;
                 std::uint8_t const b = control->buttons;
-                float const dx = ((b & rtnp::Buttons::RIGHT) ? 1.f : 0.f) - ((b & rtnp::Buttons::LEFT) ? 1.f : 0.f);
-                float const dy = ((b & rtnp::Buttons::DOWN) ? 1.f : 0.f) - ((b & rtnp::Buttons::UP) ? 1.f : 0.f);
-                velocities[i]->x = dx * control->speed;
-                velocities[i]->y = dy * control->speed;
+                rengine::Vector2f const direction = shipDirection(b);
+                velocities[i]->x = direction.x * control->speed;
+                velocities[i]->y = direction.y * control->speed;
 
                 if (control->fireCooldown > 0)
                     --control->fireCooldown;

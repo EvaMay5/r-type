@@ -25,7 +25,6 @@
 #include "ShipControl.hpp"
 #include "Owner.hpp"
 #include "Bounty.hpp"
-#include "ShipControlSystem.hpp"
 
 namespace
 {
@@ -44,7 +43,6 @@ rtype::Game::Game(rengine::Engine &engine) : _engine(engine)
     r.registerComponent<ShipControl>();
     r.registerComponent<Owner>();
     r.registerComponent<Bounty>();
-    _engine.registerSystem(std::make_unique<ShipControlSystem>());
 
     // Deaths are applied at the start of the next update, once per entity,
     // so an entity hit twice in one tick is only destroyed once.
@@ -154,15 +152,18 @@ void rtype::Game::update()
     if (_phase == Phase::Idle || _phase == Phase::Over)
         return;
     processDeaths();
+    // 30 Hz: every other 60 Hz tick. Sent before this tick's input is
+    // applied, so a ship's position includes exactly the inputs up to
+    // last_input_seq, as client prediction expects.
+    if (_phase == Phase::Running && _tick % (rtnp::TICK_RATE / rtnp::SNAPSHOT_RATE) == 0)
+        sendSnapshots();
     if (_phase == Phase::Running) {
         applyInputs();
+        _shipControl(_engine);
         updatePlayers();
         updateWaves();
         checkEnd();
     }
-    // 30 Hz: every other 60 Hz tick.
-    if (_phase == Phase::Running && _tick % (rtnp::TICK_RATE / rtnp::SNAPSHOT_RATE) == 0)
-        sendSnapshots();
     ++_tick;
 }
 

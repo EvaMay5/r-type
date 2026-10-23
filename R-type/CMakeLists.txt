@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
 
-# Header-only constants shared by the server and the client.
+# Header-only constants and ship movement shared by the server and the client.
 add_library(r-type-common INTERFACE)
 target_include_directories(r-type-common INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/common)
+target_link_libraries(r-type-common INTERFACE r-engine-core r-protocol)
 
 # ---- Server: headless, engine core + network module only (no SFML). ----
 
@@ -42,6 +43,7 @@ if(RTYPE_BUILD_CLIENT)
         client/src/Main.cpp
         client/src/Client.cpp
         client/src/world/EntityFactory.cpp
+        client/src/world/ShipPrediction.cpp
         client/src/world/WorldMirror.cpp
     )
 

@@ -158,6 +158,7 @@ void rtype::Client::onGameStart(rtnp::GameStart const &start)
     _server.setState(SessionState::Loading);
     _slot = start.yourSlot;
     _world.clear();
+    _world.setLocalSlot(_slot);
     _statuses = {};
     _wave = 0;
     _receivedSnapshot = false;
@@ -246,6 +247,7 @@ void rtype::Client::sendInput()
     if (_inputHistory.size() > rtnp::INPUT_HISTORY)
         _inputHistory.pop_back();
     _server.send(rtnp::PlayerInput{.inputs = {_inputHistory.begin(), _inputHistory.end()}});
+    _world.prediction().predict(_inputHistory.front());
 }
 
 void rtype::Client::updateTitle()

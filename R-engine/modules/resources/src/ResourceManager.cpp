@@ -16,7 +16,8 @@ rengine::ResourceManager::ResourceManager(Engine &engine, std::filesystem::path 
     _root(std::move(root))
 {
     sf::Image img(sf::Vector2u(32, 32), sf::Color::Magenta);
-    _defaultTexture.loadFromImage(img);
+    if (!_defaultTexture.loadFromImage(img))
+        throw std::runtime_error("ResourceManager: cannot create the default texture");
 }
 
 void rengine::ResourceManager::shutdown()
