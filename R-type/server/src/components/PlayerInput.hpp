@@ -10,17 +10,17 @@
 
 #include <cstdint>
 #include <deque>
-#include "Messages.hpp"
+#include <utility>
 #include "Movement.hpp"
 
 namespace rtype {
     struct PlayerInput {
-        static constexpr std::size_t MAX_QUEUED = rtnp::INPUT_HISTORY;
+        static constexpr std::size_t MAX_QUEUED = 4;
 
         std::uint8_t keys = 0;
+        bool shootPressed = false;
         float speed = SHIP_SPEED;
-        int fireCooldown = 0;
-        std::deque<rtnp::InputFrame> queue;
+        std::deque<std::pair<std::uint32_t, std::uint8_t>> queue;
         std::uint32_t lastApplied = 0;
     };
 }

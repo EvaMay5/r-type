@@ -11,23 +11,23 @@
 #include <SFML/System/Clock.hpp>
 #include "ISystem.hpp"
 #include "Engine.hpp"
-#include "WorldMirror.hpp"
+#include "GameClient.hpp"
 
 namespace rtype
 {
     class RemoteInterpolationSystem : public rengine::ISystem
     {
     public:
-        RemoteInterpolationSystem(WorldMirror &world) : _world(world) {}
+        RemoteInterpolationSystem(GameClient &client) : _client(client) {}
         ~RemoteInterpolationSystem() = default;
 
         void operator()(rengine::Engine &) override
         {
-            _world.updateRemotes(_clock.restart().asSeconds());
+            _client.updateRemotes(_clock.restart().asSeconds());
         }
 
     private:
-        WorldMirror &_world;
+        GameClient &_client;
         sf::Clock _clock;
     };
 }

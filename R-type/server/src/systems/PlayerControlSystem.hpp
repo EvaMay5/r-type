@@ -8,57 +8,64 @@
 #ifndef PLAYERCONTROLSYSTEM_HPP_
 #define PLAYERCONTROLSYSTEM_HPP_
 
+#include <vector>
 #include "ISystem.hpp"
 #include "Engine.hpp"
+#include "GameServer.hpp"
+#include "PlayerInput.hpp"
+#include "Protocol.hpp"
 #include "Transform.hpp"
 #include "Velocity.hpp"
-#include "Protocol.hpp"
-#include "GameConstants.hpp"
-#include "Movement.hpp"
-#include "PlayerShip.hpp"
-#include "PlayerInput.hpp"
-#include "FireRequest.hpp"
 
 namespace rtype
 {
     class PlayerControlSystem : public rengine::ISystem
     {
     public:
-        static constexpr int FIRE_COOLDOWN = 10;
+        static constexpr float MISSILE_OFFSET_X = 33.f;
+        static constexpr float MISSILE_OFFSET_Y = 8.f;
+
+        PlayerControlSystem(GameServer &server) : _server(server) {}
+        ~PlayerControlSystem() = default;
 
         void operator()(rengine::Engine &e) override
         {
             auto &r = e.getRegistry();
             auto &inputs = r.getComponents<PlayerInput>();
-            auto const &ships = r.getComponents<PlayerShip>();
             auto &velocities = r.getComponents<rengine::Velocity>();
             auto const &transforms = r.getComponents<rengine::Transform>();
+            std::vector<rengine::Vector2f> shots;
 
-            for (std::size_t i = 0; i < inputs.size() && i < ships.size() && i < velocities.size(); ++i) {
+            for (std::size_t i = 0; i < inputs.size() && i < velocities.size(); ++i) {
                 auto &input = inputs[i];
                 auto &velocity = velocities[i];
-                if (!input || !ships[i] || !velocity)
+                if (!input || !velocity)
                     continue;
                 if (!input->queue.empty()) {
-                    input->keys = input->queue.front().buttons;
-                    input->lastApplied = input->queue.front().inputSeq;
+                    auto [sequence, keys] = input->queue.front();
                     input->queue.pop_front();
+                    if ((keys & net::Shoot) && !(input->keys & net::Shoot))
+                        input->shootPressed = true;
+                    input->keys = keys;
+                    input->lastApplied = sequence;
                 }
-                rengine::Vector2f const direction = shipDirection(input->keys);
-                velocity->x = direction.x * input->speed;
-                velocity->y = direction.y * input->speed;
-
-                if (input->fireCooldown > 0)
-                    --input->fireCooldown;
-                if ((input->keys & rtnp::Buttons::FIRE) && input->fireCooldown == 0 && i < transforms.size() && transforms[i]) {
-                    input->fireCooldown = FIRE_COOLDOWN;
-                    auto const &pos = transforms[i]->position;
-                    e.getEventBus().publish(FireRequest{
-                        .slot = ships[i]->slot,
-                        .muzzle = {pos.x + SHIP_W, pos.y + (SHIP_H - SHOT_H) / 2.f}});
-                }
+                float vx = 0, vy = 0;
+                if (input->keys & net::Left) vx -= 1;
+                if (input->keys & net::Right) vx += 1;
+                if (input->keys & net::Up) vy -= 1;
+                if (input->keys & net::Down) vy += 1;
+                velocity->x = vx * input->speed;
+                velocity->y = vy * input->speed;
+                if (input->shootPressed && i < transforms.size() && transforms[i])
+                    shots.push_back(transforms[i]->position);
+                input->shootPressed = false;
             }
+            for (auto const &pos : shots)
+                _server.spawnMissile(pos.x + MISSILE_OFFSET_X, pos.y + MISSILE_OFFSET_Y);
         }
+
+    private:
+        GameServer &_server;
     };
 }
 

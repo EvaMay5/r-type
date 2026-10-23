@@ -5,45 +5,49 @@
 ** main
 */
 
-#include <csignal>
 #include <iostream>
+#include <memory>
 #include <string>
-#include "Server.hpp"
-
-namespace
-{
-    constexpr std::uint16_t DEFAULT_PORT = 4242;
-
-    void onSignal(int)
-    {
-        rtype::Server::requestStop();
-    }
-
-    bool parsePort(char const *arg, std::uint16_t &port)
-    {
-        try {
-            int const value = std::stoi(arg);
-            if (value < 1 || value > 65535)
-                return false;
-            port = static_cast<std::uint16_t>(value);
-            return true;
-        } catch (std::exception const &) {
-            return false;
-        }
-    }
-}
+#include "Engine.hpp"
+#include "NetworkManager.hpp"
+#include "GameServer.hpp"
+#include "Lobby.hpp"
+#include "Protocol.hpp"
+#include "ServerSystems.hpp"
 
 int main(int ac, char **av)
 {
-    std::uint16_t port = DEFAULT_PORT;
+    std::uint16_t port = rtype::net::DEFAULT_PORT;
 
-    if (ac > 2 || (ac == 2 && !parsePort(av[1], port))) {
-        std::cerr << "Usage: " << av[0] << " [port]   (default " << DEFAULT_PORT << ")" << std::endl;
+    if (ac > 2) {
+        std::cerr << "Usage: " << av[0] << " [port]" << std::endl;
         return 84;
     }
-    std::signal(SIGINT, onSignal);
-    std::signal(SIGTERM, onSignal);
+    if (ac == 2) {
+        try {
+            int value = std::stoi(av[1]);
+            if (value <= 0 || value > 65535)
+                throw std::out_of_range("port");
+            port = static_cast<std::uint16_t>(value);
+        } catch (std::exception const &) {
+            std::cerr << "Invalid port: " << av[1] << std::endl;
+            return 84;
+        }
+    }
+    rengine::Engine engine({
+        .tickRate = rtype::net::TICK_RATE,
+        .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
+    });
+    auto &network = engine.addModule<rengine::NetworkManager>();
 
-    rtype::Server server(port);
-    return server.run() ? 0 : 84;
+    if (!network.host(port))
+        return 84;
+    std::cout << "[Server] listening on UDP port " << port << std::endl;
+
+    rtype::GameServer server(engine);
+    rtype::Lobby lobby(server);
+    rtype::registerServerSystems(engine, server, lobby);
+
+    engine.run();
+    return 0;
 }
