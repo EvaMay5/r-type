@@ -39,7 +39,7 @@ namespace rtype
         };
     private:
         bool _hasPlayer;
-    }
+    };
 }
 
 #endif /* !LEVELLOSSSYSTEM_HPP_ */
