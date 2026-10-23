@@ -84,7 +84,8 @@ from `getComponents`).
 2. Register it:
    - core system → `Engine::registerDefaultSystems()`
    - game system → `engine.registerSystem(std::make_unique<rtype::ScoreSystem>());`
-   - drawing-related system → `engine.registerSystem(..., rengine::SystemStage::Frame)`
+   - before / after the physics → `rengine::SystemStage::PreUpdate` / `PostUpdate`
+   - drawing-related system → `engine.registerSystem(..., rengine::SystemStage::Render)`
      (runs once per frame, before display, instead of once per tick)
 
    A system that needs a module gets it with `e.getModule<rengine::GraphicsManager>()`.
@@ -236,9 +237,9 @@ Example: a new enemy that both sides must know.
 1. **Protocol.** If it needs a new `type` value, add it to `rtnp::EntityType`
    (`R-protocol/src/Protocol.hpp`) and to the table in section 7.3 of the RTNP document.
    Clients that don't know a type ignore it, so old clients keep working.
-2. **Server.** Spawn it in `Game` with `spawnReplicated(type, variant)` and give it its
-   gameplay components (`Transform`, `Velocity`, `HitBox`, `Life`, `Team`...). Anything with
-   a `Replicated` component is sent in every snapshot.
+2. **Server.** Spawn it in `Game` with `spawnReplicated(type)` and give it its gameplay
+   components (`Transform`, `Velocity`, `HitBox`, `Life`, `Team`...). Anything with a
+   `NetworkIdentity` component is sent in every snapshot by `SnapshotSystem`.
 3. **Client.** Add a `case` in `EntityFactory::create` that gives it a `Sprite` (and an
    `Animation`). Sizes shared by both sides go in `R-type/common/GameConstants.hpp`.
 

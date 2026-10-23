@@ -13,7 +13,7 @@ flowchart LR
     CS[CollisionSystem] -- CollisionEvent --> LS[LifeSystem]
     CS -- CollisionEvent --> Game[Game, server]
     LS -- DeathEvent --> Game
-    SC[ShipControlSystem] -- FireRequest --> Game
+    SC[PlayerControlSystem] -- FireRequest --> Game
     AS[AnimationSystem] -- AnimationFinished --> Any[anyone]
     E[Engine] -- EngineStopping --> Client
 ```
@@ -52,7 +52,7 @@ engine.getEventBus().publish(rengine::DeathEvent{.entity = someEntity});
 
 | Event | Data | Sent by | When |
 |---|---|---|---|
-| `FireRequest` | `slot`, `muzzle` | `ShipControlSystem` | A ship fires; `Game` spawns the shot |
+| `FireRequest` | `slot`, `muzzle` | `PlayerControlSystem` | A ship fires; `Game` spawns the shot |
 
 > `OnKeyPressed` and `OnKeyReleased` hold a **reference** to the SFML event. It is only
 > valid inside the callback: copy what you need, don't keep the event.

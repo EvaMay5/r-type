@@ -16,7 +16,7 @@ The protocol itself is specified in
 | 6. Opcodes, directions, states, sizes | `R-protocol/src/OpcodeTable.cpp` (one table) |
 | 7. Messages | `R-protocol/src/Messages.hpp` (one struct per message) |
 | 7.2 Rooms | `R-type/server/src/lobby/Lobby.hpp` |
-| 7.3 Game, snapshots | `R-type/server/src/game/Game.hpp`, `R-type/client/src/world/WorldMirror.hpp` |
+| 7.3 Game, snapshots | `R-type/server/src/game/Game.hpp`, `R-type/server/src/systems/SnapshotSystem.hpp`, `R-type/client/src/world/WorldMirror.hpp` |
 | 8. Validation pipeline, limits | `R-protocol/src/Packet.hpp` (steps 1-4), `R-type/server/src/network/Server.cpp` |
 
 `r-protocol` uses only the standard library and is linked by both sides, so the two can
@@ -73,25 +73,27 @@ These are also written in the RTNP document:
 
 ## Lag
 
-Without help, the local ship would only move a round trip after the key press.
+Without help, the local ship would only move a round trip after the key press, and the
+other entities would stutter whenever a snapshot arrives a bit early or late.
 
-- **Prediction (local ship).** `Client::sendInput()` sends one input per tick and hands it
-  to `ShipPrediction`, which gives the ship the velocity the server will give it: the
-  engine's `PositionSystem` moves it this tick, as on the server. Inputs are kept until a
-  snapshot's `last_input_seq` covers them; on each snapshot, `ShipPrediction::reconcile()`
-  takes the server position and replays the inputs still pending with `rtype::moveShip()`
-  (`R-type/common/ShipMovement.hpp`). When client and server agree, nothing visible
-  happens.
-- **Extrapolation (everything else).** Snapshots carry velocities, so `PositionSystem`
-  keeps the other entities moving between snapshots (section 7.3).
+- **Prediction (local ship).** `InputSendSystem` sends one input per tick and
+  `ShipPrediction` moves the ship right away with `rtype::applyMove()`
+  (`R-type/common/Movement.hpp`), the same movement the server computes. Inputs are kept
+  until a snapshot's `last_input_seq` covers them; on each snapshot,
+  `ShipPrediction::reconcile()` takes the server position and replays the inputs still
+  pending. When client and server agree, nothing visible happens.
+- **Interpolation (everything else).** `WorldMirror` draws the other entities
+  `INTERPOLATION_DELAY` (100 ms) in the past, between the two snapshots around that time
+  (`RemoteInterpolationSystem`). Past the newest snapshot they are extrapolated with its
+  velocity for up to 250 ms, then frozen (section 7.3). They also appear and disappear on
+  that clock.
 
-This needs a snapshot's position to include **exactly** the inputs up to its
-`last_input_seq`. So `Game::update()` sends snapshots *before* applying the tick's input,
-and runs `ShipControlSystem` itself, before the engine's `PositionSystem`, so a ship moves
-on the tick its input is applied. `IntegrationTests` checks it.
+Prediction needs a snapshot's position to include **exactly** the inputs up to its
+`last_input_seq`: `PlayerControlSystem` applies inputs in PreUpdate, the physics moves the
+ships in Update, and `SnapshotSystem` sends in PostUpdate. `IntegrationTests` checks it.
 
-Anything that changes how a ship moves (speed, bounds) must go through
-`ShipMovement.hpp`, or the client will mispredict and be corrected all the time.
+Anything that changes how a ship moves (speed, bounds) must go through `applyMove()`, or
+the client will mispredict and be corrected all the time.
 
 ## Testing
 

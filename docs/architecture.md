@@ -13,7 +13,7 @@ keyboard or SFML.
 flowchart TB
     subgraph Game["R-Type (R-type/)"]
         Server["r-type_server<br/>Server, Lobby, Game"]
-        Client["r-type_client<br/>Client, WorldMirror, EntityFactory"]
+        Client["r-type_client<br/>Client, WorldMirror, ShipPrediction, EntityFactory"]
         Common["common/GameConstants.hpp"]
     end
 
@@ -93,7 +93,7 @@ A module is a class deriving from `rengine::IModule`, built by
 | `startup()` / `shutdown()` | `run()` starts / ends | graphics opens / closes the window, network closes the socket |
 | `beginFrame()` | once per loop turn, before the ticks | input reads window events, audio cleans finished sounds |
 | `preTick()` | every tick, before the update callback | network receives datagrams |
-| `endFrame()` | once per loop turn, after the frame systems | graphics draws and displays |
+| `endFrame()` | once per loop turn, after the render systems | graphics draws and displays |
 
 To add a new capability (a font/text module, gamepad, a different renderer...), write a new
 module in `R-engine/modules/<name>/src/` and add it with `rengine_add_module` in
@@ -116,7 +116,7 @@ module in `R-engine/modules/<name>/src/` and add it with `rengine_add_module` in
 
 ## The loop
 
-`run()` uses a **fixed timestep**: whatever the frame rate, the tick systems run exactly
+`run()` uses a **fixed timestep**: whatever the frame rate, the update systems run exactly
 `tickRate` times per second, and between two ticks the loop sleeps instead of spinning.
 
 ```mermaid
@@ -129,9 +129,9 @@ sequenceDiagram
     loop while a tick is due
         L->>M: preTick() — network receive
         L->>L: update callback — game code
-        L->>S: Tick systems, in registration order
+        L->>S: PreUpdate, Update, PostUpdate systems
     end
-    L->>S: Frame systems — background, animation, draw
+    L->>S: Render systems — background, interpolation, animation, draw
     L->>M: endFrame() — present the frame
     L->>L: sleep until the next tick
 ```
@@ -142,17 +142,20 @@ the client can send DISCONNECT), then shuts the modules down.
 ### Systems
 
 ```cpp
-engine.registerSystem(std::make_unique<MySystem>());                               // Tick
-engine.registerSystem(std::make_unique<MyDrawingSystem>(), rengine::SystemStage::Frame);
+engine.registerSystem(std::make_unique<MySystem>());                                 // Update
+engine.registerSystem(std::make_unique<MyInputSystem>(), rengine::SystemStage::PreUpdate);
+engine.registerSystem(std::make_unique<MyDrawingSystem>(), rengine::SystemStage::Render);
 ```
 
 | Stage | Runs | Examples |
 |---|---|---|
-| `Tick` (default) | every tick, after the update callback | `PositionSystem`, `CollisionSystem`, `LifeSystem` |
-| `Frame` | once per frame, before `endFrame()` | `BackgroundScrollSystem`, `AnimationSystem`, `DrawSystem` |
+| `PreUpdate` | every tick, after the update callback | `NetworkReceiveSystem`, `PlayerControlSystem`, `InputSendSystem` |
+| `Update` (default) | every tick | `PositionSystem`, `CollisionSystem`, `LifeSystem` |
+| `PostUpdate` | every tick | `EnemySpawnSystem`, `SnapshotSystem`, `NetworkSendSystem` |
+| `Render` | once per frame, before `endFrame()` | `BackgroundScrollSystem`, `InterpolationSystem`, `AnimationSystem`, `DrawSystem` |
 
-Order: core tick systems `Position → Collision → Life`, then the ones registered by modules
-and the game, in registration order.
+Inside a stage, systems run in registration order (the core's `Position → Collision →
+Life` first in `Update`).
 
 > **Units:** velocities are in pixels **per tick**. At 60 ticks/s the speed no longer
 > depends on the screen refresh rate.
@@ -169,21 +172,22 @@ sequenceDiagram
     participant S as Server (60 Hz)
 
     C->>S: PLAYER_INPUT (buttons, last 8 inputs) every tick
-    Note over S: inputs → ShipControl → velocity<br/>Position / Collision / Life systems<br/>deaths → ENTITY_DESTROY, scores → PLAYER_STATUS
+    Note over S: inputs → PlayerInput → velocity<br/>Position / Collision / Life systems<br/>deaths → ENTITY_DESTROY, scores → PLAYER_STATUS
     S->>C: WORLD_SNAPSHOT every 2 ticks (30 Hz)
-    Note over C: WorldMirror creates / updates entities<br/>PositionSystem extrapolates between snapshots
+    Note over C: local ship predicted<br/>other entities interpolated 100 ms behind
 ```
 
-**Server tick** (`Server::tick`, before the systems): receive and validate datagrams →
-deliver messages to the `Lobby` → `Lobby::update` (loading timeout, game over) →
-`Game::update` (deaths, snapshots, inputs → `ShipControlSystem`, respawns, waves) →
-session upkeep (timeouts, resends, acks, pings) → send.
+**Server tick:** `Server::tick` (update callback: `Lobby::update`, then `Game::update`:
+deaths, respawns, end of game) → PreUpdate `NetworkReceiveSystem` (receive, validate,
+deliver to the lobby and the game) → `PlayerControlSystem` → Update: engine physics →
+PostUpdate `EnemySpawnSystem` → `SnapshotSystem` → `NetworkSendSystem` (session upkeep,
+send).
 
-**Client tick** (`Client::tick`): `ServerConnection::update` → handle messages (lobby,
-snapshots, destroys...) → send PLAYER_INPUT and predict the local ship with it. The client
-never simulates gameplay: it only moves its own ship ahead of the server (see
-[Networking](network.md#lag)), and the other entities with their last known velocity
-until the next snapshot, for at most 250 ms.
+**Client tick:** PreUpdate `NetworkReceiveSystem` (`ServerConnection::update`, handle
+messages) → `InputSendSystem` (send PLAYER_INPUT, predict the local ship) →
+`RemoteInterpolationSystem` → Update `ShipAnimationSystem`, `BlinkSystem`. The client never
+simulates gameplay: it only moves its own ship ahead of the server and draws the others
+slightly in the past (see [Networking](network.md#lag)).
 
 ### One room for now
 

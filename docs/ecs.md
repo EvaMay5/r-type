@@ -34,7 +34,7 @@ Controllable[ {speed 2} ]
 |---|---|
 | `registerComponent<T>()` | Creates the array for component `T`. Must be called once before using `T`. |
 | `getComponents<T>()` | Returns the `SparseArray<T>`. |
-| `spawnEntity()` | Returns a new entity. IDs of killed entities are reused (so never send them over the network: the server uses `Replicated::netId`). |
+| `spawnEntity()` | Returns a new entity. IDs of killed entities are reused (so never send them over the network: the server uses `NetworkIdentity::netId`). |
 | `addComponent(e, T{...})` | Attaches a component to `e` (replaces it if it exists). |
 | `emplaceComponent<T>(e, args...)` | Same, but builds the component in place. |
 | `removeComponent<T>(e)` | Removes one component from `e`. |
@@ -87,38 +87,46 @@ module was added.
 | `Animation` | graphics | an `AnimationSet` (named clips), the current clip and frame | Animation |
 | `Controllable` | input | `speed` | Control |
 | `ScrollingBackground` | graphics | `frameDuration` (ms between two 1-pixel steps) | BackgroundScroll |
+| `NetworkIdentity` | core | `netId`, `type`: same id on the server and every client | game network systems |
+| `Interpolation` | graphics | `from`, `to`, `duration` | Interpolation |
 
 ## Engine systems
 
 | System | From | Stage | Needs | What it does |
 |---|---|---|---|---|
-| `PositionSystem` | core | Tick | `Transform` + `Velocity` | Adds the velocity to the position, then applies `KeepInWindow` / `KillWhenOutOfWindow` with the world bounds (`EngineConfig::worldSize`). |
-| `CollisionSystem` | core | Tick | `HitBox` + `Transform` | Publishes a `CollisionEvent` for each pair of overlapping hitboxes. |
-| `LifeSystem` | core | Tick | `Life`, `Damages`, `Heal`, `Team`, `Invinsible` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
-| `ControlSystem` | input | Tick | `Controllable` + `Velocity` | Local keyboard control (offline games). |
-| `BackgroundScrollSystem` | graphics | Frame | `ScrollingBackground` + `Sprite` | Slides the `textureRect` 1 pixel every `frameDuration` ms. The texture must have `setRepeated(true)`. |
-| `AnimationSystem` | graphics | Frame | `Animation` + `Sprite` | Picks the current frame and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
-| `DrawSystem` | graphics | Frame | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager` for visible sprites. |
+| `PositionSystem` | core | Update | `Transform` + `Velocity` | Adds the velocity to the position, then applies `KeepInWindow` / `KillWhenOutOfWindow` with the world bounds (`EngineConfig::worldSize`). |
+| `CollisionSystem` | core | Update | `HitBox` + `Transform` | Publishes a `CollisionEvent` for each pair of overlapping hitboxes. |
+| `LifeSystem` | core | Update | `Life`, `Damages`, `Heal`, `Team`, `Invinsible` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
+| `ControlSystem` | input | Update | `Controllable` + `Velocity` | Local keyboard control (offline games). |
+| `BackgroundScrollSystem` | graphics | Render | `ScrollingBackground` + `Sprite` | Slides the `textureRect` 1 pixel every `frameDuration` ms. The texture must have `setRepeated(true)`. |
+| `InterpolationSystem` | graphics | Render | `Transform` + `Interpolation` | Moves the position from `from` to `to` over `duration` seconds. |
+| `AnimationSystem` | graphics | Render | `Animation` + `Sprite` | Picks the current frame and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
+| `DrawSystem` | graphics | Render | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager` for visible sprites. |
 
 ## Game components and systems
 
-**Server** (`R-type/server/src/`, registered by `Game`):
+**Server** (`R-type/server/src/`, components registered by `Game`, systems by `Server`):
 
 | Name | Kind | What it does |
 |---|---|---|
-| `Replicated` | component | `netId` (protocol entity id, never reused in a game), `type`, `variant`. Everything with it goes in snapshots. |
-| `PlayerShip` | component | `slot` of the player who owns the ship. |
-| `ShipControl` | component | Buttons applied this tick, speed, fire cooldown. |
+| `PlayerShip` | component | `slot` of the player who owns the ship (also its colour in snapshots). |
+| `PlayerInput` | component | Queued inputs, keys applied this tick, last input applied, speed, fire cooldown. |
 | `Owner` | component | Slot of the player who fired a shot. |
 | `Bounty` | component | Points, and the last player who hit it. |
-| `ShipControlSystem` | system, run by `Game::update()` | Buttons → velocity; holding FIRE publishes `FireRequest`. Not registered: it must run before `PositionSystem`. |
+| `NetworkReceiveSystem` | PreUpdate | Validates datagrams, delivers messages to the lobby and the game (inputs → `PlayerInput::queue`). |
+| `PlayerControlSystem` | PreUpdate | Applies one queued input per tick: keys → velocity; holding FIRE publishes `FireRequest`. |
+| `EnemySpawnSystem` | PostUpdate | Starts the next wave when due and spawns its enemies. |
+| `SnapshotSystem` | PostUpdate | Sends WORLD_SNAPSHOT (every `NetworkIdentity`) to each player, at 30 Hz. |
+| `NetworkSendSystem` | PostUpdate (last) | Session upkeep (timeouts, resends, acks), closes, sends. |
 
 **Client** (`R-type/client/src/`, registered by `Client`):
 
 | Name | Kind | What it does |
 |---|---|---|
-| `NetEntity` | component | Server id, type, flags, tick of the last snapshot that had it. |
+| `NetEntity` | component | Protocol flags of a mirrored entity (invulnerable...). |
 | `PlayerShip` | component (tag) | Marks ships for the tilt animation. |
-| `ExtrapolationSystem` | tick system | Freezes entities missing from snapshots for more than 250 ms. |
-| `ShipAnimationSystem` | tick system | `tiltUp` / `tiltDown` / `idle` from the vertical velocity. |
-| `BlinkSystem` | tick system | Invulnerable entities blink. |
+| `NetworkReceiveSystem` | PreUpdate | `ServerConnection` update, handles messages (lobby, snapshots, destroys...). |
+| `InputSendSystem` | PreUpdate | Keys → PLAYER_INPUT, and predicts the local ship with it. |
+| `RemoteInterpolationSystem` | PreUpdate | Moves, spawns and despawns the other entities on the render clock. |
+| `ShipAnimationSystem` | Update | `tiltUp` / `tiltDown` / `idle` from the ship's last vertical move. |
+| `BlinkSystem` | Update | Invulnerable entities blink. |
