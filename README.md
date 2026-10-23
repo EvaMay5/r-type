@@ -88,16 +88,16 @@ then the wave, lives and scores.
 │   │   ├── systems/    Position, Collision, Life
 │   │   └── event_bus/  EventBus and core events
 │   └── modules/        Optional modules, one library each
-│       ├── network/    NetworkManager (UDP, Asio)
+│       ├── network/    NetworkManager (UDP, Asio), Serializer
 │       ├── resources/  ResourceManager (SFML)
-│       ├── graphics/   GraphicsManager, Sprite, Animation, Draw systems (SFML)
+│       ├── graphics/   GraphicsManager, Sprite, Animation, Interpolation, Draw systems (SFML)
 │       ├── input/      InputManager, ControlSystem (SFML)
 │       └── audio/      SoundManager (SFML)
 ├── R-protocol/src/     RTNP v1: Codec, Header, Messages, OpcodeTable, Connection
 ├── R-type/
 │   ├── common/         Constants and ship movement shared by server and client
 │   ├── server/src/     Server, Lobby, Game, server components and systems
-│   └── client/src/     Client, ServerConnection, WorldMirror, ShipPrediction, EntityFactory
+│   └── client/src/     Client, WorldMirror, ShipPrediction, client components and systems
 ├── tests/              Protocol unit tests, fuzzing, end-to-end test
 ├── assets/             Images and sounds
 ├── docs/               Developer documentation
