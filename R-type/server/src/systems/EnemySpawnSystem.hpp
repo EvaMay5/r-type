@@ -17,6 +17,8 @@
 #include "Protocol.hpp"
 #include "Transform.hpp"
 #include "LevelWon.hpp"
+#include "LevelLost.hpp"
+#include "DeathEvent.hpp"
 #include "Team.hpp"
 
 namespace rtype
@@ -32,23 +34,29 @@ namespace rtype
                 _maxEnemiesCount += 2;
                 _nbEnemies = 0;
             });
+            _server.getEngine().getEventBus().subscribe<rengine::LevelLost>([this](rengine::LevelLost const &e) {
+                _nbEnemies = 0;
+            });
         }
         ~EnemySpawnSystem() = default;
 
         void checkAllEnemiesDead() {
-            auto const &teams = _server.getEngine().getRegistry().getComponents<rengine::Team>();
+            if (_nbEnemies < _maxEnemiesCount)
+                return;
             std::size_t count = 0;
+            auto const &ids = _server.getEngine().getRegistry().getComponents<rengine::NetworkIdentity>();
 
-            for (auto const &team : teams) {
-                if (team->id == GameServer::ENEMY_TEAM)
+            for (std::size_t i = 0; i < ids.size(); ++i) {
+                if (ids[i] && ids[i]->type == static_cast<std::uint8_t>(net::EntityType::Enemy))
                     count++;
             }
-            if (count >= _maxEnemiesCount)
+            if (count == 0)
                 _server.getEngine().getEventBus().publish<rengine::LevelWon>(rengine::LevelWon{});
         }
 
         void operator()(rengine::Engine &e) override
         {
+            checkAllEnemiesDead();
             despawnOffscreen(e);
             if (++_ticks < SPAWN_INTERVAL || _nbEnemies >= _maxEnemiesCount)
                 return;
@@ -75,7 +83,7 @@ namespace rtype
             for (std::size_t i = 0; i < ids.size() && i < transforms.size(); ++i) {
                 if (ids[i] && transforms[i] && ids[i]->type == static_cast<std::uint8_t>(net::EntityType::Enemy)
                     && transforms[i]->position.x < -ENEMY_SIZE)
-                    transforms[i]->position.x += _server.getEngine().getConfig().width;
+                    transforms[i]->position.x += _server.getEngine().getConfig().width + ENEMY_SIZE;
             }
         }
     };

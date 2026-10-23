@@ -29,17 +29,14 @@ rtype::GameServer::GameServer(rengine::Engine &engine) : _engine(engine)
         auto const &inputs = _engine.getRegistry().getComponents<PlayerInput>();
 
         if (e.entity < inputs.size() && inputs[e.entity]) {
-            std::cout << "player dead";
             _engine.getEventBus().publish<rengine::LevelLost>(rengine::LevelLost{});
         }
         destroy(e.entity);
     });
     _engine.getEventBus().subscribe<rengine::LevelLost>([this](rengine::LevelLost const &e) {
-        std::cout << "level lost" << std::endl;
         _engine.getRegistry().restartLevel();
     });
     _engine.getEventBus().subscribe<rengine::LevelWon>([this](rengine::LevelWon const &e) {
-        std::cout << "level won" << std::endl;
         _engine.getRegistry().incrementLevel();
     });
 }

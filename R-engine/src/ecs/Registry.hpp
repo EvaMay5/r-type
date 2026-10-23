@@ -13,6 +13,7 @@
 #include <typeindex>
 #include <unordered_map>
 #include <vector>
+#include <iostream>
 #include "SparseArray.hpp"
 #include "Entity.hpp"
 
@@ -55,6 +56,9 @@ namespace rengine {
             return entity_t(idx);
         }
         void killEntity(entity_t const &e) {
+            for (auto id : _dead_entities)
+                if (id == e._id)
+                    return;
             for (auto &[key, erase_fn] : _erase_functions) {
                 erase_fn(*this, e);
             }
@@ -79,8 +83,7 @@ namespace rengine {
         }
 
         void registerEntityToLevel(entity_t &e) {
-            std::reference_wrapper<entity_t> wrapper(e);
-            _levelEntities.push_back(e);
+            _levelEntities.push_back(e._id);
         }
 
         void restartLevel() {
@@ -90,7 +93,7 @@ namespace rengine {
 
         void incrementLevel() {
             clearLevel();
-            if (_currentLevel + 1< _levels.size())
+            if (_currentLevel + 1 < _levels.size())
                 _currentLevel++;
             _levels[_currentLevel](_engine.get());
         }
@@ -114,11 +117,12 @@ namespace rengine {
         std::size_t _next_entity = 0;
         std::vector<std::function<void(Engine &)>> _levels;
         std::size_t _currentLevel;
-        std::vector<std::reference_wrapper<entity_t>> _levelEntities;
+        std::vector<std::size_t> _levelEntities;
 
         void clearLevel() {
-            for (auto const entity : _levelEntities) {
-                killEntity(entity.get());
+            while (_levelEntities.size() > 0) {
+                killEntity(entityFromIndex(_levelEntities.back()));
+                _levelEntities.pop_back();
             }
         }
     };
