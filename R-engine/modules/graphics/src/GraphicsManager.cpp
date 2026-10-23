@@ -14,7 +14,9 @@
 #include "Sprite.hpp"
 #include "Animation.hpp"
 #include "ScrollingBackground.hpp"
+#include "Interpolation.hpp"
 #include "BackgroundScrollSystem.hpp"
+#include "InterpolationSystem.hpp"
 #include "AnimationSystem.hpp"
 #include "DrawSystem.hpp"
 
@@ -28,9 +30,11 @@ rengine::GraphicsManager::GraphicsManager(Engine &engine, WindowConfig config) :
     r.registerComponent<Sprite>();
     r.registerComponent<Animation>();
     r.registerComponent<ScrollingBackground>();
-    _engine.registerSystem(std::make_unique<BackgroundScrollSystem>(), SystemStage::Frame);
-    _engine.registerSystem(std::make_unique<AnimationSystem>(), SystemStage::Frame);
-    _engine.registerSystem(std::make_unique<DrawSystem>(), SystemStage::Frame);
+    r.registerComponent<Interpolation>();
+    _engine.registerSystem(std::make_unique<BackgroundScrollSystem>(), SystemStage::Render);
+    _engine.registerSystem(std::make_unique<InterpolationSystem>(), SystemStage::Render);
+    _engine.registerSystem(std::make_unique<AnimationSystem>(), SystemStage::Render);
+    _engine.registerSystem(std::make_unique<DrawSystem>(), SystemStage::Render);
 }
 
 void rengine::GraphicsManager::startup()

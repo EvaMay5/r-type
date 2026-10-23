@@ -18,8 +18,6 @@ namespace rengine
 
     struct WindowConfig {
         std::string title = "R-Engine";
-        // Window size in pixels. The view always shows the whole world
-        // (EngineConfig::worldSize), scaled to fit the window.
         unsigned int width = 1280;
         unsigned int height = 720;
         bool vsync = false;
@@ -34,10 +32,6 @@ namespace rengine
         int zIndex = 0;
     };
 
-    // Graphics module: the window and sprite rendering. Requires the
-    // ResourceManager module. Registers Sprite, Animation and
-    // ScrollingBackground, and the frame systems BackgroundScroll, Animation
-    // and Draw. Draw commands queued during the frame are drawn in endFrame().
     class GraphicsManager : public IModule
     {
     public:

@@ -15,7 +15,7 @@
 
 rengine::InputManager::InputManager(Engine &engine) : _engine(engine)
 {
-    _engine.getModule<GraphicsManager>(); // throws early if the window module is missing
+    _engine.getModule<GraphicsManager>();
     _engine.getRegistry().registerComponent<Controllable>();
     _engine.registerSystem(std::make_unique<ControlSystem>());
 }

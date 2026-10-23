@@ -8,6 +8,7 @@
 #ifndef ENGINE_HPP_
     #define ENGINE_HPP_
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -30,18 +31,12 @@ namespace rengine
     };
 
     enum class SystemStage {
-        Tick,  // fixed rate (EngineConfig::tickRate): gameplay
-        Frame, // once per rendered frame, after the ticks: animation, drawing
+        PreUpdate,
+        Update,
+        PostUpdate,
+        Render,
     };
 
-    // The engine core: ECS, event bus and a fixed-timestep loop. Everything
-    // else (network, window, input, sound, resources) is an optional module:
-    //
-    //     rengine::Engine engine({.tickRate = 60});
-    //     engine.addModule<rengine::NetworkManager>();
-    //     engine.addModule<rengine::GraphicsManager>(rengine::WindowConfig{.title = "R-Type"});
-    //
-    // A headless server simply adds no graphics module.
     class Engine
     {
     public:
@@ -53,14 +48,11 @@ namespace rengine
         Engine(Engine const &) = delete;
         Engine &operator=(Engine const &) = delete;
 
-        // Runs until quit(). Every tick: modules' preTick, `update`, then the
-        // tick systems. Once per loop turn: the frame systems.
         void run(UpdateCallback const &update = {});
         void quit();
 
-        void registerSystem(std::unique_ptr<ISystem> system, SystemStage stage = SystemStage::Tick);
+        void registerSystem(std::unique_ptr<ISystem> system, SystemStage stage = SystemStage::Update);
 
-        // Constructs a module of type T with (engine, args...). One per type.
         template <class T, class... Args>
         T &addModule(Args &&...args)
         {
@@ -74,7 +66,6 @@ namespace rengine
             return ref;
         }
 
-        // Throws if the module was not added.
         template <class T>
         T &getModule()
         {
@@ -97,7 +88,6 @@ namespace rengine
         EngineConfig const &getConfig() const { return _config; }
         Registry &getRegistry() { return _registry; }
         EventBus &getEventBus() { return _eventBus; }
-        // Number of ticks run since run() started.
         std::uint64_t getTick() const { return _tick; }
         bool isRunning() const { return _running; }
 
@@ -105,9 +95,7 @@ namespace rengine
         EngineConfig _config;
         Registry _registry;
         EventBus _eventBus;
-        std::vector<std::unique_ptr<ISystem>> _tickSystems;
-        std::vector<std::unique_ptr<ISystem>> _frameSystems;
-        // Declared last: destroyed first, while registry and bus still exist.
+        std::array<std::vector<std::unique_ptr<ISystem>>, 4> _systems;
         std::vector<std::unique_ptr<IModule>> _modules;
         std::unordered_map<std::type_index, IModule *> _moduleIndex;
         std::uint64_t _tick = 0;

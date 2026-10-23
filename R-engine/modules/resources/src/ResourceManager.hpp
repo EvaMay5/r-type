@@ -20,8 +20,6 @@ namespace rengine
 {
     class Engine;
 
-    // Resources module: loads textures, sound buffers and fonts once, from
-    // `root` (relative paths everywhere: "player.gif" -> "assets/player.gif").
     class ResourceManager : public IModule
     {
     public:

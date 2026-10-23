@@ -17,10 +17,6 @@ namespace rengine
 {
     class Engine;
 
-    // Input module: reads the window's events (requires the GraphicsManager
-    // module), publishes OnKeyPressed / OnKeyReleased and answers "is this
-    // key down?". Closing the window quits the engine. Registers Controllable
-    // and the ControlSystem (local keyboard movement).
     class InputManager : public IModule
     {
     public:

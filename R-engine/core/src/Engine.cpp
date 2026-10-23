@@ -20,6 +20,7 @@
 #include "Team.hpp"
 #include "KillWhenOutOfWindow.hpp"
 #include "Invinsible.hpp"
+#include "NetworkIdentity.hpp"
 #include "PositionSystem.hpp"
 #include "CollisionSystem.hpp"
 #include "LifeSystem.hpp"
@@ -63,7 +64,7 @@ void rengine::Engine::run(UpdateCallback const &update)
             lag -= tickDuration;
         }
         if (_running) {
-            for (auto &system : _frameSystems)
+            for (auto &system : _systems[static_cast<std::size_t>(SystemStage::Render)])
                 system->operator()(*this);
             for (auto &module : _modules)
                 module->endFrame();
@@ -84,8 +85,9 @@ void rengine::Engine::tick(UpdateCallback const &update)
     if (update) {
         update(*this);
     }
-    for (auto &system : _tickSystems) {
-        system->operator()(*this);
+    for (auto stage : {SystemStage::PreUpdate, SystemStage::Update, SystemStage::PostUpdate}) {
+        for (auto &system : _systems[static_cast<std::size_t>(stage)])
+            system->operator()(*this);
     }
     ++_tick;
 }
@@ -97,10 +99,7 @@ void rengine::Engine::quit()
 
 void rengine::Engine::registerSystem(std::unique_ptr<ISystem> system, SystemStage stage)
 {
-    if (stage == SystemStage::Frame)
-        _frameSystems.push_back(std::move(system));
-    else
-        _tickSystems.push_back(std::move(system));
+    _systems[static_cast<std::size_t>(stage)].push_back(std::move(system));
 }
 
 void rengine::Engine::registerDefaultComponents()
@@ -115,6 +114,7 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<Team>();
     _registry.registerComponent<Invinsible>();
     _registry.registerComponent<KillWhenOutOfWindow>();
+    _registry.registerComponent<NetworkIdentity>();
 }
 
 void rengine::Engine::registerDefaultSystems()

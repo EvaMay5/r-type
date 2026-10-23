@@ -42,8 +42,6 @@ namespace rengine
         int priority = 0;
     };
 
-    // Audio module: sound effects (many at once) and one streamed music.
-    // Requires the ResourceManager module (paths are resolved by it).
     class SoundManager : public IModule
     {
     public:

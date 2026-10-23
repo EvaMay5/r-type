@@ -29,15 +29,11 @@ namespace rengine
         std::vector<std::uint8_t> data;
     };
 
-    // Network module: raw, protocol-agnostic UDP transport. Datagrams are
-    // received into a fixed buffer and queued until pollPacket(); protocol
-    // validation is up to the caller. Polls the socket before every tick.
     class NetworkManager : public IModule
     {
     public:
         static constexpr std::size_t RECEIVE_BUFFER_SIZE = 1500;
         static constexpr std::size_t MAX_SEND_SIZE = 1500;
-        // Datagrams beyond this are dropped until the queue is drained.
         static constexpr std::size_t MAX_QUEUED_PACKETS = 4096;
 
         NetworkManager(Engine &engine) : _engine(engine) {};
