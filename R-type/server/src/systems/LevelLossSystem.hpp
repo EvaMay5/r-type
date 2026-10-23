@@ -19,10 +19,12 @@ namespace rtype
     class LevelLossSystem : public rengine::ISystem
     {
     public:
-        LevelLossSystem() : _hasPlayer(false) {};
+        LevelLossSystem() : _hasPlayer(false), _lost(false) {};
         ~LevelLossSystem() = default;
 
         void operator()(rengine::Engine &e) override {
+            if (_lost)
+                return;
             auto const &ids = e.getRegistry().getComponents<rengine::NetworkIdentity>();
 
             for (int i = 0; i < ids.size(); ++i) {
@@ -34,11 +36,14 @@ namespace rtype
                     return;
                 }
             }
-            if (_hasPlayer)
+            if (_hasPlayer) {
+                _lost = true;
                 e.getEventBus().publish<rengine::LevelLost>(rengine::LevelLost{});
+            }
         };
     private:
         bool _hasPlayer;
+        bool _lost;
     };
 }
 

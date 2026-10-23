@@ -35,7 +35,7 @@ namespace rtype
                 _nbEnemies = 0;
             });
             _server.getEngine().getEventBus().subscribe<rengine::LevelLost>([this](rengine::LevelLost const &e) {
-                _nbEnemies = 0;
+                _maxEnemiesCount = 0;
             });
         }
         ~EnemySpawnSystem() = default;
