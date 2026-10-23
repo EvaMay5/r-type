@@ -5,17 +5,16 @@ C++ game engine, **R-Engine**.
 
 The game is client/server: the **server** runs the simulation, the **client** only
 renders what the server sends and sends the player's inputs. They talk over UDP with our
-own protocol, [RTNP v1](R-Type-Network-Protocol-RTNP.md).
+own binary protocol (see [Networking](docs/network.md)).
 
 | Folder        | What it is                                                                 |
 |---------------|----------------------------------------------------------------------------|
 | `R-engine/`   | Our game engine: a core (ECS, events, gameplay systems, fixed-tick loop) plus optional modules: network, resources, graphics, input, audio. |
-| `R-protocol/` | The network protocol (encoding, messages, reliability), shared by client and server. |
-| `R-type/`     | The game: `server/`, `client/` and `common/`.                              |
+| `R-type/`     | The game: `server/`, `client/` and `common/` (the protocol, shared by both). |
 | `tests/`      | Unit tests and an end-to-end test (run with `ctest`).                      |
 
-> **Status:** work in progress. Up to 4 players in one room, 10 waves of enemies, lives,
-> scores. The server hosts one room at a time for now.
+> **Status:** work in progress. A lobby with up to 4 players in one room, enemies,
+> missiles, scrolling background, music. The server hosts one room at a time for now.
 
 ---
 
@@ -57,13 +56,13 @@ Start the server, then one client per player (up to 4), **from the root of the
 repository** so the `assets/` folder is found:
 
 ```sh
-./build/R-type/r-type_server [port]                # default port 4242
-./build/R-type/r-type_client [host] [port] [name]  # default 127.0.0.1 4242 Player
+./build/R-type/r-type_server [port]          # default port 4242
+./build/R-type/r-type_client [host] [port]   # default 127.0.0.1 4242
 ```
 
 The first client creates the room, the next ones join it. Each player presses **Enter**
-when ready; the game starts when everybody is ready. The window title shows the room,
-then the wave, lives and scores.
+when ready; the game starts when everybody is ready, and goes back to the room when
+every ship is destroyed. The window title shows the room and who is ready.
 
 ### Controls
 
@@ -71,7 +70,7 @@ then the wave, lives and scores.
 |--------------|-----------------------------|
 | Enter        | Ready / not ready (in room) |
 | Arrow keys   | Move the ship               |
-| Space (hold) | Shoot                       |
+| Space        | Shoot (one missile per press) |
 | Escape / close window | Quit               |
 
 ---
@@ -93,15 +92,13 @@ then the wave, lives and scores.
 │       ├── graphics/   GraphicsManager, Sprite, Animation, Interpolation, Draw systems (SFML)
 │       ├── input/      InputManager, ControlSystem (SFML)
 │       └── audio/      SoundManager (SFML)
-├── R-protocol/src/     RTNP v1: Codec, Header, Messages, OpcodeTable, Connection
 ├── R-type/
-│   ├── common/         Constants and ship movement shared by server and client
-│   ├── server/src/     Server, Lobby, Game, server components and systems
-│   └── client/src/     Client, WorldMirror, ShipPrediction, client components and systems
-├── tests/              Protocol unit tests, fuzzing, end-to-end test
+│   ├── common/src/     Protocol (packets) and Movement, shared by server and client
+│   ├── server/src/     GameServer, Lobby, server components and systems
+│   └── client/src/     GameClient, client components and systems
+├── tests/              Protocol unit tests, end-to-end test
 ├── assets/             Images and sounds
 ├── docs/               Developer documentation
-├── R-Type-Network-Protocol-RTNP.md   The protocol specification
 ├── CMakeLists.txt
 ├── CMakePresets.json
 └── vcpkg.json
@@ -116,7 +113,7 @@ The developer documentation is in [`docs/`](docs/index.md):
 - [Architecture](docs/architecture.md): how the engine is organised and how a frame runs
 - [ECS](docs/ecs.md): entities, components and systems
 - [Events](docs/events.md): the event bus and the events it carries
-- [Networking](docs/network.md): how the code implements the protocol, and the tests
+- [Networking](docs/network.md): the packets, the lobby, lag, and the tests
 - [How-to guides](docs/how-to.md): step-by-step tutorials (new component, new system, sounds, ...)
 - [Contributing](docs/contributing.md): branches, commits and pull requests
 

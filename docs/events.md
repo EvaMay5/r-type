@@ -9,13 +9,11 @@ kills the entity.
 
 ```mermaid
 flowchart LR
-    IM[InputManager] -- OnKeyPressed --> Client[Client]
+    IM[InputManager] -- OnKeyPressed --> Client[GameClient]
     CS[CollisionSystem] -- CollisionEvent --> LS[LifeSystem]
-    CS -- CollisionEvent --> Game[Game, server]
-    LS -- DeathEvent --> Game
-    SC[PlayerControlSystem] -- FireRequest --> Game
+    LS -- DeathEvent --> Server[GameServer]
     AS[AnimationSystem] -- AnimationFinished --> Any[anyone]
-    E[Engine] -- EngineStopping --> Client
+    E[Engine] -- EngineStopping --> Main[client Main.cpp]
 ```
 
 ## API
@@ -48,16 +46,10 @@ engine.getEventBus().publish(rengine::DeathEvent{.entity = someEntity});
 
 `OnKeyPressed` / `OnKeyReleased` come with the input module, `AnimationFinished` with the graphics module.
 
-## Game events (server)
-
-| Event | Data | Sent by | When |
-|---|---|---|---|
-| `FireRequest` | `slot`, `muzzle` | `PlayerControlSystem` | A ship fires; `Game` spawns the shot |
-
 > `OnKeyPressed` and `OnKeyReleased` hold a **reference** to the SFML event. It is only
 > valid inside the callback: copy what you need, don't keep the event.
 
 > The engine does **not** delete dead entities by itself. The game decides what to do
-> with a `DeathEvent`. The server's `Game` collects them and kills each entity once at the
-> start of the next tick (an entity hit twice in one tick gets two `DeathEvent`s), then
-> sends ENTITY_DESTROY.
+> with a `DeathEvent`. The server's `GameServer` destroys the entity (a second
+> `DeathEvent` for the same entity in a tick is ignored); clients remove it when it is
+> missing from the next snapshot.

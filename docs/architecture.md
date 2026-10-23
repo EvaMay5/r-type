@@ -3,7 +3,7 @@
 ## Layers
 
 The game is split into a **server** (the simulation) and a **client** (the renderer). They
-talk over UDP with the [R-Type Network Protocol](network.md).
+talk over UDP with the [R-Type protocol](network.md).
 
 The engine is **one core plus optional modules**. Each program adds only the modules it
 needs: the server adds the network module and nothing else, so it needs no screen,
@@ -12,12 +12,10 @@ keyboard or SFML.
 ```mermaid
 flowchart TB
     subgraph Game["R-Type (R-type/)"]
-        Server["r-type_server<br/>Server, Lobby, Game"]
-        Client["r-type_client<br/>Client, WorldMirror, ShipPrediction, EntityFactory"]
-        Common["common/GameConstants.hpp"]
+        Server["r-type_server<br/>GameServer, Lobby"]
+        Client["r-type_client<br/>GameClient"]
+        Common["r-type-common<br/>Protocol, Movement"]
     end
-
-    Protocol["r-protocol<br/>RTNP v1 (R-protocol/)"]
 
     subgraph Engine["R-Engine (R-engine/)"]
         Core["r-engine-core<br/>Engine, IModule, ECS, EventBus,<br/>Position / Collision / Life"]
@@ -28,14 +26,13 @@ flowchart TB
         Audio["r-engine-audio<br/>SoundManager"]
     end
 
-    Server --> Core
-    Server --> Net
-    Server --> Protocol
-    Client --> Net
+    Server --> Common
+    Client --> Common
     Client --> Gfx
     Client --> In
     Client --> Audio
-    Client --> Protocol
+    Common --> Core
+    Common --> Net
     Net --> Core
     Res --> Core
     Gfx --> Res
@@ -48,20 +45,20 @@ flowchart TB
 | Library | Contents | Depends on |
 |---|---|---|
 | `r-engine-core` | `Engine`, `IModule`, ECS, event bus, math, gameplay components and systems | nothing |
-| `r-engine-network` | `NetworkManager`: one UDP socket | core, Asio |
+| `r-engine-network` | `NetworkManager`: one UDP socket; `Serializer` (`ByteWriter` / `ByteReader`) | core, Asio |
 | `r-engine-resources` | `ResourceManager`: textures, sounds, fonts | core, SFML |
-| `r-engine-graphics` | `GraphicsManager`: window, `Sprite`, `Animation`, draw systems | resources, SFML |
+| `r-engine-graphics` | `GraphicsManager`: window, `Sprite`, `Animation`, `Interpolation`, draw systems | resources, SFML |
 | `r-engine-input` | `InputManager`: keyboard, window events, `ControlSystem` | graphics, SFML |
 | `r-engine-audio` | `SoundManager`: sound effects, music | resources, SFML |
-| `r-protocol` | RTNP v1: encoding, messages, validation, reliability. Shared by both sides. | standard library |
+| `r-type-common` | The R-Type packets (`Protocol`) and ship movement (`Movement.hpp`), shared by both sides | core, network |
 
-With `-DRTYPE_BUILD_CLIENT=OFF` only the core, network and protocol are built, and vcpkg
+With `-DRTYPE_BUILD_CLIENT=OFF` only the core, network and the server are built, and vcpkg
 does not even install SFML.
 
 ## Engine and modules
 
 ```cpp
-rengine::Engine engine({.tickRate = 60, .worldSize = {1920, 1080}});
+rengine::Engine engine({.tickRate = 60, .worldSize = {800, 450}});
 
 // Server: headless
 engine.addModule<rengine::NetworkManager>();
@@ -69,7 +66,7 @@ engine.addModule<rengine::NetworkManager>();
 // Client: everything
 engine.addModule<rengine::NetworkManager>();
 engine.addModule<rengine::ResourceManager>("assets");
-engine.addModule<rengine::GraphicsManager>(rengine::WindowConfig{.title = "R-Type", .width = 1280, .height = 720});
+engine.addModule<rengine::GraphicsManager>(rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
 engine.addModule<rengine::InputManager>();
 engine.addModule<rengine::SoundManager>();
 
@@ -151,7 +148,7 @@ engine.registerSystem(std::make_unique<MyDrawingSystem>(), rengine::SystemStage:
 |---|---|---|
 | `PreUpdate` | every tick, after the update callback | `NetworkReceiveSystem`, `PlayerControlSystem`, `InputSendSystem` |
 | `Update` (default) | every tick | `PositionSystem`, `CollisionSystem`, `LifeSystem` |
-| `PostUpdate` | every tick | `EnemySpawnSystem`, `SnapshotSystem`, `NetworkSendSystem` |
+| `PostUpdate` | every tick | `EnemySpawnSystem`, `SnapshotSystem`, `LobbySystem` |
 | `Render` | once per frame, before `endFrame()` | `BackgroundScrollSystem`, `InterpolationSystem`, `AnimationSystem`, `DrawSystem` |
 
 Inside a stage, systems run in registration order (the core's `Position → Collision →
@@ -171,26 +168,24 @@ sequenceDiagram
     participant C as Client (60 Hz)
     participant S as Server (60 Hz)
 
-    C->>S: PLAYER_INPUT (buttons, last 8 inputs) every tick
-    Note over S: inputs → PlayerInput → velocity<br/>Position / Collision / Life systems<br/>deaths → ENTITY_DESTROY, scores → PLAYER_STATUS
-    S->>C: WORLD_SNAPSHOT every 2 ticks (30 Hz)
+    C->>S: Input(sequence, keys) every tick
+    Note over S: PlayerInput → velocity<br/>Position / Collision / Life systems<br/>enemies spawned, dead entities destroyed
+    S->>C: Snapshot(tick, ackInput, entities) every tick
     Note over C: local ship predicted<br/>other entities interpolated 100 ms behind
 ```
 
-**Server tick:** `Server::tick` (update callback: `Lobby::update`, then `Game::update`:
-deaths, respawns, end of game) → PreUpdate `NetworkReceiveSystem` (receive, validate,
-deliver to the lobby and the game) → `PlayerControlSystem` → Update: engine physics →
-PostUpdate `EnemySpawnSystem` → `SnapshotSystem` → `NetworkSendSystem` (session upkeep,
-send).
+**Server tick:** PreUpdate `NetworkReceiveSystem` (connections, lobby requests, inputs
+queued in `PlayerInput`) → `PlayerControlSystem` → Update: engine physics → PostUpdate
+`EnemySpawnSystem` → `SnapshotSystem` → `LobbySystem` (room states, game over).
 
-**Client tick:** PreUpdate `NetworkReceiveSystem` (`ServerConnection::update`, handle
-messages) → `InputSendSystem` (send PLAYER_INPUT, predict the local ship) →
-`RemoteInterpolationSystem` → Update `ShipAnimationSystem`, `BlinkSystem`. The client never
-simulates gameplay: it only moves its own ship ahead of the server and draws the others
-slightly in the past (see [Networking](network.md#lag)).
+**Client tick:** PreUpdate `InputSendSystem` (Connect until welcomed, then inputs and
+prediction) → `NetworkReceiveSystem` → `RemoteInterpolationSystem` → `LobbySystem` (room
+requests, window title) → Update `ShipAnimationSystem`. The client never simulates
+gameplay: it only moves its own ship ahead of the server and draws the others slightly in
+the past (see [Networking](network.md#lag)).
 
 ### One room for now
 
 The engine has one registry, so the server runs **one game at a time**
-(`Lobby::MAX_HOSTED_ROOMS = 1`; a second ROOM_CREATE gets ERROR TOO_MANY_ROOMS). The lobby
+(`Lobby::MAX_HOSTED_ROOMS = 1`; a second `RoomCreate` gets `RoomError(TooManyRooms)`). The lobby
 already handles several rooms; hosting more needs one world (registry + systems) per game.

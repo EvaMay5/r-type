@@ -32,9 +32,9 @@ r.addComponent(enemy, rengine::Life(3));
 With a `Transform` and a `Sprite` it is drawn. With a `Velocity` it moves. With a
 `HitBox` it collides. You choose the behaviour by choosing the components.
 
-In R-Type, gameplay entities are only created by the **server** (`R-type/server/src/game/Game.cpp`),
+In R-Type, gameplay entities are only created by the **server** (`R-type/server/src/GameServer.cpp`),
 without any `Sprite`. The client creates the visual entity when it first sees it in a
-snapshot (`R-type/client/src/world/EntityFactory.cpp`).
+snapshot (`GameClient::spawn()` in `R-type/client/src/GameClient.cpp`).
 
 ## Add a new component
 
@@ -54,8 +54,8 @@ snapshot (`R-type/client/src/world/EntityFactory.cpp`).
 2. Register it **once**, before using it:
    - core component → `Engine::registerDefaultComponents()` (`R-engine/core/src/Engine.cpp`)
    - module component → in the module's constructor
-   - game component → in the game's constructor (`Game` on the server, `Client` on the
-     client): `r.registerComponent<rtype::Score>();`
+   - game component → in `GameServer`'s constructor on the server, in the client's
+     `Main.cpp` on the client: `r.registerComponent<rtype::Score>();`
 
 Using a component that was never registered throws an exception (`std::out_of_range`
 from `getComponents`).
@@ -234,13 +234,12 @@ Only override the hooks you need (see [Architecture](architecture.md#engine-and-
 
 Example: a new enemy that both sides must know.
 
-1. **Protocol.** If it needs a new `type` value, add it to `rtnp::EntityType`
-   (`R-protocol/src/Protocol.hpp`) and to the table in section 7.3 of the RTNP document.
-   Clients that don't know a type ignore it, so old clients keep working.
-2. **Server.** Spawn it in `Game` with `spawnReplicated(type)` and give it its gameplay
-   components (`Transform`, `Velocity`, `HitBox`, `Life`, `Team`...). Anything with a
-   `NetworkIdentity` component is sent in every snapshot by `SnapshotSystem`.
-3. **Client.** Add a `case` in `EntityFactory::create` that gives it a `Sprite` (and an
-   `Animation`). Sizes shared by both sides go in `R-type/common/GameConstants.hpp`.
+1. **Protocol.** Add the id to `rtype::net::EntityType` (`R-type/common/src/Protocol.hpp`)
+   and to the table in [Networking](network.md#packets).
+2. **Server.** Add a `GameServer::spawnXxx()` that calls `spawnReplicated(type)` and adds
+   the gameplay components (`Transform`, `Velocity`, `HitBox`, `Life`, `Team`...). Destroy
+   it with `GameServer::destroy()` (or a `DeathEvent`).
+3. **Client.** Add a `case` in `GameClient::spawn()` with its `Sprite` / `Animation`.
 
-Destroying it on the server (a `DeathEvent`) sends ENTITY_DESTROY automatically.
+Nothing else: the snapshot already carries every entity with a `NetworkIdentity`, and an
+entity missing from a snapshot disappears on the client.

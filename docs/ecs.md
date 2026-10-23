@@ -105,28 +105,21 @@ module was added.
 
 ## Game components and systems
 
-**Server** (`R-type/server/src/`, components registered by `Game`, systems by `Server`):
+Server (`R-type/server/src/`) and client (`R-type/client/src/`), registered in each
+`Main.cpp` (the server's through `registerServerSystems()`). See [Networking](network.md)
+for the network systems.
 
-| Name | Kind | What it does |
-|---|---|---|
-| `PlayerShip` | component | `slot` of the player who owns the ship (also its colour in snapshots). |
-| `PlayerInput` | component | Queued inputs, keys applied this tick, last input applied, speed, fire cooldown. |
-| `Owner` | component | Slot of the player who fired a shot. |
-| `Bounty` | component | Points, and the last player who hit it. |
-| `NetworkReceiveSystem` | PreUpdate | Validates datagrams, delivers messages to the lobby and the game (inputs → `PlayerInput::queue`). |
-| `PlayerControlSystem` | PreUpdate | Applies one queued input per tick: keys → velocity; holding FIRE publishes `FireRequest`. |
-| `EnemySpawnSystem` | PostUpdate | Starts the next wave when due and spawns its enemies. |
-| `SnapshotSystem` | PostUpdate | Sends WORLD_SNAPSHOT (every `NetworkIdentity`) to each player, at 30 Hz. |
-| `NetworkSendSystem` | PostUpdate (last) | Session upkeep (timeouts, resends, acks), closes, sends. |
-
-**Client** (`R-type/client/src/`, registered by `Client`):
-
-| Name | Kind | What it does |
-|---|---|---|
-| `NetEntity` | component | Protocol flags of a mirrored entity (invulnerable...). |
-| `PlayerShip` | component (tag) | Marks ships for the tilt animation. |
-| `NetworkReceiveSystem` | PreUpdate | `ServerConnection` update, handles messages (lobby, snapshots, destroys...). |
-| `InputSendSystem` | PreUpdate | Keys → PLAYER_INPUT, and predicts the local ship with it. |
-| `RemoteInterpolationSystem` | PreUpdate | Moves, spawns and despawns the other entities on the render clock. |
-| `ShipAnimationSystem` | Update | `tiltUp` / `tiltDown` / `idle` from the ship's last vertical move. |
-| `BlinkSystem` | Update | Invulnerable entities blink. |
+| Name | Side | Kind | What it does |
+|---|---|---|---|
+| `PlayerInput` | server | component | Queued inputs, last keys applied, latched Shoot press, speed. |
+| `NetworkReceiveSystem` | server | PreUpdate | Connections, disconnections, timeouts, lobby requests; queues each client's inputs in its ship's `PlayerInput`. |
+| `PlayerControlSystem` | server | PreUpdate | Applies one queued input per tick: `PlayerInput` → `Velocity`, fires a missile on a Shoot press. |
+| `EnemySpawnSystem` | server | PostUpdate | During a game, spawns enemies on the right and destroys those off the left. |
+| `SnapshotSystem` | server | PostUpdate | Sends every `NetworkIdentity` + `Transform` to each in-game client, with the last input applied for it. |
+| `LobbySystem` | server | PostUpdate | Room states every 500 ms, game over when every ship is destroyed. |
+| `PlayerShip` | client | component (tag) | Marks a player's ship. |
+| `InputSendSystem` | client | PreUpdate | `Connect` until welcomed, then the keys 60 times per second, and predicts the local ship. |
+| `NetworkReceiveSystem` | client | PreUpdate | Welcome, lobby packets, snapshots; reconnects after 5 s of silence. |
+| `RemoteInterpolationSystem` | client | PreUpdate | Spawns, moves and destroys the other entities on the render clock. |
+| `LobbySystem` | client | PreUpdate | Repeats room requests (list, join / create, ready) every 500 ms; window title. |
+| `ShipAnimationSystem` | client | Update | Plays `tiltUp`, `tiltDown` or `idle` depending on the ship's last vertical move. |
