@@ -2,140 +2,190 @@
 
 ## Layers
 
-The project is split into two layers. The game only talks to the engine; the engine
-never knows about the game.
+The game is split into a **server** (the simulation) and a **client** (the renderer). They
+talk over UDP with the [R-Type protocol](network.md).
+
+The engine is **one core plus optional modules**. Each program adds only the modules it
+needs: the server adds the network module and nothing else, so it needs no screen,
+keyboard or SFML.
 
 ```mermaid
 flowchart TB
     subgraph Game["R-Type (R-type/)"]
-        Server["server/<br/>GameServer + gameplay and snapshot systems"]
-        Client["client/<br/>GameClient + input, snapshot and animation systems"]
-        Common["common/<br/>Protocol (packets)"]
+        Server["r-type_server<br/>GameServer, Lobby"]
+        Client["r-type_client<br/>GameClient"]
+        Common["r-type-common<br/>Protocol, Movement"]
     end
 
     subgraph Engine["R-Engine (R-engine/)"]
-        Core["Engine<br/>main loop, owns everything"]
-        ECS["ECS<br/>Registry, SparseArray, Entity"]
-        Bus["EventBus"]
-        Systems["Engine systems<br/>Control, Draw, Position, ..."]
-        subgraph Managers
-            GM["GraphicsManager"]
-            IM["InputManager"]
-            SM["SoundManager"]
-            RM["ResourceManager"]
-            NM["NetworkManager"]
-        end
+        Core["r-engine-core<br/>Engine, IModule, ECS, EventBus,<br/>Position / Collision / Life"]
+        Net["r-engine-network<br/>NetworkManager"]
+        Res["r-engine-resources<br/>ResourceManager"]
+        Gfx["r-engine-graphics<br/>GraphicsManager"]
+        In["r-engine-input<br/>InputManager"]
+        Audio["r-engine-audio<br/>SoundManager"]
     end
 
-    SFML["SFML 3<br/>graphics, window, audio"]
-    Asio["Asio<br/>networking"]
-
-    Game --> Engine
-    Core --> ECS
-    Core --> Bus
-    Core --> Systems
-    Core --> Managers
-    GM --> SFML
-    IM --> SFML
-    SM --> SFML
-    RM --> SFML
-    NM --> Asio
+    Server --> Common
+    Client --> Common
+    Client --> Gfx
+    Client --> In
+    Client --> Audio
+    Common --> Core
+    Common --> Net
+    Net --> Core
+    Res --> Core
+    Gfx --> Res
+    In --> Gfx
+    Audio --> Res
+    Net --> Asio["Asio"]
+    Res --> SFML["SFML 3"]
 ```
 
-| Part | Role | Code |
+| Library | Contents | Depends on |
 |---|---|---|
-| **Engine** | Owns the registry, the event bus, the managers and the systems. Runs the main loop. | `R-engine/src/Engine.hpp` |
-| **ECS** | Stores entities and their components. See [ECS](ecs.md). | `R-engine/src/ecs/` |
-| **EventBus** | Lets parts of the code send messages to each other. See [Events](events.md). | `R-engine/src/event_bus/` |
-| **GraphicsManager** | Opens the window. Collects draw commands during the frame, sorts them by `zIndex`, then draws them. | `R-engine/src/graphics/` |
-| **InputManager** | Reads window events (close, key pressed, key released) and publishes them on the event bus. Also answers "is this key down?". | `R-engine/src/input/` |
-| **SoundManager** | Plays short sound effects (many at the same time) and one background music. | `R-engine/src/sound/` |
-| **ResourceManager** | Loads textures, sound buffers and fonts from disk once, and keeps them in a cache. | `R-engine/src/resources/` |
-| **NetworkManager** | UDP socket (host / connect / send / poll received packets). See [Networking](network.md). | `R-engine/src/network/` |
+| `r-engine-core` | `Engine`, `IModule`, ECS, event bus, math, gameplay components and systems | nothing |
+| `r-engine-network` | `NetworkManager`: one UDP socket; `Serializer` (`ByteWriter` / `ByteReader`) | core, Asio |
+| `r-engine-resources` | `ResourceManager`: textures, sounds, fonts | core, SFML |
+| `r-engine-graphics` | `GraphicsManager`: window, `Sprite`, `Animation`, `Interpolation`, draw systems | resources, SFML |
+| `r-engine-input` | `InputManager`: keyboard, window events, `ControlSystem` | graphics, SFML |
+| `r-engine-audio` | `SoundManager`: sound effects, music | resources, SFML |
+| `r-type-common` | The R-Type packets (`Protocol`) and ship movement (`Movement.hpp`), shared by both sides | core, network |
 
-## Managers vs systems
+With `-DRTYPE_BUILD_CLIENT=OFF` only the core, network and the server are built, and vcpkg
+does not even install SFML.
 
-- A **manager** wraps an external library (SFML, Asio) or a global service. There is
-  exactly one of each, owned by the `Engine`, and you reach it with a getter:
-  `engine.getSoundManager()`, `engine.getRessourceManager()`, ...
-- A **system** is game logic that runs every frame on entities that have certain
-  components. Systems never call SFML directly to draw or play sounds: they ask a
-  manager.
-
-Example: `DrawSystem` does not draw anything itself. It builds a `DrawCommand` for each
-entity that has a `Transform` and a `Sprite`, and gives it to the `GraphicsManager`.
-
-## Lifecycle
+## Engine and modules
 
 ```cpp
-rengine::Engine engine({.title = "R-Type", .width = 800, .height = 450});
-// ... create entities, register game systems, subscribe to events ...
-engine.run();
+rengine::Engine engine({.tickRate = 60, .worldSize = {800, 450}});
+
+// Server: headless
+engine.addModule<rengine::NetworkManager>();
+
+// Client: everything
+engine.addModule<rengine::NetworkManager>();
+engine.addModule<rengine::ResourceManager>("assets");
+engine.addModule<rengine::GraphicsManager>(rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
+engine.addModule<rengine::InputManager>();
+engine.addModule<rengine::SoundManager>();
+
+engine.run([](rengine::Engine &e) { /* game code, every tick */ });
 ```
 
-1. **Constructor**: creates the managers, registers the default components and the
-   default systems.
-2. **`run()`**: calls `startup()` on every manager (this opens the window and sets the
-   assets folder), then loops until `quit()` is called (for example when the window is
-   closed).
-3. **Destructor**: calls `shutdown()` on every manager.
+A module is a class deriving from `rengine::IModule`, built by
+`addModule<T>(args...)` as `T(engine, args...)`. Use it from anywhere with
+`engine.getModule<T>()` (throws if it was not added) or `engine.findModule<T>()`
+(`nullptr` instead).
 
-`EngineConfig` options:
+- **Its constructor** registers what the module brings: the graphics module registers
+  `Sprite`, `Animation`, `ScrollingBackground` and the draw systems; the input module
+  registers `Controllable` and `ControlSystem`. Dependencies are checked there too: the
+  input module needs the graphics module (window events), so add modules in dependency
+  order (`resources → graphics → input`, `resources → audio`).
+- **Hooks** are called in the order modules were added (shutdown in reverse):
+
+| Hook | When | Used by |
+|---|---|---|
+| `startup()` / `shutdown()` | `run()` starts / ends | graphics opens / closes the window, network closes the socket |
+| `beginFrame()` | once per loop turn, before the ticks | input reads window events, audio cleans finished sounds |
+| `preTick()` | every tick, before the update callback | network receives datagrams |
+| `endFrame()` | once per loop turn, after the render systems | graphics draws and displays |
+
+To add a new capability (a font/text module, gamepad, a different renderer...), write a new
+module in `R-engine/modules/<name>/src/` and add it with `rengine_add_module` in
+`R-engine/CMakeLists.txt`: the core does not change.
+
+| Module | Role |
+|---|---|
+| **NetworkManager** | One non-blocking UDP socket (Asio). Queues received datagrams (fixed 1500-byte receive buffer, bounded queue). Knows nothing about the protocol. |
+| **ResourceManager** | Loads textures, sounds and fonts once, relative to its root (`"assets"`). |
+| **GraphicsManager** | Opens the window. The view always shows the whole world (`worldSize`), scaled to the window. Draws the queued commands sorted by `zIndex`. |
+| **InputManager** | Window events → event bus, and "is this key down?". Closing the window quits. |
+| **SoundManager** | Sound effects and one music. |
+
+`EngineConfig`:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `title` | `"R-Engine"` | Window title |
-| `width`, `height` | `800`, `600` | Window size in pixels |
-| `tickRate` | `60` | Frame limit when `vsync` is off; loop rate when `headless` |
-| `vsync` | `true` | Sync with the screen refresh rate |
-| `headless` | `false` | No window, no audio, fixed `tickRate` loop (dedicated server) |
-| `assetsRoot` | `"assets"` | Folder used by the `ResourceManager` |
+| `tickRate` | `60` | Ticks per second of the simulation |
+| `worldSize` | `1920 × 1080` | World bounds (used by `PositionSystem`, and by the window's view) |
 
-## One frame
+## The loop
 
-Each turn of the main loop does this, in this order:
+`run()` uses a **fixed timestep**: whatever the frame rate, the update systems run exactly
+`tickRate` times per second, and between two ticks the loop sleeps instead of spinning.
 
 ```mermaid
 sequenceDiagram
-    participant L as Main loop
-    participant IM as InputManager
-    participant NM as NetworkManager
-    participant SM as SoundManager
+    participant L as Engine::run
+    participant M as Modules
     participant S as Systems
-    participant GM as GraphicsManager
 
-    L->>IM: update() — window events → EventBus
-    L->>NM: update()
-    L->>SM: update() — remove finished sounds, start queued ones
-    L->>GM: clear()
-    L->>S: run every system, stage by stage
-    L->>L: update callback (optional, passed to run())
-    L->>GM: display() — sort by zIndex, draw, show
+    L->>M: beginFrame() — input events, sounds
+    loop while a tick is due
+        L->>M: preTick() — network receive
+        L->>L: update callback — game code
+        L->>S: PreUpdate, Update, PostUpdate systems
+    end
+    L->>S: Render systems — background, interpolation, animation, draw
+    L->>M: endFrame() — present the frame
+    L->>L: sleep until the next tick
 ```
 
-### System order
+When the loop ends, the engine publishes `EngineStopping` (modules are still running, so
+the client can send DISCONNECT), then shuts the modules down.
 
-Systems run **stage by stage** (`PreUpdate` → `Update` → `PostUpdate` → `Render`), and
-in registration order inside a stage. The game picks the stage when registering:
-`engine.registerSystem(std::make_unique<MySystem>(), rengine::SystemStage::PreUpdate)`
-(default: `Update`). The engine's own systems:
+### Systems
 
-| # | System | Stage |
+```cpp
+engine.registerSystem(std::make_unique<MySystem>());                                 // Update
+engine.registerSystem(std::make_unique<MyInputSystem>(), rengine::SystemStage::PreUpdate);
+engine.registerSystem(std::make_unique<MyDrawingSystem>(), rengine::SystemStage::Render);
+```
+
+| Stage | Runs | Examples |
 |---|---|---|
-| 1 | `ControlSystem` | Update |
-| 2 | `BackgroundScrollSystem` | Update |
-| 3 | `PositionSystem` | Update |
-| 4 | `InterpolationSystem` | Update |
-| 5 | `AnimationSystem` | Update |
-| 6 | `CollisionSystem` | Update |
-| 7 | `LifeSystem` | Update |
-| 8 | `DrawSystem` | Render |
+| `PreUpdate` | every tick, after the update callback | `NetworkReceiveSystem`, `PlayerControlSystem`, `InputSendSystem` |
+| `Update` (default) | every tick | `PositionSystem`, `CollisionSystem`, `LifeSystem` |
+| `PostUpdate` | every tick | `EnemySpawnSystem`, `SnapshotSystem`, `LobbySystem` |
+| `Render` | once per frame, before `endFrame()` | `BackgroundScrollSystem`, `InterpolationSystem`, `AnimationSystem`, `DrawSystem` |
 
-`DrawSystem` only *queues* draw commands; the real drawing happens at the end of the
-frame in `GraphicsManager::display()`. It runs last, so the picture shows the positions
-of the end of the frame. The server and client add their own systems: see
-[Networking](network.md#tick-order).
+Inside a stage, systems run in registration order (the core's `Position → Collision →
+Life` first in `Update`).
 
-> **Timing:** movement is in pixels **per frame**. The gameplay runs on the headless
-> server at a fixed `tickRate`, so the game speed no longer depends on the client's
-> screen refresh rate.
+> **Units:** velocities are in pixels **per tick**. At 60 ticks/s the speed no longer
+> depends on the screen refresh rate.
+
+A **module** wraps an external library (SFML, Asio) or a service; there is one of each. A
+**system** is logic on entities with certain components; systems never call SFML
+directly (`DrawSystem` hands `DrawCommand`s to `e.getModule<GraphicsManager>()`).
+
+## Server and client
+
+```mermaid
+sequenceDiagram
+    participant C as Client (60 Hz)
+    participant S as Server (60 Hz)
+
+    C->>S: Input(sequence, keys) every tick
+    Note over S: PlayerInput → velocity<br/>Position / Collision / Life systems<br/>enemies spawned, dead entities destroyed
+    S->>C: Snapshot(tick, ackInput, entities) every tick
+    Note over C: local ship predicted<br/>other entities interpolated 100 ms behind
+```
+
+**Server tick:** PreUpdate `NetworkReceiveSystem` (connections, lobby requests, inputs
+queued in `PlayerInput`) → `PlayerControlSystem` → Update: engine physics → PostUpdate
+`EnemySpawnSystem` → `SnapshotSystem` → `LobbySystem` (room states, game over).
+
+**Client tick:** PreUpdate `InputSendSystem` (Connect until welcomed, then inputs and
+prediction) → `NetworkReceiveSystem` → `RemoteInterpolationSystem` → `LobbySystem` (room
+requests, window title) → Update `ShipAnimationSystem`. The client never simulates
+gameplay: it only moves its own ship ahead of the server and draws the others slightly in
+the past (see [Networking](network.md#lag)).
+
+### One room for now
+
+The engine has one registry, so the server runs **one game at a time**
+(`Lobby::MAX_HOSTED_ROOMS = 1`; a second `RoomCreate` gets `RoomError(TooManyRooms)`). The lobby
+already handles several rooms; hosting more needs one world (registry + systems) per game.

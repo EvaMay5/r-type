@@ -15,6 +15,8 @@
 #include "Engine.hpp"
 #include "GameClient.hpp"
 #include "Protocol.hpp"
+#include "InputManager.hpp"
+#include "NetworkManager.hpp"
 
 namespace rtype
 {
@@ -27,8 +29,8 @@ namespace rtype
         void operator()(rengine::Engine &e) override
         {
             using Key = rengine::InputManager::Key;
-            auto &network = e.getNetworkManager();
-            auto const &input = e.getInputManager();
+            auto &network = e.getModule<rengine::NetworkManager>();
+            auto const &input = e.getModule<rengine::InputManager>();
 
             float const elapsed = _clock.restart().asSeconds();
 
@@ -36,6 +38,10 @@ namespace rtype
                 _accumulator = 0.f;
                 if (_client.shouldSendConnect())
                     network.send(net::encode(net::PacketType::Connect));
+                return;
+            }
+            if (!_client.isPlaying()) {
+                _accumulator = 0.f;
                 return;
             }
             std::uint8_t keys = 0;

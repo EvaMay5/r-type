@@ -13,10 +13,14 @@
 #include <deque>
 #include <memory>
 #include <optional>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include "Engine.hpp"
 #include "Animation.hpp"
+#include "Vector2.hpp"
+#include <SFML/Audio/SoundBuffer.hpp>
+#include <SFML/Graphics/Texture.hpp>
 #include "Protocol.hpp"
 
 namespace rtype
@@ -27,15 +31,23 @@ namespace rtype
         using Clock = std::chrono::steady_clock;
         static constexpr auto CONNECT_RETRY = std::chrono::milliseconds(500);
         static constexpr auto SERVER_TIMEOUT = std::chrono::seconds(5);
+        static constexpr auto LOBBY_RETRY = std::chrono::milliseconds(500);
         static constexpr double INTERPOLATION_DELAY = 0.1;
         static constexpr double RENDER_RESYNC = 0.25;
 
         explicit GameClient(rengine::Engine &engine);
 
-        bool isConnected() const { return _localNetId.has_value(); }
+        bool isConnected() const { return _clientId.has_value(); }
+        bool isPlaying() const { return _localNetId.has_value(); }
         std::optional<std::uint32_t> localNetId() const { return _localNetId; }
-        void onWelcome(std::uint32_t shipNetId);
+        void onWelcome(std::uint32_t clientId);
         void resetConnection();
+
+        void onRoomList(net::RoomListPacket const &list);
+        void onRoomState(net::RoomStatePacket const &state);
+        void onRoomError(net::RoomErrorPacket const &error);
+        void toggleReady();
+        void updateLobby();
 
         bool shouldSendConnect();
         std::uint32_t nextInputSequence() { return ++_inputSequence; }
@@ -49,7 +61,7 @@ namespace rtype
     private:
         struct Sample {
             double time;
-            sf::Vector2f position;
+            rengine::Vector2f position;
         };
 
         struct Remote {
@@ -60,6 +72,12 @@ namespace rtype
         };
 
         rengine::Engine &_engine;
+        std::optional<std::uint32_t> _clientId;
+        std::optional<net::RoomStatePacket> _room;
+        bool _wantReady = false;
+        Clock::time_point _nextLobbyRequest{};
+        std::string _banner;
+        std::string _title;
         std::optional<std::uint32_t> _localNetId;
         std::optional<std::uint32_t> _lastSnapshotTick;
         std::uint32_t _inputSequence = 0;
@@ -67,7 +85,7 @@ namespace rtype
         Clock::time_point _lastPacket{};
 
         std::optional<std::size_t> _localShip;
-        sf::Vector2f _predicted;
+        rengine::Vector2f _predicted;
         std::deque<std::pair<std::uint32_t, std::uint8_t>> _pendingInputs;
 
         std::unordered_map<std::uint32_t, Remote> _remotes;
@@ -81,11 +99,13 @@ namespace rtype
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
 
-        sf::Vector2f area() const;
-        void reconcile(sf::Vector2f server, std::uint32_t ackInput);
-        void moveEntity(std::size_t entity, sf::Vector2f position);
+        rengine::Vector2f area() const;
+        void resetWorld();
+        void updateTitle();
+        void reconcile(rengine::Vector2f server, std::uint32_t ackInput);
+        void moveEntity(std::size_t entity, rengine::Vector2f position);
         void killEntity(std::size_t entity);
-        std::size_t spawn(std::uint32_t netId, net::EntityType type, sf::Vector2f position);
+        std::size_t spawn(std::uint32_t netId, net::EntityType type, rengine::Vector2f position);
     };
 }
 

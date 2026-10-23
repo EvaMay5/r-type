@@ -30,13 +30,17 @@ namespace rtype
 
         void operator()(rengine::Engine &e) override
         {
+            if (!_server.isPlaying()) {
+                _ticks = SPAWN_INTERVAL;
+                return;
+            }
             despawnOffscreen(e);
             if (++_ticks < SPAWN_INTERVAL)
                 return;
             _ticks = 0;
-            float maxY = e.getConfig().height - ENEMY_SIZE;
+            float maxY = e.getConfig().worldSize.y - ENEMY_SIZE;
             std::uniform_real_distribution<float> y(0.f, maxY);
-            _server.spawnEnemy(static_cast<float>(e.getConfig().width), y(_rng));
+            _server.spawnEnemy(e.getConfig().worldSize.x, y(_rng));
         }
 
     private:

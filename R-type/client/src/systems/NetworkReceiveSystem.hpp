@@ -13,6 +13,7 @@
 #include "Engine.hpp"
 #include "GameClient.hpp"
 #include "Protocol.hpp"
+#include "NetworkManager.hpp"
 
 namespace rtype
 {
@@ -24,24 +25,36 @@ namespace rtype
 
         void operator()(rengine::Engine &e) override
         {
-            auto &network = e.getNetworkManager();
+            auto &network = e.getModule<rengine::NetworkManager>();
 
             while (auto packet = network.pollPacket()) {
                 auto type = net::decodeType(packet->data);
                 if (!type)
                     continue;
+                if (_client.isConnected())
+                    _client.touch();
                 switch (*type) {
                     case net::PacketType::Welcome:
                         if (auto welcome = net::decodeWelcome(packet->data))
-                            _client.onWelcome(welcome->playerNetId);
+                            _client.onWelcome(welcome->clientId);
                         break;
                     case net::PacketType::Snapshot:
                         if (!_client.isConnected())
                             break;
-                        if (auto snapshot = net::decodeSnapshot(packet->data)) {
-                            _client.touch();
+                        if (auto snapshot = net::decodeSnapshot(packet->data))
                             _client.applySnapshot(*snapshot);
-                        }
+                        break;
+                    case net::PacketType::RoomList:
+                        if (auto list = net::decodeRoomList(packet->data))
+                            _client.onRoomList(*list);
+                        break;
+                    case net::PacketType::RoomState:
+                        if (auto state = net::decodeRoomState(packet->data))
+                            _client.onRoomState(*state);
+                        break;
+                    case net::PacketType::RoomError:
+                        if (auto error = net::decodeRoomError(packet->data))
+                            _client.onRoomError(*error);
                         break;
                     case net::PacketType::ServerFull:
                         std::cerr << "[Client] server is full" << std::endl;

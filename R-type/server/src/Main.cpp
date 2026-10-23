@@ -9,13 +9,11 @@
 #include <memory>
 #include <string>
 #include "Engine.hpp"
+#include "NetworkManager.hpp"
 #include "GameServer.hpp"
-#include "PlayerInput.hpp"
+#include "Lobby.hpp"
 #include "Protocol.hpp"
-#include "NetworkReceiveSystem.hpp"
-#include "PlayerControlSystem.hpp"
-#include "EnemySpawnSystem.hpp"
-#include "SnapshotSystem.hpp"
+#include "ServerSystems.hpp"
 
 int main(int ac, char **av)
 {
@@ -37,24 +35,18 @@ int main(int ac, char **av)
         }
     }
     rengine::Engine engine({
-        .title = "R-Type server",
-        .width = 800,
-        .height = 450,
         .tickRate = rtype::net::TICK_RATE,
-        .headless = true,
+        .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
     });
-    engine.getRegistry().registerComponent<rtype::PlayerInput>();
+    auto &network = engine.addModule<rengine::NetworkManager>();
 
-    if (!engine.getNetworkManager().host(port))
+    if (!network.host(port))
         return 84;
     std::cout << "[Server] listening on UDP port " << port << std::endl;
 
     rtype::GameServer server(engine);
-    using rengine::SystemStage;
-    engine.registerSystem(std::make_unique<rtype::NetworkReceiveSystem>(server), SystemStage::PreUpdate);
-    engine.registerSystem(std::make_unique<rtype::PlayerControlSystem>(server), SystemStage::PreUpdate);
-    engine.registerSystem(std::make_unique<rtype::EnemySpawnSystem>(server), SystemStage::PostUpdate);
-    engine.registerSystem(std::make_unique<rtype::SnapshotSystem>(server), SystemStage::PostUpdate);
+    rtype::Lobby lobby(server);
+    rtype::registerServerSystems(engine, server, lobby);
 
     engine.run();
     return 0;

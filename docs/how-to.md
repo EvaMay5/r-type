@@ -10,6 +10,8 @@ Short, practical recipes for the most common tasks.
 - [Add a scrolling background](#add-a-scrolling-background)
 - [Play music and sound effects](#play-music-and-sound-effects)
 - [React to a key](#react-to-a-key)
+- [Write an engine module](#write-an-engine-module)
+- [Add a networked entity type](#add-a-networked-entity-type)
 
 ---
 
@@ -17,10 +19,10 @@ Short, practical recipes for the most common tasks.
 
 ```cpp
 rengine::Registry &r = engine.getRegistry();
-auto &res = engine.getRessourceManager();
+auto &res = engine.getModule<rengine::ResourceManager>();   // client only
 
 rengine::entity_t enemy = r.spawnEntity();
-r.addComponent(enemy, rengine::Sprite(res.getTexture("assets/enemy.gif")));
+r.addComponent(enemy, rengine::Sprite(res.getTexture("enemy.gif")));
 r.addComponent(enemy, rengine::Transform(800, 100));
 r.addComponent(enemy, rengine::Velocity(-2, 0));
 r.addComponent(enemy, rengine::HitBox(36, 36));
@@ -30,10 +32,16 @@ r.addComponent(enemy, rengine::Life(3));
 With a `Transform` and a `Sprite` it is drawn. With a `Velocity` it moves. With a
 `HitBox` it collides. You choose the behaviour by choosing the components.
 
+In R-Type, gameplay entities are only created by the **server** (`R-type/server/src/GameServer.cpp`),
+without any `Sprite`. The client creates the visual entity when it first sees it in a
+snapshot (`GameClient::spawn()` in `R-type/client/src/GameClient.cpp`).
+
 ## Add a new component
 
-1. Create a struct. Put it in `R-engine/src/components/` if every game could use it,
-   or in `R-type/server/src/components/` / `R-type/client/src/components/` if it is specific to R-Type.
+1. Create a struct. Put it in `R-engine/core/src/components/` if every game could use it
+   and it needs no library, in `R-engine/modules/<module>/src/components/` if it belongs
+   to a module (e.g. graphics), or in `R-type/{server,client}/src/components/` if it is
+   specific to R-Type.
 
    ```cpp
    namespace rtype {
@@ -44,8 +52,10 @@ With a `Transform` and a `Sprite` it is drawn. With a `Velocity` it moves. With 
    ```
 
 2. Register it **once**, before using it:
-   - engine component → in `Engine::registerDefaultComponents()` (`R-engine/src/Engine.cpp`)
-   - game component → in `Main.cpp`: `r.registerComponent<rtype::Score>();`
+   - core component → `Engine::registerDefaultComponents()` (`R-engine/core/src/Engine.cpp`)
+   - module component → in the module's constructor
+   - game component → in `GameServer`'s constructor on the server, in the client's
+     `Main.cpp` on the client: `r.registerComponent<rtype::Score>();`
 
 Using a component that was never registered throws an exception (`std::out_of_range`
 from `getComponents`).
@@ -72,28 +82,30 @@ from `getComponents`).
    ```
 
 2. Register it:
-   - engine system → in `Engine::registerDefaultSystems()`
-   - game system → in `Main.cpp`: `engine.registerSystem(std::make_unique<rtype::ScoreSystem>());`
+   - core system → `Engine::registerDefaultSystems()`
+   - game system → `engine.registerSystem(std::make_unique<rtype::ScoreSystem>());`
+   - before / after the physics → `rengine::SystemStage::PreUpdate` / `PostUpdate`
+   - drawing-related system → `engine.registerSystem(..., rengine::SystemStage::Render)`
+     (runs once per frame, before display, instead of once per tick)
+
+   A system that needs a module gets it with `e.getModule<rengine::GraphicsManager>()`.
 
 Systems run in registration order (see [Architecture](architecture.md#system-order)).
 
 ## Load assets (and the path rule)
 
 ```cpp
-auto &res = engine.getRessourceManager();
-sf::Texture &tex = res.getTexture("assets/player.gif");
-sf::SoundBuffer &buf = res.getSoundBuffer("assets/shoot.wav");
-sf::Font &font = res.getFont("assets/font.ttf");
+auto &res = engine.getModule<rengine::ResourceManager>();
+sf::Texture &tex = res.getTexture("player.gif");
+sf::SoundBuffer &buf = res.getSoundBuffer("shoot.wav");
+sf::Font &font = res.getFont("font.ttf");
 ```
 
 Each file is loaded only once; the next calls return the cached one.
 
-> **Path rule (important).** The `ResourceManager` puts `assetsRoot` (`"assets"`) in
-> front of the path, but only **after** `engine.run()` has started.
-> - Code in `main()` before `run()` → write `"assets/player.gif"`.
-> - Code that runs during the game (systems, event callbacks) → write `"player.gif"`.
->
-> In both cases, start the game from the root of the repository.
+> **Path rule.** Paths are relative to the root given to the module
+> (`addModule<rengine::ResourceManager>("assets")`), before and after `run()`. Start the client from the root of the repository
+> so `assets/` is found.
 
 If a texture is missing, you get a magenta square instead (and an SFML error in the
 terminal). If a sound or a font is missing, `getSoundBuffer` / `getFont` throw a
@@ -122,9 +134,9 @@ Share the same `AnimationSet` between all entities of the same kind (it is a
 ## Add a scrolling background
 
 ```cpp
-auto &bgTexture = res.getTexture("assets/background.png");
+auto &bgTexture = res.getTexture("background.png");
 bgTexture.setRepeated(true);                        // required: the image loops
-float bgScale = 450.f / bgTexture.getSize().y;      // fill the window height
+float bgScale = 1080.f / bgTexture.getSize().y;     // fill the world height
 
 rengine::entity_t bg = r.spawnEntity();
 r.addComponent(bg, rengine::Sprite(bgTexture, -10)); // negative zIndex: behind everything
@@ -151,27 +163,32 @@ There are two kinds of sound:
 
 ```cpp
 // music, once at the start
-engine.getSoundManager().playMusic("assets/music.wav");        // volume 50 by default
-engine.getSoundManager().playMusic("assets/music.wav", 100.f);
+auto &sound = engine.getModule<rengine::SoundManager>();
+sound.playMusic("music.wav");        // volume 50 by default
+sound.playMusic("music.wav", 100.f);
 
 // sound effect, each time it happens
-auto &shoot = engine.getRessourceManager().getSoundBuffer("shoot.wav");
-engine.getSoundManager().play({.buffer = shoot});
-engine.getSoundManager().play({.buffer = shoot, .volume = 60.f, .pitch = 1.2f});
+auto &shoot = engine.getModule<rengine::ResourceManager>().getSoundBuffer("shoot.wav");
+sound.play({.buffer = shoot});
+sound.play({.buffer = shoot, .volume = 60.f, .pitch = 1.2f});
 ```
 
-Calling `playMusic` again replaces the current music. `stopAll()` stops everything.
+Calling `playMusic` again replaces the current music. `stopMusic()` stops it, `stopAll()`
+stops everything.
 Prefer `.ogg` over `.wav` for music: same quality for the player, files about 10× smaller.
 
 ## React to a key
 
 Two ways:
 
-- **Held keys** (movement): ask the `InputManager` every frame, in a system.
+- **Held keys** (movement): ask the `InputManager` every tick.
 
   ```cpp
-  if (e.getInputManager().isKeyDown(rengine::InputManager::Key::Left)) { ... }
+  if (engine.getModule<rengine::InputManager>().isKeyDown(rengine::InputManager::Key::Left)) { ... }
   ```
+
+  In R-Type the client never moves anything itself: `Client::sendInput()` turns the
+  held keys into a `buttons` byte and sends it in PLAYER_INPUT; the server moves the ship.
 
 - **One-time actions** (shoot, pause): subscribe to `OnKeyPressed` or `OnKeyReleased`.
 
@@ -182,3 +199,47 @@ Two ways:
       }
   });
   ```
+
+## Write an engine module
+
+A module adds an optional capability to the engine. Example: an FPS counter.
+
+```cpp
+// R-engine/modules/stats/src/StatsModule.hpp
+namespace rengine {
+    class StatsModule : public IModule {
+    public:
+        StatsModule(Engine &engine, bool print = true) : _engine(engine), _print(print) {
+            // register components / systems here, check dependencies with getModule<T>()
+        }
+        void endFrame() override { ++_frames; }
+        void shutdown() override { if (_print) std::cout << _frames << " frames\n"; }
+    private:
+        Engine &_engine;
+        bool _print;
+        std::size_t _frames = 0;
+    };
+}
+```
+
+1. Put it in `R-engine/modules/<name>/src/` (with `components/`, `systems/`, `events/`
+   subfolders if needed).
+2. Declare it in `R-engine/CMakeLists.txt`:
+   `rengine_add_module(stats SOURCES StatsModule.cpp DEPENDS ...)`.
+3. Link `r-engine-stats` and add it: `engine.addModule<rengine::StatsModule>(true);`
+
+Only override the hooks you need (see [Architecture](architecture.md#engine-and-modules)).
+
+## Add a networked entity type
+
+Example: a new enemy that both sides must know.
+
+1. **Protocol.** Add the id to `rtype::net::EntityType` (`R-type/common/src/Protocol.hpp`)
+   and to the table in [Networking](network.md#packets).
+2. **Server.** Add a `GameServer::spawnXxx()` that calls `spawnReplicated(type)` and adds
+   the gameplay components (`Transform`, `Velocity`, `HitBox`, `Life`, `Team`...). Destroy
+   it with `GameServer::destroy()` (or a `DeathEvent`).
+3. **Client.** Add a `case` in `GameClient::spawn()` with its `Sprite` / `Animation`.
+
+Nothing else: the snapshot already carries every entity with a `NetworkIdentity`, and an
+entity missing from a snapshot disappears on the client.
