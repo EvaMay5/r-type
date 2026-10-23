@@ -11,7 +11,8 @@
 #include "FixedPoint.hpp"
 #include "GameConstants.hpp"
 #include "Transform.hpp"
-#include "Velocity.hpp"
+#include "Interpolation.hpp"
+#include "NetworkIdentity.hpp"
 #include "Sprite.hpp"
 #include "ScrollingBackground.hpp"
 #include "NetEntity.hpp"
@@ -84,9 +85,10 @@ rengine::entity_t rtype::EntityFactory::spawnBase(rtnp::EntityState const &state
     rengine::entity_t e = r.spawnEntity();
 
     r.addComponent(e, rengine::Sprite(texture, zIndex));
-    r.addComponent(e, rengine::Transform(rtnp::fromPos(state.x), rtnp::fromPos(state.y), 0, SPRITE_SCALE));
-    r.addComponent(e, rengine::Velocity(rtnp::fromVel(state.vx), rtnp::fromVel(state.vy)));
-    r.addComponent(e, NetEntity{.netId = state.entityId, .type = state.type, .flags = state.flags,
-        .lastUpdateTick = _engine.getTick()});
+    rengine::Vector2f const position{rtnp::fromPos(state.x), rtnp::fromPos(state.y)};
+    r.addComponent(e, rengine::Transform(position.x, position.y, 0, SPRITE_SCALE));
+    r.addComponent(e, rengine::Interpolation(position, 0.f));
+    r.addComponent(e, rengine::NetworkIdentity(state.entityId, static_cast<std::uint8_t>(state.type)));
+    r.addComponent(e, NetEntity{.flags = state.flags});
     return e;
 }

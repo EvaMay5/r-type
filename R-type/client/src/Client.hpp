@@ -27,9 +27,6 @@ namespace rtype
         std::string name = "Player";
     };
 
-    // The R-Type client: renders what the server says and sends only inputs.
-    // Lobby flow: join the waiting room (or create it), Enter toggles ready,
-    // the game starts when everyone is ready, GAME_OVER goes back to the room.
     class Client
     {
     public:
@@ -38,16 +35,19 @@ namespace rtype
         explicit Client(ClientOptions options);
         int run();
 
+        // Run by NetworkReceiveSystem / InputSendSystem.
+        void receive();
+        bool canSendInput() const;
+        void sendInput(std::uint8_t buttons);
+
     private:
         ClientOptions _options;
         rengine::Engine _engine;
         ServerConnection _server;
         WorldMirror _world;
 
-        // Lobby
         std::optional<rtnp::RoomState> _room;
         std::optional<ServerConnection::TimePoint> _nextRoomListRequest;
-        // Game
         std::uint8_t _slot = 0;
         bool _receivedSnapshot = false;
         std::uint32_t _nextInputSeq = 1;
@@ -57,7 +57,6 @@ namespace rtype
         std::string _banner;
         std::string _title;
 
-        void tick();
         void handle(rtnp::Message const &message);
         void onRoomList(rtnp::RoomList const &list);
         void onRoomState(rtnp::RoomState const &state);
@@ -67,7 +66,6 @@ namespace rtype
         void onKeyPressed(sf::Keyboard::Key key);
         void requestRoomList(std::chrono::milliseconds delay);
         void backToLobby();
-        void sendInput();
         void updateTitle();
         bool isReady() const;
     };

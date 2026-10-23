@@ -18,16 +18,13 @@
 
 namespace rtype
 {
-    // Builds the visual entity (sprite, animation, scale) for a snapshot
-    // record, from its type and variant.
     class EntityFactory
     {
     public:
-        static constexpr std::size_t SHIP_COLOURS = 5; // rows of player.gif
+        static constexpr std::size_t SHIP_COLOURS = 5;
 
         explicit EntityFactory(rengine::Engine &engine);
 
-        // nullopt for entity types this client does not know (ignored, never a crash).
         std::optional<rengine::entity_t> create(rtnp::EntityState const &state);
         void createBackground();
 

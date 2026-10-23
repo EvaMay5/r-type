@@ -15,7 +15,6 @@
 
 namespace rtype
 {
-    // Invulnerable entities (after a respawn) blink.
     class BlinkSystem : public rengine::ISystem
     {
     public:

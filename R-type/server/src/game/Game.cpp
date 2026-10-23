@@ -20,9 +20,9 @@
 #include "KillWhenOutOfWindow.hpp"
 #include "CollisionEvent.hpp"
 #include "DeathEvent.hpp"
-#include "Replicated.hpp"
+#include "NetworkIdentity.hpp"
 #include "PlayerShip.hpp"
-#include "ShipControl.hpp"
+#include "PlayerInput.hpp"
 #include "Owner.hpp"
 #include "Bounty.hpp"
 
@@ -38,9 +38,8 @@ rtype::Game::Game(rengine::Engine &engine) : _engine(engine)
     auto &r = _engine.getRegistry();
     auto &bus = _engine.getEventBus();
 
-    r.registerComponent<Replicated>();
     r.registerComponent<PlayerShip>();
-    r.registerComponent<ShipControl>();
+    r.registerComponent<PlayerInput>();
     r.registerComponent<Owner>();
     r.registerComponent<Bounty>();
 
@@ -78,8 +77,8 @@ std::vector<rtnp::GameStartSlot> rtype::Game::prepare(std::vector<std::uint8_t> 
         auto &player = _players[slot].emplace();
         player.slot = slot;
         spawnShip(player, false);
-        auto const &replicated = _engine.getRegistry().getComponents<Replicated>()[*player.ship];
-        ships.push_back({slot, replicated->netId});
+        auto const &identity = _engine.getRegistry().getComponents<rengine::NetworkIdentity>()[*player.ship];
+        ships.push_back({slot, identity->netId});
     }
     return ships;
 }
@@ -99,10 +98,10 @@ void rtype::Game::begin()
 void rtype::Game::stop()
 {
     auto &r = _engine.getRegistry();
-    auto const &replicated = r.getComponents<Replicated>();
+    auto const &identities = r.getComponents<rengine::NetworkIdentity>();
 
-    for (std::size_t i = 0; i < replicated.size(); ++i) {
-        if (replicated[i])
+    for (std::size_t i = 0; i < identities.size(); ++i) {
+        if (identities[i])
             r.killEntity(r.entityFromIndex(i));
     }
     _players = {};
@@ -118,19 +117,36 @@ bool rtype::Game::pushInput(std::uint8_t slot, rtnp::PlayerInput const &input)
     if (slot >= _players.size() || !_players[slot])
         return true;
     Player &player = *_players[slot];
+    std::uint32_t const applied = lastInputSeq(player);
+    auto &inputs = _engine.getRegistry().getComponents<PlayerInput>();
+    PlayerInput *ship = player.ship && *player.ship < inputs.size() && inputs[*player.ship] ? &*inputs[*player.ship] : nullptr;
 
-    // Oldest first, keeping only inputs newer than what is applied or buffered.
+    // Oldest first, keeping only inputs newer than what is applied or queued.
     for (auto it = input.inputs.rbegin(); it != input.inputs.rend(); ++it) {
-        std::uint32_t const newest = player.inputs.empty() ? player.lastAppliedInput : player.inputs.back().inputSeq;
+        std::uint32_t const newest = ship && !ship->queue.empty() ? ship->queue.back().inputSeq : lastInputSeq(player);
         if (it->inputSeq <= newest)
             continue;
-        if (it->inputSeq - player.lastAppliedInput > rtnp::MAX_INPUT_AHEAD)
+        if (it->inputSeq - applied > rtnp::MAX_INPUT_AHEAD)
             return false;
-        player.inputs.push_back(*it);
-        if (player.inputs.size() > rtnp::INPUT_HISTORY)
-            player.inputs.pop_front();
+        if (!ship) {
+            // No ship to move (respawning): the input is applied with no effect.
+            player.lastAppliedInput = it->inputSeq;
+            continue;
+        }
+        ship->queue.push_back(*it);
+        if (ship->queue.size() > PlayerInput::MAX_QUEUED)
+            ship->queue.pop_front();
     }
     return true;
+}
+
+std::uint32_t rtype::Game::lastInputSeq(Player const &player) const
+{
+    auto const &inputs = _engine.getRegistry().getComponents<PlayerInput>();
+
+    if (player.ship && *player.ship < inputs.size() && inputs[*player.ship])
+        return inputs[*player.ship]->lastApplied;
+    return player.lastAppliedInput;
 }
 
 void rtype::Game::removePlayer(std::uint8_t slot)
@@ -152,16 +168,8 @@ void rtype::Game::update()
     if (_phase == Phase::Idle || _phase == Phase::Over)
         return;
     processDeaths();
-    // 30 Hz: every other 60 Hz tick. Sent before this tick's input is
-    // applied, so a ship's position includes exactly the inputs up to
-    // last_input_seq, as client prediction expects.
-    if (_phase == Phase::Running && _tick % (rtnp::TICK_RATE / rtnp::SNAPSHOT_RATE) == 0)
-        sendSnapshots();
     if (_phase == Phase::Running) {
-        applyInputs();
-        _shipControl(_engine);
         updatePlayers();
-        updateWaves();
         checkEnd();
     }
     ++_tick;
@@ -188,35 +196,17 @@ void rtype::Game::sendStatus(Player const &player)
         .slot = player.slot, .state = player.state, .lives = player.lives, .score = player.score});
 }
 
-void rtype::Game::applyInputs()
-{
-    auto &controls = _engine.getRegistry().getComponents<ShipControl>();
-
-    for (auto &player : _players) {
-        if (!player)
-            continue;
-        // One input per tick; with nothing new, the previous buttons repeat.
-        if (!player->inputs.empty()) {
-            player->buttons = player->inputs.front().buttons;
-            player->lastAppliedInput = player->inputs.front().inputSeq;
-            player->inputs.pop_front();
-        }
-        if (player->ship && *player->ship < controls.size() && controls[*player->ship])
-            controls[*player->ship]->buttons = player->buttons;
-    }
-}
-
 void rtype::Game::processDeaths()
 {
     auto &r = _engine.getRegistry();
-    auto &replicated = r.getComponents<Replicated>();
+    auto &identities = r.getComponents<rengine::NetworkIdentity>();
     auto const &lives = r.getComponents<rengine::Life>();
     auto const &ships = r.getComponents<PlayerShip>();
     auto const &bounties = r.getComponents<Bounty>();
     rtnp::EntityDestroy batch;
 
     for (std::size_t i : _dying) {
-        if (i >= replicated.size() || !replicated[i])
+        if (i >= identities.size() || !identities[i])
             continue;
         bool const killed = i < lives.size() && lives[i] && lives[i]->currentLife <= 0;
         if (i < ships.size() && ships[i] && _players[ships[i]->slot])
@@ -228,7 +218,7 @@ void rtype::Game::processDeaths()
                 sendStatus(*shooter);
             }
         }
-        batch.entities.push_back({replicated[i]->netId, killed ? rtnp::DestroyReason::Killed : rtnp::DestroyReason::Despawn});
+        batch.entities.push_back({identities[i]->netId, killed ? rtnp::DestroyReason::Killed : rtnp::DestroyReason::Despawn});
         r.killEntity(r.entityFromIndex(i));
         if (batch.entities.size() == rtnp::MAX_DESTROY_PER_MESSAGE) {
             broadcast(batch);
@@ -242,6 +232,7 @@ void rtype::Game::processDeaths()
 
 void rtype::Game::onShipDestroyed(Player &player)
 {
+    player.lastAppliedInput = lastInputSeq(player);
     player.ship.reset();
     if (player.left)
         return;
@@ -273,19 +264,17 @@ void rtype::Game::updatePlayers()
     }
 }
 
-void rtype::Game::updateWaves()
+bool rtype::Game::waveDue() const
 {
-    if (_wave >= WAVE_COUNT || _tick < _nextWaveTick)
-        return;
+    return _phase == Phase::Running && _wave < WAVE_COUNT && _tick >= _nextWaveTick;
+}
+
+std::uint32_t rtype::Game::startWave()
+{
     ++_wave;
     _nextWaveTick = _tick + WAVE_INTERVAL;
-
-    std::uniform_real_distribution<float> lane(60.f, rtnp::PLAYFIELD_HEIGHT - 60.f - FLYER_H);
-    std::uint32_t const count = std::min<std::uint32_t>(2 + _wave, 10);
-    float const speed = 3.f + 0.4f * static_cast<float>(_wave);
-    for (std::uint32_t i = 0; i < count; ++i)
-        spawnFlyer(rtnp::PLAYFIELD_WIDTH + 40.f + static_cast<float>(i % 5) * 120.f, lane(_rng), speed);
     broadcast(rtnp::GameEvent{.event = rtnp::GameEventType::WaveStart, .param = _wave});
+    return _wave;
 }
 
 void rtype::Game::checkEnd()
@@ -313,76 +302,19 @@ void rtype::Game::checkEnd()
     _phase = Phase::Over;
 }
 
-void rtype::Game::sendSnapshots()
-{
-    auto &r = _engine.getRegistry();
-    auto const &replicated = r.getComponents<Replicated>();
-    auto const &transforms = r.getComponents<rengine::Transform>();
-    auto const &velocities = r.getComponents<rengine::Velocity>();
-    auto const &lives = r.getComponents<rengine::Life>();
-    auto const &invincibles = r.getComponents<rengine::Invinsible>();
-    std::vector<std::pair<std::size_t, rtnp::EntityState>> states;
-
-    for (std::size_t i = 0; i < replicated.size() && i < transforms.size(); ++i) {
-        if (!replicated[i] || !transforms[i])
-            continue;
-        rtnp::EntityState s;
-        s.entityId = replicated[i]->netId;
-        s.type = replicated[i]->type;
-        s.variant = replicated[i]->variant;
-        s.flags = (i < invincibles.size() && invincibles[i]) ? rtnp::EntityFlags::INVULNERABLE : 0;
-        s.hp = (i < lives.size() && lives[i]) ? static_cast<std::uint8_t>(std::clamp(lives[i]->currentLife, 0, 255)) : 0;
-        s.x = rtnp::toPos(transforms[i]->position.x);
-        s.y = rtnp::toPos(transforms[i]->position.y);
-        if (i < velocities.size() && velocities[i]) {
-            s.vx = rtnp::toVel(velocities[i]->x);
-            s.vy = rtnp::toVel(velocities[i]->y);
-        }
-        states.emplace_back(i, s);
-        if (states.size() == rtnp::SNAPSHOT_MAX_ENTITIES)
-            break;
-    }
-
-    for (auto const &player : _players) {
-        if (!player || player->left || !_send)
-            continue;
-        // The local ship goes first, so it is always in part 0.
-        std::vector<rtnp::EntityState> ordered;
-        ordered.reserve(states.size());
-        for (auto const &[index, state] : states) {
-            if (player->ship && index == *player->ship)
-                ordered.insert(ordered.begin(), state);
-            else
-                ordered.push_back(state);
-        }
-        std::size_t const perPart = rtnp::SNAPSHOT_ENTITIES_PER_PART;
-        std::size_t const partCount = std::max<std::size_t>(1, (ordered.size() + perPart - 1) / perPart);
-        for (std::size_t part = 0; part < partCount; ++part) {
-            auto const first = ordered.begin() + static_cast<std::ptrdiff_t>(std::min(ordered.size(), part * perPart));
-            auto const last = ordered.begin() + static_cast<std::ptrdiff_t>(std::min(ordered.size(), (part + 1) * perPart));
-            _send(player->slot, rtnp::WorldSnapshot{
-                .serverTick = static_cast<std::uint32_t>(_engine.getTick()),
-                .lastInputSeq = player->lastAppliedInput,
-                .part = static_cast<std::uint8_t>(part),
-                .partCount = static_cast<std::uint8_t>(partCount),
-                .entities = std::vector<rtnp::EntityState>(first, last)});
-        }
-    }
-}
-
-rengine::entity_t rtype::Game::spawnReplicated(rtnp::EntityType type, std::uint8_t variant)
+rengine::entity_t rtype::Game::spawnReplicated(rtnp::EntityType type)
 {
     auto &r = _engine.getRegistry();
     rengine::entity_t e = r.spawnEntity();
 
-    r.addComponent(e, Replicated{.netId = _nextNetId++, .type = type, .variant = variant});
+    r.addComponent(e, rengine::NetworkIdentity(_nextNetId++, static_cast<std::uint8_t>(type)));
     return e;
 }
 
 void rtype::Game::spawnShip(Player &player, bool invulnerable)
 {
     auto &r = _engine.getRegistry();
-    rengine::entity_t ship = spawnReplicated(rtnp::EntityType::PlayerShip, player.slot);
+    rengine::entity_t ship = spawnReplicated(rtnp::EntityType::PlayerShip);
     float const laneY = 200.f + static_cast<float>(player.slot) * 200.f;
 
     r.addComponent(ship, rengine::Transform(120.f, laneY));
@@ -392,7 +324,7 @@ void rtype::Game::spawnShip(Player &player, bool invulnerable)
     r.addComponent(ship, rengine::Team(PLAYER_TEAM));
     r.addComponent(ship, rengine::KeepInWindow());
     r.addComponent(ship, PlayerShip{player.slot});
-    r.addComponent(ship, ShipControl{});
+    r.addComponent(ship, PlayerInput{.lastApplied = player.lastAppliedInput});
     if (invulnerable) {
         r.addComponent(ship, rengine::Invinsible());
         player.invulnerableUntil = _tick + INVULNERABILITY;
@@ -403,7 +335,7 @@ void rtype::Game::spawnShip(Player &player, bool invulnerable)
 void rtype::Game::spawnShot(FireRequest const &request)
 {
     auto &r = _engine.getRegistry();
-    rengine::entity_t shot = spawnReplicated(rtnp::EntityType::PlayerShot, 0);
+    rengine::entity_t shot = spawnReplicated(rtnp::EntityType::PlayerShot);
 
     r.addComponent(shot, rengine::Transform(request.muzzle.x, request.muzzle.y));
     r.addComponent(shot, rengine::Velocity(SHOT_SPEED, 0));
@@ -418,7 +350,7 @@ void rtype::Game::spawnShot(FireRequest const &request)
 void rtype::Game::spawnFlyer(float x, float y, float speed)
 {
     auto &r = _engine.getRegistry();
-    rengine::entity_t enemy = spawnReplicated(rtnp::EntityType::Flyer, 0);
+    rengine::entity_t enemy = spawnReplicated(rtnp::EntityType::Flyer);
 
     r.addComponent(enemy, rengine::Transform(x, y));
     r.addComponent(enemy, rengine::Velocity(-speed, 0));

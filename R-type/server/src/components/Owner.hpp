@@ -11,7 +11,6 @@
 #include <cstdint>
 
 namespace rtype {
-    // Player slot that fired this entity (used to credit kills).
     struct Owner {
         std::uint8_t slot;
     };

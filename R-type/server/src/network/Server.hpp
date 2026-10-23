@@ -45,6 +45,11 @@ namespace rtype
         // Async-signal-safe: only sets a flag read by the next tick.
         static void requestStop() { _stopRequested = true; }
 
+        // Run by NetworkReceiveSystem / NetworkSendSystem.
+        void receive(TimePoint now);
+        void deliver(TimePoint now);
+        void flush(TimePoint now);
+
     private:
         // DISCONNECT is sent 3 times, 50 ms apart (section 5).
         struct Farewell {
@@ -73,12 +78,10 @@ namespace rtype
         bool _stopping = false;
 
         void tick();
-        void receive(TimePoint now);
         void handleDatagram(asio::ip::udp::endpoint const &from, std::span<const std::uint8_t> data, TimePoint now);
         void handleHandshake(asio::ip::udp::endpoint const &from, rtnp::RawPacket const &raw, TimePoint now);
         void handleVersionMismatch(asio::ip::udp::endpoint const &from, rtnp::RawPacket const &raw,
             std::span<const std::uint8_t> data, TimePoint now);
-        void deliver(TimePoint now);
         void dispatch(Session &session, rtnp::Message const &message, TimePoint now);
         void maintain(TimePoint now);
         void processCloses(TimePoint now);

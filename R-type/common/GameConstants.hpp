@@ -8,9 +8,6 @@
 #ifndef GAMECONSTANTS_HPP_
 #define GAMECONSTANTS_HPP_
 
-// Sizes shared by the server (hitboxes) and the client (sprite scale), so
-// what you see is what collides. World units are pixels of the 1920x1080
-// playfield; sprites are drawn SPRITE_SCALE times their texture size.
 namespace rtype
 {
     inline constexpr float SPRITE_SCALE = 2.4f;

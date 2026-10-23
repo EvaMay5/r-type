@@ -20,9 +20,6 @@
 
 namespace rtype
 {
-    // Client side of RTNP: handshake (section 5), then a Connection to the
-    // server. Applies the same validation pipeline as the server to every
-    // datagram it receives, and mirrors the session state.
     class ServerConnection
     {
     public:
@@ -37,17 +34,12 @@ namespace rtype
         explicit ServerConnection(rengine::NetworkManager &net) : _net(net) {}
 
         bool connect(std::string const &host, std::string const &port, std::string name);
-        // Receives, resends the handshake, runs the Connection and sends. Once per tick.
         void update(TimePoint now);
-        // Next message allowed in the current state. Reliable messages that
-        // arrive in a state where they no longer apply are acked and skipped.
         std::optional<rtnp::Message> poll();
         void send(rtnp::Message const &message);
-        // Sends DISCONNECT 3 times, 50 ms apart (blocks ~100 ms).
         void disconnect(rtnp::Reason reason = rtnp::Reason::Quit);
 
         Status status() const { return _status; }
-        // Why the connection ended (handshake failure, reject, kick, timeout).
         std::string const &closeReason() const { return _closeReason; }
         rtnp::SessionState state() const { return _state; }
         void setState(rtnp::SessionState state) { _state = state; }

@@ -18,8 +18,10 @@
 #include "OnKeyPressed.hpp"
 #include "NetEntity.hpp"
 #include "PlayerShip.hpp"
+#include "NetworkReceiveSystem.hpp"
+#include "InputSendSystem.hpp"
+#include "RemoteInterpolationSystem.hpp"
 #include "ShipAnimationSystem.hpp"
-#include "ExtrapolationSystem.hpp"
 #include "BlinkSystem.hpp"
 
 using Key = sf::Keyboard::Key;
@@ -27,7 +29,6 @@ using rtnp::SessionState;
 
 namespace
 {
-    // The client uses every module; returns the network one for ServerConnection.
     rengine::NetworkManager &addModules(rengine::Engine &engine)
     {
         auto &network = engine.addModule<rengine::NetworkManager>();
@@ -50,7 +51,10 @@ rtype::Client::Client(ClientOptions options) :
 
     r.registerComponent<NetEntity>();
     r.registerComponent<PlayerShip>();
-    _engine.registerSystem(std::make_unique<ExtrapolationSystem>());
+    using rengine::SystemStage;
+    _engine.registerSystem(std::make_unique<NetworkReceiveSystem>(*this), SystemStage::PreUpdate);
+    _engine.registerSystem(std::make_unique<InputSendSystem>(*this), SystemStage::PreUpdate);
+    _engine.registerSystem(std::make_unique<RemoteInterpolationSystem>(_world), SystemStage::PreUpdate);
     _engine.registerSystem(std::make_unique<ShipAnimationSystem>());
     _engine.registerSystem(std::make_unique<BlinkSystem>());
 
@@ -69,11 +73,11 @@ int rtype::Client::run()
         return 84;
     _world.factory().createBackground();
     _banner = "connecting to " + _options.host + ":" + _options.port + "...";
-    _engine.run([this](rengine::Engine &) { tick(); });
+    _engine.run();
     return 0;
 }
 
-void rtype::Client::tick()
+void rtype::Client::receive()
 {
     auto const now = ServerConnection::Clock::now();
     auto const before = _server.state();
@@ -97,8 +101,6 @@ void rtype::Client::tick()
         _nextRoomListRequest.reset();
         _server.send(rtnp::RoomListRequest{});
     }
-    if (_server.state() == SessionState::InGame && _receivedSnapshot)
-        sendInput();
     updateTitle();
 }
 
@@ -164,9 +166,7 @@ void rtype::Client::onGameStart(rtnp::GameStart const &start)
     _receivedSnapshot = false;
     _nextInputSeq = 1;
     _inputHistory.clear();
-    // Assets are loaded once by the ResourceManager: nothing else to load.
     _server.send(rtnp::GameLoaded{});
-    // The server starts sending snapshots once every player is loaded.
     _server.setState(SessionState::InGame);
     _engine.getModule<rengine::SoundManager>().playMusic("music.wav");
 }
@@ -223,24 +223,14 @@ void rtype::Client::backToLobby()
     requestRoomList(ROOM_LIST_RETRY);
 }
 
-void rtype::Client::sendInput()
+bool rtype::Client::canSendInput() const
 {
-    auto const &input = _engine.getModule<rengine::InputManager>();
-    std::uint8_t buttons = 0;
+    return _server.status() != ServerConnection::Status::Closed && _server.state() == SessionState::InGame
+        && _receivedSnapshot;
+}
 
-    if (input.isKeyDown(Key::Up))
-        buttons |= rtnp::Buttons::UP;
-    if (input.isKeyDown(Key::Down))
-        buttons |= rtnp::Buttons::DOWN;
-    if (input.isKeyDown(Key::Left))
-        buttons |= rtnp::Buttons::LEFT;
-    if (input.isKeyDown(Key::Right))
-        buttons |= rtnp::Buttons::RIGHT;
-    if (input.isKeyDown(Key::Space))
-        buttons |= rtnp::Buttons::FIRE;
-    if (input.isKeyDown(Key::LShift))
-        buttons |= rtnp::Buttons::FORCE;
-
+void rtype::Client::sendInput(std::uint8_t buttons)
+{
     // Every packet repeats the last 8 inputs, newest first: up to 7 lost
     // packets in a row cost nothing.
     _inputHistory.push_front({_nextInputSeq++, buttons});

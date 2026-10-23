@@ -80,12 +80,11 @@ void rtype::ServerConnection::disconnect(rtnp::Reason reason)
         if (i > 0)
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         sendRaw(datagram);
-        _net.update(); // the socket is asynchronous: let it send now
+        _net.update();
     }
     closeWith(rtnp::reasonToString(reason));
 }
 
-// Same validation pipeline as the server (section 8), for S->C packets.
 void rtype::ServerConnection::handleDatagram(std::span<const std::uint8_t> data, TimePoint now)
 {
     rtnp::RawPacket raw;
@@ -111,7 +110,6 @@ void rtype::ServerConnection::handleDatagram(std::span<const std::uint8_t> data,
 
 void rtype::ServerConnection::handleHandshake(rtnp::Message const &message, TimePoint now)
 {
-    // Replies whose nonce is not ours are ignored.
     if (auto const *challenge = std::get_if<rtnp::ConnectChallenge>(&message)) {
         if (challenge->clientNonce != _nonce)
             return;
@@ -134,7 +132,6 @@ void rtype::ServerConnection::handleHandshake(rtnp::Message const &message, Time
 
 void rtype::ServerConnection::sendHandshake(TimePoint now)
 {
-    // Resends the last handshake packet: REQUEST until challenged, then RESPONSE.
     if (_cookie)
         sendRaw(rtnp::encodeStandalone(rtnp::ConnectResponse{.clientNonce = _nonce, .cookie = *_cookie, .name = _name}));
     else

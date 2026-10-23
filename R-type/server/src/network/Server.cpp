@@ -8,6 +8,11 @@
 #include <iostream>
 #include "Server.hpp"
 #include "Codec.hpp"
+#include "NetworkReceiveSystem.hpp"
+#include "PlayerControlSystem.hpp"
+#include "EnemySpawnSystem.hpp"
+#include "SnapshotSystem.hpp"
+#include "NetworkSendSystem.hpp"
 
 using asio::ip::udp;
 
@@ -19,6 +24,13 @@ rtype::Server::Server(std::uint16_t port) :
 {
     // Headless: the only module the server needs is the network.
     _engine.addModule<rengine::NetworkManager>();
+
+    using rengine::SystemStage;
+    _engine.registerSystem(std::make_unique<NetworkReceiveSystem>(*this), SystemStage::PreUpdate);
+    _engine.registerSystem(std::make_unique<PlayerControlSystem>(), SystemStage::PreUpdate);
+    _engine.registerSystem(std::make_unique<EnemySpawnSystem>(_game), SystemStage::PostUpdate);
+    _engine.registerSystem(std::make_unique<SnapshotSystem>(_game), SystemStage::PostUpdate);
+    _engine.registerSystem(std::make_unique<NetworkSendSystem>(*this), SystemStage::PostUpdate);
 }
 
 bool rtype::Server::run()
@@ -31,17 +43,19 @@ bool rtype::Server::run()
     return true;
 }
 
-// Runs before the engine systems: inputs received this tick move ships this tick.
+// Runs before the systems.
 void rtype::Server::tick()
 {
     TimePoint const now = Clock::now();
 
     if (_stopRequested && !_stopping)
         beginShutdown(now);
-    receive(now);
-    deliver(now);
     _lobby.update(now);
     _game.update();
+}
+
+void rtype::Server::flush(TimePoint now)
+{
     maintain(now);
     processCloses(now);
     sendFarewells(now);
