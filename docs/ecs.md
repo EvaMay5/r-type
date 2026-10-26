@@ -1,52 +1,6 @@
-# RFC: The Entity Component System
+# ECS (Entity Component System)
 
-```
-R-Type Team                                                 Epitech Paris
-Request for Comments: RTD-2                                  October 2026
-Category: Informational
-
-                    The R-Engine Entity Component System
-```
-
-## Status of This Memo
-
-This memo describes the Entity Component System (ECS) of R-Engine and lists
-the components and systems that exist today. Distribution of this memo is
-unlimited.
-
-## Abstract
-
-R-Engine stores the game world as entities, components and systems. An entity
-is only an identifier, a component is plain data attached to an entity, and a
-system is logic that runs on every entity having a given set of components.
-This memo describes how the data is stored, the `Registry` API, the rules a
-system follows, and the catalog of engine and game components and systems.
-
-## Table of Contents
-
-1. [Introduction](#1-introduction)
-2. [Conventions and Terminology](#2-conventions-and-terminology)
-3. [Storage Model](#3-storage-model)
-4. [Registry Interface](#4-registry-interface)
-5. [Writing a System](#5-writing-a-system)
-6. [Engine Components](#6-engine-components)
-7. [Engine Systems](#7-engine-systems)
-8. [Game Components and Systems](#8-game-components-and-systems)
-9. [Security Considerations](#9-security-considerations)
-10. [References](#10-references)
-
-## 1. Introduction
-
-What an entity *is* comes only from its components. The player is "an entity
-with a `Transform`, a `Sprite`, a `Velocity`, a `Life`, ...". A missile is "an
-entity with a `Transform`, a `Velocity`, a `HitBox`, a `Damages`, ...". There
-is no `Player` or `Missile` class: to change what an entity does, add or
-remove components.
-
-## 2. Conventions and Terminology
-
-The key words "MUST", "MUST NOT", "SHOULD", "SHOULD NOT" and "MAY" are to be
-interpreted as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
+R-Engine stores the game world as entities, components and systems.
 
 | Term | Meaning |
 |---|---|
@@ -55,7 +9,13 @@ interpreted as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 | System | Logic that runs every tick (or every frame) on all entities having some components. |
 | Tag | A component with no data, used only to mark entities. |
 
-## 3. Storage Model
+What an entity *is* comes only from its components. The player is "an entity
+with a `Transform`, a `Sprite`, a `Velocity`, a `Life`, ...". A missile is "an
+entity with a `Transform`, a `Velocity`, a `HitBox`, a `Damages`, ...". There
+is no `Player` or `Missile` class: to change what an entity does, add or
+remove components.
+
+## How the data is stored
 
 ```
                  entity 0     entity 1     entity 2     entity 3
@@ -73,7 +33,7 @@ HitBox      [ {34, 18}  ][ {36, 36}  ]
 
 All three are in `R-engine/core/src/ecs/`.
 
-## 4. Registry Interface
+## The registry
 
 | Function | What it does |
 |---|---|
@@ -86,15 +46,15 @@ All three are in `R-engine/core/src/ecs/`.
 | `killEntity(e)` | Removes all components of `e` and frees its ID. |
 | `entityFromIndex(i)` | Turns an array index back into an `entity_t`. |
 
-Rules:
+Things to keep in mind:
 
-1. A component type MUST be registered once before it is used.
-2. Because entity IDs are reused, an entity ID MUST NOT be sent over the
-   network. Replicated entities carry a `NetworkIdentity` whose `netId` is
-   never reused (see [RTNP-3](protocol.md)).
-3. Code MUST NOT keep an entity ID after the entity may have been killed.
+- A component type must be registered once before it is used.
+- Entity IDs are reused, so never send one over the network. Replicated
+  entities carry a `NetworkIdentity` whose `netId` is never reused (see the
+  [protocol](protocol.md)).
+- Don't keep an entity ID after the entity may have been killed.
 
-## 5. Writing a System
+## Writing a system
 
 A system derives from `rengine::ISystem` and overrides `operator()`. Every
 system follows the same pattern: get the arrays it needs, loop over the
@@ -119,15 +79,12 @@ void operator()(Engine &e) override
 }
 ```
 
-Rules:
+- Check the bounds of every array you read: arrays have different sizes.
+- Don't kill entities while looping over them. Collect them first, or publish
+  an event and let the owner destroy them.
+- Components hold data only. The logic goes in systems.
 
-1. A system MUST check the bounds of every array it reads: arrays have
-   different sizes.
-2. A system SHOULD NOT kill entities while it loops over them. It SHOULD
-   collect them first, or publish an event and let the owner destroy them.
-3. Components MUST hold data only. The logic MUST go in systems.
-
-## 6. Engine Components
+## Engine components
 
 **Core** components (`R-engine/core/src/components/`) are always registered.
 The others come with their module
@@ -153,7 +110,7 @@ was added.
 | `Interpolation` | graphics | `from`, `to`, `duration` | Interpolation |
 | `Controllable` | input | `speed` | Control |
 
-## 7. Engine Systems
+## Engine systems
 
 | System | From | Stage | Needs | What it does |
 |---|---|---|---|---|
@@ -161,17 +118,17 @@ was added.
 | `CollisionSystem` | core | Update | `HitBox` + `Transform` | Publishes a `CollisionEvent` for each pair of overlapping hitboxes. |
 | `LifeSystem` | core | Update | `Life`, `Damages`, `Heal`, `Team`, `Invinsible` | On each `CollisionEvent` between different teams, applies damages / heals, then publishes `DeathEvent` when a life reaches 0. |
 | `ControlSystem` | input | Update | `Controllable` + `Velocity` | Local keyboard control (offline games). |
-| `BackgroundScrollSystem` | graphics | Render | `ScrollingBackground` + `Sprite` | Slides the `textureRect` 1 pixel every `frameDuration` ms. The texture MUST have `setRepeated(true)`. |
+| `BackgroundScrollSystem` | graphics | Render | `ScrollingBackground` + `Sprite` | Slides the `textureRect` 1 pixel every `frameDuration` ms. The texture needs `setRepeated(true)`. |
 | `InterpolationSystem` | graphics | Render | `Transform` + `Interpolation` | Moves the position from `from` to `to` over `duration` seconds. |
 | `AnimationSystem` | graphics | Render | `Animation` + `Sprite` | Picks the current frame and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
 | `DrawSystem` | graphics | Render | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager` for visible sprites. |
 
-## 8. Game Components and Systems
+## Game components and systems
 
 Server (`R-type/server/src/`) and client (`R-type/client/src/`) components
 and systems are registered in each `Main.cpp` (the server's through
 `registerServerSystems()`). Their network role is described in
-[RTD-4](network.md).
+[Networking](network.md).
 
 | Name | Side | Kind | What it does |
 |---|---|---|---|
@@ -188,18 +145,5 @@ and systems are registered in each `Main.cpp` (the server's through
 | `LobbySystem` | client | PreUpdate | Repeats room requests (list, join / create, ready) every 500 ms; window title. |
 | `ShipAnimationSystem` | client | Update | Plays `tiltUp`, `tiltDown` or `idle` depending on the ship's last vertical move. |
 
-When a component or a system is added, the matching table in this memo MUST be
-updated (see [RTD-6](contributing.md)).
-
-## 9. Security Considerations
-
-The ECS is local to each program and is not exposed to the network. The only
-link is `NetworkIdentity`: Section 4 requires that entity IDs, which are
-reused, are never sent over the network, so a client cannot refer to a
-server entity by guessing its index.
-
-## 10. References
-
-- [RTD-1](architecture.md): Architecture (stages and system order).
-- [RTD-3](events.md): The Event Bus (`CollisionEvent`, `DeathEvent`).
-- [RTD-5](how-to.md): Developer Procedures (adding components and systems).
+When you add a component or a system, add it to the matching table on this
+page.

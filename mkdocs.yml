@@ -3,14 +3,14 @@ repo_url: https://github.com/EpitechPGE3-2026/G-ING-500-PAR-5-1-rtype-2
 docs_dir: docs
 
 nav:
-  - "RTD-0: Index": index.md
-  - "RTD-1: Architecture": architecture.md
-  - "RTD-2: ECS": ecs.md
-  - "RTD-3: Events": events.md
-  - "RTD-4: Networking": network.md
-  - "RTNP-3: Protocol": protocol.md
-  - "RTD-5: How-To": how-to.md
-  - "RTD-6: Contributing": contributing.md
+  - Home: index.md
+  - Architecture: architecture.md
+  - ECS: ecs.md
+  - Events: events.md
+  - Networking: network.md
+  - "Protocol (RFC)": protocol.md
+  - How-to guides: how-to.md
+  - Contributing: contributing.md
 
 markdown_extensions:
   - toc:

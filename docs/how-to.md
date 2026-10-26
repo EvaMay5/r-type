@@ -1,53 +1,10 @@
-# RFC: Developer Procedures
+# How-to guides
 
-```
-R-Type Team                                                 Epitech Paris
-Request for Comments: RTD-5                                  October 2026
-Category: Informational
+Short, practical tutorials for the most common tasks. They assume you know the
+[architecture](architecture.md) (modules, stages) and the [ECS](ecs.md)
+(entities, components, systems).
 
-                  R-Engine and R-Type Developer Procedures
-```
-
-## Status of This Memo
-
-This memo gives step-by-step procedures for the most common development
-tasks on R-Engine and R-Type. Distribution of this memo is unlimited.
-
-## Abstract
-
-Each section of this memo is one procedure: what to do, in which file, and
-what to check afterwards. The procedures assume the concepts of
-[RTD-1](architecture.md) (modules, stages) and [RTD-2](ecs.md) (entities,
-components, systems).
-
-## Table of Contents
-
-1. [Introduction](#1-introduction)
-2. [Conventions](#2-conventions)
-3. [Create an Entity](#3-create-an-entity)
-4. [Add a New Component](#4-add-a-new-component)
-5. [Add a New System](#5-add-a-new-system)
-6. [Load Assets](#6-load-assets)
-7. [Add an Animation](#7-add-an-animation)
-8. [Add a Scrolling Background](#8-add-a-scrolling-background)
-9. [React to a Key](#9-react-to-a-key)
-10. [Play Music and Sound Effects](#10-play-music-and-sound-effects)
-11. [Write an Engine Module](#11-write-an-engine-module)
-12. [Add a Networked Entity Type](#12-add-a-networked-entity-type)
-13. [Security Considerations](#13-security-considerations)
-14. [References](#14-references)
-
-## 1. Introduction
-
-The procedures are short on purpose: they show the minimal working code and
-point to the memo that explains why.
-
-## 2. Conventions
-
-The key words "MUST", "MUST NOT", "SHOULD", "SHOULD NOT" and "MAY" are to be
-interpreted as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
-
-## 3. Create an Entity
+## Create an entity
 
 ```cpp
 rengine::Registry &r = engine.getRegistry();
@@ -62,15 +19,15 @@ r.addComponent(enemy, rengine::Life(3));
 ```
 
 With a `Transform` and a `Sprite` it is drawn. With a `Velocity` it moves.
-With a `HitBox` it collides. The behavior is chosen by choosing the
+With a `HitBox` it collides. You choose the behavior by choosing the
 components.
 
-In R-Type, gameplay entities MUST be created only by the **server**
+In R-Type, gameplay entities are created only by the **server**
 (`R-type/server/src/GameServer.cpp`), without any `Sprite`. The client creates
 the visual entity when it first sees it in a snapshot (`GameClient::spawn()`
 in `R-type/client/src/GameClient.cpp`).
 
-## 4. Add a New Component
+## Add a new component
 
 1. Create a struct with data only:
 
@@ -98,12 +55,12 @@ in `R-type/client/src/GameClient.cpp`).
    | Module component | the module's constructor |
    | Game component | `GameServer`'s constructor on the server, the client's `Main.cpp` on the client: `r.registerComponent<rtype::Score>();` |
 
-4. Add it to the tables of [RTD-2](ecs.md).
+4. Add it to the tables of the [ECS page](ecs.md).
 
 Using a component that was never registered throws `std::out_of_range` from
 `getComponents`.
 
-## 5. Add a New System
+## Add a new system
 
 1. Create a class that derives from `rengine::ISystem` and overrides
    `operator()`:
@@ -136,12 +93,12 @@ Using a component that was never registered throws `std::out_of_range` from
 
 3. A system that needs a module gets it with
    `e.getModule<rengine::GraphicsManager>()`.
-4. Add it to the tables of [RTD-2](ecs.md).
+4. Add it to the tables of the [ECS page](ecs.md).
 
 Systems run in registration order inside a stage (see
-[RTD-1, Section 5.3](architecture.md#53-system-order)).
+[System order](architecture.md#system-order)).
 
-## 6. Load Assets
+## Load assets
 
 ```cpp
 auto &res = engine.getModule<rengine::ResourceManager>();
@@ -154,15 +111,14 @@ Each file is loaded only once; the next calls return the cached one.
 
 Paths are relative to the root given to the module
 (`addModule<rengine::ResourceManager>("assets")`), before and after `run()`.
-The client MUST be started from the root of the repository so `assets/` is
-found.
+Start the client from the root of the repository so `assets/` is found.
 
 | Missing file | Result |
 |---|---|
 | Texture | A magenta square, and an SFML error in the terminal. |
 | Sound or font | `getSoundBuffer` / `getFont` throw `std::runtime_error`. |
 
-## 7. Add an Animation
+## Add an animation
 
 An `AnimationSet` is a map of named clips. A clip is a list of rectangles in
 the spritesheet.
@@ -178,12 +134,12 @@ auto anims = std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet
 r.addComponent(entity, rengine::Animation(anims, "fly"));
 ```
 
-1. To change the clip from a system:
-   `rengine::AnimationSystem::play(*animation, "tiltUp");`.
-2. All entities of the same kind SHOULD share the same `AnimationSet` (it is a
-   `shared_ptr`).
+- To change the clip from a system:
+  `rengine::AnimationSystem::play(*animation, "tiltUp");`.
+- All entities of the same kind should share the same `AnimationSet` (it is a
+  `shared_ptr`).
 
-## 8. Add a Scrolling Background
+## Add a scrolling background
 
 ```cpp
 auto &bgTexture = res.getTexture("background.png");
@@ -201,7 +157,7 @@ The sprite never moves. `BackgroundScrollSystem` slides the `textureRect`
 moves left. Because the texture is repeated, the part past the right edge
 shows the start of the image again. A smaller `frameDuration` scrolls faster.
 
-## 9. React to a Key
+## React to a key
 
 | Need | Method |
 |---|---|
@@ -220,12 +176,12 @@ engine.getEventBus().subscribe<rengine::OnKeyPressed>([&](const rengine::OnKeyPr
 });
 ```
 
-In R-Type, the client MUST NOT move gameplay entities by itself:
+In R-Type, the client never moves gameplay entities by itself:
 `InputSendSystem` turns the held keys into the `Keys` byte of an `Input`
-packet ([RTNP-3, Section 6.4](protocol.md#64-input-3-c-s)), and the server
-moves the ship.
+packet ([protocol](protocol.md#64-input-3-c-s)), and the server moves the
+ship.
 
-## 10. Play Music and Sound Effects
+## Play music and sound effects
 
 | | Music | Sound effect |
 |---|---|---|
@@ -247,12 +203,12 @@ sound.play({.buffer = shoot});
 sound.play({.buffer = shoot, .volume = 60.f, .pitch = 1.2f});
 ```
 
-1. Calling `playMusic` again replaces the current music. `stopMusic()` stops
-   it, `stopAll()` stops everything.
-2. Music SHOULD use `.ogg` rather than `.wav`: same quality, files about ten
-   times smaller.
+- Calling `playMusic` again replaces the current music. `stopMusic()` stops
+  it, `stopAll()` stops everything.
+- Prefer `.ogg` to `.wav` for music: same quality, files about ten times
+  smaller.
 
-## 11. Write an Engine Module
+## Write an engine module
 
 A module adds an optional capability to the engine. Example: an FPS counter.
 
@@ -281,17 +237,17 @@ namespace rengine {
 3. Link `r-engine-stats` and add it:
    `engine.addModule<rengine::StatsModule>(true);`.
 4. Override only the hooks it needs (see
-   [RTD-1, Section 4.3](architecture.md#43-module-hooks)).
+   [Module hooks](architecture.md#module-hooks)).
 
-The module MUST NOT depend on anything in `R-type/`.
+A module never depends on anything in `R-type/`.
 
-## 12. Add a Networked Entity Type
+## Add a networked entity type
 
 Example: a new enemy that both sides must know.
 
 1. **Protocol.** Add the id to `rtype::net::EntityType`
-   (`R-type/common/src/Protocol.hpp`) and to the registry in
-   [RTNP-3, Section 13.4](protocol.md#134-entity-types).
+   (`R-type/common/src/Protocol.hpp`) and to the
+   [entity types table of the protocol](protocol.md#134-entity-types).
 2. **Server.** Add a `GameServer::spawnXxx()` that calls
    `spawnReplicated(type)` and adds the gameplay components (`Transform`,
    `Velocity`, `HitBox`, `Life`, `Team`...). Destroy it with
@@ -303,16 +259,3 @@ Nothing else is needed: the snapshot already carries every entity with a
 `NetworkIdentity`, and an entity missing from a snapshot disappears on the
 client. Adding an entity type does not change the wire format, so the
 protocol `VERSION` does not change.
-
-## 13. Security Considerations
-
-The procedures in Sections 3 and 9 keep every gameplay decision on the
-server. A procedure that lets the client create or move gameplay entities by
-itself would let a modified client cheat, and MUST NOT be added.
-
-## 14. References
-
-- [RTD-1](architecture.md): Architecture.
-- [RTD-2](ecs.md): The Entity Component System.
-- [RTD-3](events.md): The Event Bus.
-- [RTNP-3](protocol.md): The R-Type Network Protocol, Version 3.
