@@ -9,6 +9,7 @@
 #define POSITIONSYSTEM_HPP_
 
 #include "ISystem.hpp"
+#include "Engine.hpp"
 #include "Registry.hpp"
 #include "Transform.hpp"
 #include "Velocity.hpp"
@@ -50,7 +51,8 @@ namespace rengine
                     auto const &hitbox = hitboxes[i];
                     if (!hitbox)
                         continue;
-                    auto [width, height] = e.getGraphicsManager().window().getSize();
+                    float width = e.getConfig().width;
+                    float height = e.getConfig().height;
                     auto [sizeX, sizeY] = hitbox->getGlobalBounds().size;
                     if (transform->position.x + sizeX > width) {
                         if (keep)

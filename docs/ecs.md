@@ -82,7 +82,9 @@ All in `R-engine/src/components/`, registered automatically by the engine.
 | `Heal` | `amount` added to what it touches | Life |
 | `Team` | `id`; entities of the same team don't hurt each other | Life |
 | `ScrollingBackground` | `frameDuration` (ms between two 1-pixel steps) | BackgroundScroll |
-| `KeepInWindow` | none (tag) | not used by any system yet |
+| `KeepInWindow` | none (tag) | Position |
+| `NetworkIdentity` | `netId`, `type`: same id on server and clients | game network systems |
+| `Interpolation` | `from`, `to`, `duration` | Interpolation |
 
 ## Engine systems
 
@@ -92,17 +94,22 @@ All in `R-engine/src/systems/`, registered automatically, in this order.
 |---|---|---|
 | `ControlSystem` | `Controllable` + `Velocity` | Reads the arrow keys and sets the velocity to `direction × speed`. |
 | `BackgroundScrollSystem` | `ScrollingBackground` + `Sprite` | Moves the sprite's `textureRect` 1 pixel to the right every `frameDuration` ms, and goes back to 0 at the end of the image. The texture must have `setRepeated(true)`. |
-| `DrawSystem` | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager`. |
 | `PositionSystem` | `Transform` + `Velocity` | Adds the velocity to the position. |
+| `InterpolationSystem` | `Transform` + `Interpolation` | Moves the position from `from` to `to` over `duration` seconds. |
 | `AnimationSystem` | `Animation` + `Sprite` | Picks the current frame from the clock and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
 | `CollisionSystem` | `HitBox` + `Transform` | Tests every pair of hitboxes and publishes a `CollisionEvent` for each overlap. |
 | `LifeSystem` | `Life`, `Damages`, `Heal`, `Team` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
+| `DrawSystem` | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager` (`Render` stage). |
 
 ## Game components and systems
 
-In `R-type/src/`, registered in `Main.cpp`.
+Server (`R-type/server/src/`) and client (`R-type/client/src/`), registered in each
+`Main.cpp`. See [Networking](network.md) for the network systems.
 
-| Name | Kind | What it does |
-|---|---|---|
-| `PlayerShip` | component (tag) | Marks the player's ship. |
-| `ShipAnimationSystem` | system | Plays `tiltUp`, `tiltDown` or `idle` depending on the ship's vertical velocity. |
+| Name | Side | Kind | What it does |
+|---|---|---|---|
+| `PlayerInput` | server | component | Last keys received for this ship, latched Shoot press, speed. |
+| `PlayerControlSystem` | server | system | `PlayerInput` → `Velocity`, fires missiles. |
+| `EnemySpawnSystem` | server | system | Spawns enemies on the right, destroys those off the left. |
+| `PlayerShip` | client | component (tag) | Marks a player's ship. |
+| `ShipAnimationSystem` | client | system | Plays `tiltUp`, `tiltDown` or `idle` depending on the ship's last vertical move. |

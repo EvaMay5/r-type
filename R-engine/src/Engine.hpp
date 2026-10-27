@@ -8,6 +8,7 @@
 #ifndef ENGINE_HPP_
     #define ENGINE_HPP_
 
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -29,7 +30,14 @@ namespace rengine
         unsigned int height = 600;
         unsigned int tickRate = 60;
         bool vsync = true;
+        bool headless = false;
         std::filesystem::path assetsRoot = "assets";
+    };
+    enum class SystemStage {
+        PreUpdate,
+        Update,
+        PostUpdate,
+        Render,
     };
 
     class Engine
@@ -46,7 +54,7 @@ namespace rengine
         void run(UpdateCallback const &update = {});
         void quit();
 
-        void registerSystem(std::unique_ptr<ISystem> system);
+        void registerSystem(std::unique_ptr<ISystem> system, SystemStage stage = SystemStage::Update);
 
         EngineConfig const &getConfig() const { return _config; }
         Registry &getRegistry() { return _registry; }
@@ -66,7 +74,7 @@ namespace rengine
         InputManager _inputManager;
         NetworkManager _networkManager;
         SoundManager _soundManager;
-        std::vector<std::unique_ptr<ISystem>> _systems;
+        std::array<std::vector<std::unique_ptr<ISystem>>, 4> _systems;
         bool _started = false;
         bool _running = false;
 

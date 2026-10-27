@@ -9,6 +9,7 @@
 #define RESOURCEMANAGER_HPP_
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <SFML/Audio/SoundBuffer.hpp>
@@ -32,7 +33,7 @@ namespace rengine
         std::filesystem::path resolve(std::filesystem::path const &path) const;
 
         sf::Texture &getTexture(std::string const &path);
-        sf::Texture &getDefaultTexture() { return _defaultTexture; };
+        sf::Texture &getDefaultTexture();
         sf::SoundBuffer &getSoundBuffer(std::string const &path);
         sf::Font &getFont(std::string const &path);
 
@@ -40,7 +41,7 @@ namespace rengine
         Engine &_engine;
         std::filesystem::path _root;
         std::unordered_map<std::string, sf::Texture> _textures;
-        sf::Texture _defaultTexture;
+        std::optional<sf::Texture> _defaultTexture;
         std::unordered_map<std::string, sf::SoundBuffer> _soundBuffers;
         std::unordered_map<std::string, sf::Font> _fonts;
 
