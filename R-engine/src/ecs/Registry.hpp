@@ -109,6 +109,13 @@ namespace rengine {
             return _currentLevel;
         }
 
+        void clearLevel() {
+            while (_levelEntities.size() > 0) {
+                killEntity(entityFromIndex(_levelEntities.back()));
+                _levelEntities.pop_back();
+            }
+        }
+
     private:
         std::reference_wrapper<Engine> _engine;
         std::unordered_map<std::type_index, std::any> _components_arrays;
@@ -118,13 +125,6 @@ namespace rengine {
         std::vector<std::function<void(Engine &)>> _levels;
         std::size_t _currentLevel;
         std::vector<std::size_t> _levelEntities;
-
-        void clearLevel() {
-            while (_levelEntities.size() > 0) {
-                killEntity(entityFromIndex(_levelEntities.back()));
-                _levelEntities.pop_back();
-            }
-        }
     };
 }
 

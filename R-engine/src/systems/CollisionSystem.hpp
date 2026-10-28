@@ -53,9 +53,11 @@ namespace rengine
                 const auto &t2 = transforms[j];
                 if (!t1 || !t2)
                     return;
-                hitbox1->setPosition(t1->position);
-                hitbox2->setPosition(t2->position);
-                if (hitbox1->getGlobalBounds().findIntersection(hitbox2->getGlobalBounds()))
+                std::visit([&](auto &s) { s.setPosition(t1->position); }, hitbox1->shape);
+                std::visit([&](auto &s) { s.setPosition(t2->position); }, hitbox2->shape);
+                auto bounds1 = std::visit([](const auto &s) { return s.getGlobalBounds(); }, hitbox1->shape);
+                auto bounds2 = std::visit([](const auto &s) { return s.getGlobalBounds(); }, hitbox2->shape);
+                if (bounds1.findIntersection(bounds2))
                     e.getEventBus().publish<CollisionEvent>(CollisionEvent{.e1 = e.getRegistry().entityFromIndex(i),
                         .e2 = e.getRegistry().entityFromIndex(j)});
             }

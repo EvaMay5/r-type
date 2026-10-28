@@ -29,13 +29,13 @@ namespace rtype
         static constexpr unsigned int SPAWN_INTERVAL = 90;
         static constexpr float ENEMY_SIZE = 36.f;
 
-        EnemySpawnSystem(GameServer &server) : _server(server), _maxEnemiesCount(3), _nbEnemies(0) {
+        EnemySpawnSystem(GameServer &server) : _server(server), _maxEnemiesCount(3), _nbEnemies(0), _lost(false) {
             _server.getEngine().getEventBus().subscribe<rengine::LevelWon>([this](rengine::LevelWon const &e) {
                 _maxEnemiesCount += 2;
                 _nbEnemies = 0;
             });
             _server.getEngine().getEventBus().subscribe<rengine::LevelLost>([this](rengine::LevelLost const &e) {
-                _maxEnemiesCount = 0;
+                _lost = true;
             });
         }
         ~EnemySpawnSystem() = default;
@@ -56,6 +56,8 @@ namespace rtype
 
         void operator()(rengine::Engine &e) override
         {
+            if (_lost)
+                return;
             checkAllEnemiesDead();
             despawnOffscreen(e);
             if (++_ticks < SPAWN_INTERVAL || _nbEnemies >= _maxEnemiesCount)
@@ -73,6 +75,7 @@ namespace rtype
         std::mt19937 _rng{std::random_device{}()};
         std::size_t _maxEnemiesCount;
         std::size_t _nbEnemies;
+        bool _lost;
 
         void despawnOffscreen(rengine::Engine &e)
         {

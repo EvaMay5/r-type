@@ -17,16 +17,6 @@ namespace rengine {
 
         HitBox(float radius) : shape(sf::CircleShape(radius)) {};
         HitBox(float width, float height) : shape(sf::RectangleShape({width, height})) {};
-
-        void setPosition(sf::Vector2f pos)
-        {
-            std::visit([&](auto &s) { s.setPosition(pos); }, shape);
-        }
-
-        sf::FloatRect getGlobalBounds() const
-        {
-            return std::visit([](const auto &s) { return s.getGlobalBounds(); }, shape);
-        }
     };
 }
 
