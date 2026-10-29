@@ -2,13 +2,23 @@
   "name": "rtype",
   "version-string": "0.1.0",
   "dependencies": [
-    "asio",
-    {
-      "name": "sfml",
-      "features": [
-        "audio",
-        "graphics"
+    "asio"
+  ],
+  "default-features": [
+    "client"
+  ],
+  "features": {
+    "client": {
+      "description": "SFML client (window, graphics, audio). Not needed for the headless server.",
+      "dependencies": [
+        {
+          "name": "sfml",
+          "features": [
+            "audio",
+            "graphics"
+          ]
+        }
       ]
     }
-  ]
+  }
 }

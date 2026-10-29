@@ -10,7 +10,7 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <SFML/System/Vector2.hpp>
+#include "Vector2.hpp"
 #include "Protocol.hpp"
 
 namespace rtype
@@ -19,7 +19,7 @@ namespace rtype
     constexpr float SHIP_HITBOX_W = 34.f;
     constexpr float SHIP_HITBOX_H = 18.f;
 
-    inline sf::Vector2f applyMove(sf::Vector2f pos, std::uint8_t keys, sf::Vector2f area)
+    inline rengine::Vector2f applyMove(rengine::Vector2f pos, std::uint8_t keys, rengine::Vector2f area)
     {
         if (keys & net::Left) pos.x -= SHIP_SPEED;
         if (keys & net::Right) pos.x += SHIP_SPEED;

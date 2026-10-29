@@ -32,7 +32,7 @@ namespace rtype
             auto const &inputs = e.getRegistry().getComponents<PlayerInput>();
             net::SnapshotPacket snapshot{.tick = _tick++, .ackInput = 0, .entities = {}};
 
-            if (_server.clients().empty())
+            if (!_server.isPlaying())
                 return;
             for (std::size_t i = 0; i < ids.size() && i < transforms.size(); ++i) {
                 if (!ids[i] || !transforms[i])
@@ -49,6 +49,8 @@ namespace rtype
                 _warned = true;
             }
             for (auto const &client : _server.clients()) {
+                if (!client.inGame)
+                    continue;
                 auto const ship = client.ship;
                 snapshot.ackInput = ship && *ship < inputs.size() && inputs[*ship] ? inputs[*ship]->lastApplied : 0;
                 _server.sendTo(client.endpoint, net::encode(snapshot));

@@ -6,7 +6,9 @@
 */
 
 #include <cmath>
+#include <algorithm>
 #include <iostream>
+#include <sstream>
 #include <unordered_set>
 #include "GameClient.hpp"
 #include "Interpolation.hpp"
@@ -15,6 +17,11 @@
 #include "PlayerShip.hpp"
 #include "Sprite.hpp"
 #include "Transform.hpp"
+#include "ResourceManager.hpp"
+#include "SoundManager.hpp"
+#include "GraphicsManager.hpp"
+#include "NetworkManager.hpp"
+#include "OnKeyPressed.hpp"
 
 namespace
 {
@@ -27,10 +34,10 @@ namespace
 
 rtype::GameClient::GameClient(rengine::Engine &engine) :
     _engine(engine),
-    _playerTexture(engine.getRessourceManager().getTexture("assets/player.gif")),
-    _enemyTexture(engine.getRessourceManager().getTexture("assets/enemy.gif")),
-    _missileTexture(engine.getRessourceManager().getTexture("assets/missile.png")),
-    _shootSound(engine.getRessourceManager().getSoundBuffer("assets/CMN.BD_00013.wav")),
+    _playerTexture(engine.getModule<rengine::ResourceManager>().getTexture("player.gif")),
+    _enemyTexture(engine.getModule<rengine::ResourceManager>().getTexture("enemy.gif")),
+    _missileTexture(engine.getModule<rengine::ResourceManager>().getTexture("missile.png")),
+    _shootSound(engine.getModule<rengine::ResourceManager>().getSoundBuffer("CMN.BD_00013.wav")),
     _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"idle",     rengine::AnimationClip(SHIP_W, SHIP_H, {{2, SHIP_ROW}}, 0)},
         {"tiltUp",   rengine::AnimationClip(SHIP_W, SHIP_H, {{3, SHIP_ROW}, {4, SHIP_ROW}}, 300, false)},
@@ -39,17 +46,32 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _enemyAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
     }))
-{}
-
-void rtype::GameClient::onWelcome(std::uint32_t shipNetId)
 {
-    if (!_localNetId)
-        std::cout << "[Client] connected, ship netId " << shipNetId << std::endl;
-    _localNetId = shipNetId;
+    _engine.getEventBus().subscribe<rengine::OnKeyPressed>([this](rengine::OnKeyPressed const &e) {
+        if (e.event.code == sf::Keyboard::Key::Enter)
+            toggleReady();
+        else if (e.event.code == sf::Keyboard::Key::Escape)
+            _engine.quit();
+    });
+}
+
+void rtype::GameClient::onWelcome(std::uint32_t clientId)
+{
+    if (!_clientId)
+        std::cout << "[Client] connected as client " << clientId << std::endl;
+    _clientId = clientId;
     touch();
 }
 
 void rtype::GameClient::resetConnection()
+{
+    resetWorld();
+    _clientId.reset();
+    _room.reset();
+    _wantReady = false;
+}
+
+void rtype::GameClient::resetWorld()
 {
     if (_localShip)
         killEntity(*_localShip);
@@ -64,6 +86,103 @@ void rtype::GameClient::resetConnection()
     _lastSnapshotTick.reset();
 }
 
+void rtype::GameClient::onRoomList(net::RoomListPacket const &list)
+{
+    if (_room)
+        return;
+    auto &network = _engine.getModule<rengine::NetworkManager>();
+    for (auto const &room : list.rooms) {
+        if (room.phase == net::RoomPhase::Waiting && room.players < room.maxPlayers) {
+            network.send(net::encode(net::RoomJoinPacket{room.roomId}));
+            return;
+        }
+    }
+    if (list.rooms.empty()) {
+        network.send(net::encode(net::RoomCreatePacket{static_cast<std::uint8_t>(net::MAX_PLAYERS)}));
+        return;
+    }
+    _banner = "the room is full or in game, waiting...";
+}
+
+void rtype::GameClient::onRoomState(net::RoomStatePacket const &state)
+{
+    auto const me = std::find_if(state.members.begin(), state.members.end(),
+        [this](net::RoomMember const &m) { return m.clientId == _clientId; });
+    if (me == state.members.end())
+        return;
+    bool const wasPlaying = _room && _room->phase == net::RoomPhase::InGame;
+
+    _room = state;
+    _banner.clear();
+    if (state.phase == net::RoomPhase::InGame && me->shipNetId != 0 && _localNetId != me->shipNetId) {
+        resetWorld();
+        _localNetId = me->shipNetId;
+    } else if (state.phase == net::RoomPhase::Waiting && wasPlaying) {
+        std::cout << "[Client] game over" << std::endl;
+        resetWorld();
+        _wantReady = false;
+    }
+}
+
+void rtype::GameClient::onRoomError(net::RoomErrorPacket const &error)
+{
+    switch (error.code) {
+        case net::RoomErrorCode::RoomFull: _banner = "room full"; break;
+        case net::RoomErrorCode::GameInProgress: _banner = "game in progress, waiting..."; break;
+        case net::RoomErrorCode::TooManyRooms: _banner = "a room already exists, joining it..."; break;
+        default: _banner = "lobby error"; break;
+    }
+}
+
+void rtype::GameClient::toggleReady()
+{
+    if (!_room || _room->phase != net::RoomPhase::Waiting)
+        return;
+    _wantReady = !_wantReady;
+    _nextLobbyRequest = {};
+}
+
+void rtype::GameClient::updateLobby()
+{
+    auto const now = Clock::now();
+
+    updateTitle();
+    if (!isConnected() || now < _nextLobbyRequest)
+        return;
+    _nextLobbyRequest = now + LOBBY_RETRY;
+    auto &network = _engine.getModule<rengine::NetworkManager>();
+    if (!_room)
+        network.send(net::encode(net::PacketType::RoomListRequest));
+    else if (_room->phase == net::RoomPhase::Waiting)
+        network.send(net::encode(net::ReadyPacket{_wantReady}));
+}
+
+void rtype::GameClient::updateTitle()
+{
+    std::ostringstream title;
+
+    title << "R-Type";
+    if (!isConnected()) {
+        title << " | connecting...";
+    } else if (!_room) {
+        title << " | looking for a room";
+    } else if (_room->phase == net::RoomPhase::Waiting) {
+        std::size_t ready = 0;
+        for (auto const &m : _room->members)
+            ready += m.ready;
+        title << " | room " << _room->roomId << ": " << _room->members.size() << "/" << int(_room->maxPlayers)
+              << " players, " << ready << " ready | Enter: " << (_wantReady ? "not ready" : "ready");
+    } else {
+        title << " | in game" << (_localShip ? "" : " (destroyed)");
+    }
+    if (!_banner.empty())
+        title << " | " << _banner;
+    if (title.str() != _title) {
+        _title = title.str();
+        _engine.getModule<rengine::GraphicsManager>().setTitle(_title);
+    }
+}
+
 bool rtype::GameClient::shouldSendConnect()
 {
     auto const now = Clock::now();
@@ -76,6 +195,8 @@ bool rtype::GameClient::shouldSendConnect()
 
 void rtype::GameClient::applySnapshot(net::SnapshotPacket const &snapshot)
 {
+    if (!_localNetId)
+        return;
     if (_lastSnapshotTick && static_cast<std::int32_t>(snapshot.tick - *_lastSnapshotTick) <= 0)
         return;
     _lastSnapshotTick = snapshot.tick;
@@ -87,7 +208,7 @@ void rtype::GameClient::applySnapshot(net::SnapshotPacket const &snapshot)
     if (!_renderTime || std::abs(*_renderTime - (time - INTERPOLATION_DELAY)) > RENDER_RESYNC)
         _renderTime = time - INTERPOLATION_DELAY;
     for (auto const &state : snapshot.entities) {
-        sf::Vector2f const position{state.x, state.y};
+        rengine::Vector2f const position{state.x, state.y};
         seen.insert(state.netId);
         if (state.netId == _localNetId) {
             if (!_localShip) {
@@ -121,7 +242,7 @@ void rtype::GameClient::predict(std::uint32_t sequence, std::uint8_t keys)
     moveEntity(*_localShip, _predicted);
 }
 
-void rtype::GameClient::reconcile(sf::Vector2f server, std::uint32_t ackInput)
+void rtype::GameClient::reconcile(rengine::Vector2f server, std::uint32_t ackInput)
 {
     while (!_pendingInputs.empty() && static_cast<std::int32_t>(_pendingInputs.front().first - ackInput) <= 0)
         _pendingInputs.pop_front();
@@ -156,7 +277,7 @@ void rtype::GameClient::updateRemotes(float dt)
             ++it;
             continue;
         }
-        sf::Vector2f position = samples.front().position;
+        rengine::Vector2f position = samples.front().position;
         if (samples.size() >= 2) {
             auto const &[t0, p0] = samples[0];
             auto const &[t1, p1] = samples[1];
@@ -170,13 +291,12 @@ void rtype::GameClient::updateRemotes(float dt)
     }
 }
 
-sf::Vector2f rtype::GameClient::area() const
+rengine::Vector2f rtype::GameClient::area() const
 {
-    auto const &config = _engine.getConfig();
-    return {static_cast<float>(config.width), static_cast<float>(config.height)};
+    return _engine.getConfig().worldSize;
 }
 
-void rtype::GameClient::moveEntity(std::size_t entity, sf::Vector2f position)
+void rtype::GameClient::moveEntity(std::size_t entity, rengine::Vector2f position)
 {
     auto &interpolations = _engine.getRegistry().getComponents<rengine::Interpolation>();
 
@@ -192,7 +312,7 @@ void rtype::GameClient::killEntity(std::size_t entity)
     r.killEntity(r.entityFromIndex(entity));
 }
 
-std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type, sf::Vector2f position)
+std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type, rengine::Vector2f position)
 {
     auto &r = _engine.getRegistry();
     rengine::entity_t e = r.spawnEntity();
@@ -212,10 +332,10 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type, 
             break;
         case net::EntityType::PlayerMissile:
             r.addComponent(e, rengine::Sprite(_missileTexture));
-            _engine.getSoundManager().play({.buffer = _shootSound, .volume = 20.f, .pitch = 1.2f});
+            _engine.getModule<rengine::SoundManager>().play({.buffer = _shootSound, .volume = 20.f, .pitch = 1.2f});
             break;
         default:
-            r.addComponent(e, rengine::Sprite(_engine.getRessourceManager().getDefaultTexture()));
+            r.addComponent(e, rengine::Sprite(_engine.getModule<rengine::ResourceManager>().getDefaultTexture()));
             break;
     }
     return e;

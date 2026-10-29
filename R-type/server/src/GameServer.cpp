@@ -22,9 +22,11 @@
 #include "DeathEvent.hpp"
 #include "LevelLost.hpp"
 #include "LevelWon.hpp"
+#include "NetworkManager.hpp"
 
 rtype::GameServer::GameServer(rengine::Engine &engine) : _engine(engine)
 {
+    _engine.getRegistry().registerComponent<PlayerInput>();
     _engine.getEventBus().subscribe<rengine::DeathEvent>([this](rengine::DeathEvent const &e) {
         destroy(e.entity);
     });
@@ -45,20 +47,24 @@ rtype::GameServer::Client *rtype::GameServer::findClient(Endpoint const &endpoin
     return it == _clients.end() ? nullptr : &*it;
 }
 
+rtype::GameServer::Client *rtype::GameServer::findClient(std::uint32_t id)
+{
+    auto it = std::find_if(_clients.begin(), _clients.end(), [id](Client const &c) { return c.id == id; });
+    return it == _clients.end() ? nullptr : &*it;
+}
+
 rtype::GameServer::Client *rtype::GameServer::addClient(Endpoint const &endpoint)
 {
-    if (_clients.size() >= net::MAX_PLAYERS)
+    if (_clients.size() >= net::MAX_CLIENTS)
         return nullptr;
-    std::size_t ship = spawnShip(_clients.size());
-    auto const &ids = _engine.getRegistry().getComponents<rengine::NetworkIdentity>();
     _clients.push_back(Client{
         .endpoint = endpoint,
-        .shipNetId = ids[ship]->netId,
-        .ship = ship,
+        .id = _nextClientId++,
         .lastSequence = std::nullopt,
         .lastSeen = Clock::now(),
     });
-    std::cout << "[Server] " << endpoint << " joined (" << _clients.size() << "/" << net::MAX_PLAYERS << ")" << std::endl;
+    std::cout << "[Server] " << endpoint << " connected as client " << _clients.back().id
+              << " (" << _clients.size() << "/" << net::MAX_CLIENTS << ")" << std::endl;
     return &_clients.back();
 }
 
@@ -71,7 +77,7 @@ void rtype::GameServer::removeClient(Endpoint const &endpoint)
     if (it->ship)
         destroy(*it->ship);
     _clients.erase(it);
-    std::cout << "[Server] " << endpoint << " left (" << _clients.size() << "/" << net::MAX_PLAYERS << ")" << std::endl;
+    std::cout << "[Server] " << endpoint << " left (" << _clients.size() << "/" << net::MAX_CLIENTS << ")" << std::endl;
 }
 
 void rtype::GameServer::removeTimedOutClients()
@@ -88,13 +94,40 @@ void rtype::GameServer::removeTimedOutClients()
 
 void rtype::GameServer::sendTo(Endpoint const &endpoint, std::span<const std::uint8_t> data)
 {
-    _engine.getNetworkManager().sendTo(data, endpoint);
+    _engine.getModule<rengine::NetworkManager>().sendTo(data, endpoint);
 }
 
 void rtype::GameServer::broadcast(std::span<const std::uint8_t> data)
 {
     for (auto const &client : _clients)
         sendTo(client.endpoint, data);
+}
+
+void rtype::GameServer::startPlaying(Client &client, std::size_t slot)
+{
+    std::size_t ship = spawnShip(slot);
+
+    client.inGame = true;
+    client.ship = ship;
+    client.shipNetId = _engine.getRegistry().getComponents<rengine::NetworkIdentity>()[ship]->netId;
+    client.lastSequence.reset();
+    _playing = true;
+}
+
+void rtype::GameServer::stopPlaying()
+{
+    auto &r = _engine.getRegistry();
+    auto const &ids = r.getComponents<rengine::NetworkIdentity>();
+
+    for (std::size_t i = 0; i < ids.size(); ++i)
+        if (ids[i])
+            r.killEntity(r.entityFromIndex(i));
+    for (auto &client : _clients) {
+        client.inGame = false;
+        client.ship.reset();
+        client.shipNetId = 0;
+    }
+    _playing = false;
 }
 
 rengine::entity_t rtype::GameServer::spawnReplicated(std::uint8_t type)

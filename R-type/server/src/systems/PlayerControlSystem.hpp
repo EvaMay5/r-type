@@ -34,7 +34,7 @@ namespace rtype
             auto &inputs = r.getComponents<PlayerInput>();
             auto &velocities = r.getComponents<rengine::Velocity>();
             auto const &transforms = r.getComponents<rengine::Transform>();
-            std::vector<sf::Vector2f> shots;
+            std::vector<rengine::Vector2f> shots;
 
             for (std::size_t i = 0; i < inputs.size() && i < velocities.size(); ++i) {
                 auto &input = inputs[i];

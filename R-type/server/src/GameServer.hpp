@@ -29,7 +29,9 @@ namespace rtype
 
         struct Client {
             Endpoint endpoint;
-            std::uint32_t shipNetId;
+            std::uint32_t id;
+            bool inGame = false;
+            std::uint32_t shipNetId = 0;
             std::optional<std::size_t> ship;
             std::optional<std::uint32_t> lastSequence;
             Clock::time_point lastSeen;
@@ -38,6 +40,7 @@ namespace rtype
         explicit GameServer(rengine::Engine &engine);
 
         Client *findClient(Endpoint const &endpoint);
+        Client *findClient(std::uint32_t id);
         Client *addClient(Endpoint const &endpoint);
         void removeClient(Endpoint const &endpoint);
         void removeTimedOutClients();
@@ -45,6 +48,10 @@ namespace rtype
 
         void sendTo(Endpoint const &endpoint, std::span<const std::uint8_t> data);
         void broadcast(std::span<const std::uint8_t> data);
+
+        bool isPlaying() const { return _playing; }
+        void startPlaying(Client &client, std::size_t slot);
+        void stopPlaying();
 
         std::size_t spawnShip(std::size_t slot);
         std::size_t spawnEnemy(float x, float y);
@@ -58,6 +65,8 @@ namespace rtype
         rengine::Engine &_engine;
         std::vector<Client> _clients;
         std::uint32_t _nextNetId = 1;
+        std::uint32_t _nextClientId = 1;
+        bool _playing = false;
 
         rengine::entity_t spawnReplicated(std::uint8_t type);
     };

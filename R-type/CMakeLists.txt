@@ -1,42 +1,47 @@
 cmake_minimum_required(VERSION 3.20)
 
-# Protocol shared by the server and the client
+# Protocol shared by the server and the client (encoded with the network module's Serializer).
 add_library(r-type-common STATIC
     common/src/Protocol.cpp
 )
 
 target_include_directories(r-type-common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common/src)
 
-target_link_libraries(r-type-common PUBLIC r-engine)
+target_link_libraries(r-type-common PUBLIC r-engine-core r-engine-network)
 
-set(SERVER_SOURCES
-    server/src/Main.cpp
+# ---- Server: headless, engine core + network module only (no SFML). ----
+
+# Everything but main(), so the integration tests can run a real server.
+add_library(r-type-server-core STATIC
     server/src/GameServer.cpp
+    server/src/Lobby.cpp
 )
 
-add_executable(r-type_server ${SERVER_SOURCES})
-
-target_include_directories(r-type_server
-    PRIVATE
+target_include_directories(r-type-server-core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/server/src
     ${CMAKE_CURRENT_SOURCE_DIR}/server/src/components
     ${CMAKE_CURRENT_SOURCE_DIR}/server/src/systems
 )
 
-target_link_libraries(r-type_server PRIVATE r-type-common)
+target_link_libraries(r-type-server-core PUBLIC r-type-common)
 
-set(CLIENT_SOURCES
-    client/src/Main.cpp
-    client/src/GameClient.cpp
-)
+add_executable(r-type_server server/src/Main.cpp)
+target_link_libraries(r-type_server PRIVATE r-type-server-core)
 
-add_executable(r-type_client ${CLIENT_SOURCES})
+# ---- Client: renderer, every engine module. ----
 
-target_include_directories(r-type_client
-    PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/client/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/client/src/components
-    ${CMAKE_CURRENT_SOURCE_DIR}/client/src/systems
-)
+if(RTYPE_BUILD_CLIENT)
+    add_executable(r-type_client
+        client/src/Main.cpp
+        client/src/GameClient.cpp
+    )
 
-target_link_libraries(r-type_client PRIVATE r-type-common)
+    target_include_directories(r-type_client PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/client/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/client/src/components
+        ${CMAKE_CURRENT_SOURCE_DIR}/client/src/systems
+    )
+
+    target_link_libraries(r-type_client PRIVATE
+        r-engine-graphics r-engine-input r-engine-audio r-type-common)
+endif()

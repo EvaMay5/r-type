@@ -9,6 +9,12 @@
 #include <memory>
 #include <string>
 #include "Engine.hpp"
+#include "EngineStopping.hpp"
+#include "NetworkManager.hpp"
+#include "ResourceManager.hpp"
+#include "GraphicsManager.hpp"
+#include "InputManager.hpp"
+#include "SoundManager.hpp"
 #include "Sprite.hpp"
 #include "Transform.hpp"
 #include "ScrollingBackground.hpp"
@@ -19,6 +25,7 @@
 #include "NetworkReceiveSystem.hpp"
 #include "RemoteInterpolationSystem.hpp"
 #include "ShipAnimationSystem.hpp"
+#include "LobbySystem.hpp"
 
 int main(int ac, char **av)
 {
@@ -29,13 +36,20 @@ int main(int ac, char **av)
     std::string host = ac > 1 ? av[1] : "127.0.0.1";
     std::string port = ac > 2 ? av[2] : std::to_string(rtype::net::DEFAULT_PORT);
 
-    rengine::Engine engine({.title = "R-Type", .width = 800, .height = 450});
+    rengine::Engine engine({
+        .tickRate = rtype::net::TICK_RATE,
+        .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
+    });
+    auto &network = engine.addModule<rengine::NetworkManager>();
+    auto &res = engine.addModule<rengine::ResourceManager>("assets");
+    engine.addModule<rengine::GraphicsManager>(rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
+    engine.addModule<rengine::InputManager>();
+    auto &sound = engine.addModule<rengine::SoundManager>();
     rengine::Registry &r = engine.getRegistry();
-    auto &res = engine.getRessourceManager();
 
     r.registerComponent<rtype::PlayerShip>();
 
-    if (!engine.getNetworkManager().connect(host, port))
+    if (!network.connect(host, port))
         return 84;
     std::cout << "[Client] connecting to " << host << ":" << port << std::endl;
 
@@ -45,23 +59,25 @@ int main(int ac, char **av)
     engine.registerSystem(std::make_unique<rtype::InputSendSystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::NetworkReceiveSystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::RemoteInterpolationSystem>(client), SystemStage::PreUpdate);
+    engine.registerSystem(std::make_unique<rtype::LobbySystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
 
-    auto &bgTexture = res.getTexture("assets/background.png");
+    auto &bgTexture = res.getTexture("background.png");
     bgTexture.setRepeated(true);
-    float bgScale = 450.f / bgTexture.getSize().y;
+    float bgScale = rtype::net::WORLD_HEIGHT / bgTexture.getSize().y;
     rengine::entity_t background = r.spawnEntity();
     r.addComponent(background, rengine::Sprite(bgTexture, -10));
     r.addComponent(background, rengine::Transform(0, 0, 0, bgScale));
     r.addComponent(background, rengine::ScrollingBackground(50));
 
-    engine.getSoundManager().playMusic("assets/music.wav");
+    sound.playMusic("music.wav");
 
+    engine.getEventBus().subscribe<rengine::EngineStopping>([&](rengine::EngineStopping const &) {
+        if (client.isConnected()) {
+            network.send(rtype::net::encode(rtype::net::PacketType::Disconnect));
+            network.update();
+        }
+    });
     engine.run();
-
-    if (client.isConnected()) {
-        engine.getNetworkManager().send(rtype::net::encode(rtype::net::PacketType::Disconnect));
-        engine.getNetworkManager().update();
-    }
     return 0;
 }

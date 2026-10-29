@@ -12,6 +12,8 @@
 #include "ISystem.hpp"
 #include "Engine.hpp"
 #include "GameServer.hpp"
+#include "Lobby.hpp"
+#include "NetworkManager.hpp"
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
 
@@ -20,29 +22,59 @@ namespace rtype
     class NetworkReceiveSystem : public rengine::ISystem
     {
     public:
-        NetworkReceiveSystem(GameServer &server) : _server(server) {}
+        NetworkReceiveSystem(GameServer &server, Lobby &lobby) : _server(server), _lobby(lobby) {}
         ~NetworkReceiveSystem() = default;
 
         void operator()(rengine::Engine &e) override
         {
-            auto &network = e.getNetworkManager();
+            auto &network = e.getModule<rengine::NetworkManager>();
 
             while (auto packet = network.pollPacket()) {
                 auto type = net::decodeType(packet->data);
                 if (!type)
                     continue;
-                switch (*type) {
-                    case net::PacketType::Connect: onConnect(packet->sender); break;
-                    case net::PacketType::Input: onInput(e, packet->sender, packet->data); break;
-                    case net::PacketType::Disconnect: _server.removeClient(packet->sender); break;
-                    default: break;
+                if (*type == net::PacketType::Connect) {
+                    onConnect(packet->sender);
+                    continue;
                 }
+                auto *client = _server.findClient(packet->sender);
+                if (!client)
+                    continue;
+                client->lastSeen = GameServer::Clock::now();
+                onPacket(e, *client, *type, packet->data);
             }
             _server.removeTimedOutClients();
         }
 
     private:
         GameServer &_server;
+        Lobby &_lobby;
+
+        void onPacket(rengine::Engine &e, GameServer::Client &client, net::PacketType type, std::span<const std::uint8_t> data)
+        {
+            switch (type) {
+                case net::PacketType::Input: onInput(e, client.endpoint, data); break;
+                case net::PacketType::Disconnect:
+                    _lobby.leaveRoom(client);
+                    _server.removeClient(client.endpoint);
+                    break;
+                case net::PacketType::RoomListRequest: _lobby.sendRoomList(client); break;
+                case net::PacketType::RoomCreate:
+                    if (auto request = net::decodeRoomCreate(data))
+                        _lobby.createRoom(client, *request);
+                    break;
+                case net::PacketType::RoomJoin:
+                    if (auto request = net::decodeRoomJoin(data))
+                        _lobby.joinRoom(client, *request);
+                    break;
+                case net::PacketType::RoomLeave: _lobby.leaveRoom(client); break;
+                case net::PacketType::Ready:
+                    if (auto request = net::decodeReady(data))
+                        _lobby.setReady(client, request->ready);
+                    break;
+                default: break;
+            }
+        }
 
         void onConnect(GameServer::Endpoint const &sender)
         {
@@ -54,7 +86,7 @@ namespace rtype
                 return;
             }
             client->lastSeen = GameServer::Clock::now();
-            _server.sendTo(sender, net::encode(net::WelcomePacket{client->shipNetId}));
+            _server.sendTo(sender, net::encode(net::WelcomePacket{client->id}));
         }
 
         void onInput(rengine::Engine &e, GameServer::Endpoint const &sender, std::span<const std::uint8_t> data)

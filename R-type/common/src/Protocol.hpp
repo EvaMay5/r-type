@@ -16,10 +16,13 @@
 namespace rtype::net
 {
     constexpr std::uint16_t MAGIC = 0x5254;
-    constexpr std::uint8_t VERSION = 2;
+    constexpr std::uint8_t VERSION = 3;
     constexpr std::uint16_t DEFAULT_PORT = 4242;
     constexpr unsigned int TICK_RATE = 60;
     constexpr std::size_t MAX_PLAYERS = 4;
+    constexpr std::size_t MAX_CLIENTS = 16;
+    constexpr float WORLD_WIDTH = 800.f;
+    constexpr float WORLD_HEIGHT = 450.f;
     constexpr std::size_t MAX_PACKET = 1400;
 
     enum class PacketType : std::uint8_t {
@@ -29,6 +32,27 @@ namespace rtype::net
         Snapshot = 4,
         Disconnect = 5,
         ServerFull = 6,
+        RoomListRequest = 7,
+        RoomList = 8,
+        RoomCreate = 9,
+        RoomJoin = 10,
+        RoomLeave = 11,
+        Ready = 12,
+        RoomState = 13,
+        RoomError = 14,
+    };
+
+    enum class RoomPhase : std::uint8_t {
+        Waiting = 0,
+        InGame = 1,
+    };
+
+    enum class RoomErrorCode : std::uint8_t {
+        RoomNotFound = 1,
+        RoomFull = 2,
+        GameInProgress = 3,
+        TooManyRooms = 4,
+        InvalidParams = 5,
     };
 
     enum InputFlags : std::uint8_t {
@@ -48,7 +72,7 @@ namespace rtype::net
     constexpr std::size_t HEADER_SIZE = 4;
 
     struct WelcomePacket {
-        std::uint32_t playerNetId;
+        std::uint32_t clientId;
     };
 
     struct InputPacket {
@@ -73,15 +97,73 @@ namespace rtype::net
     constexpr std::size_t SNAPSHOT_FIXED_SIZE = HEADER_SIZE + 4 + 4 + 2;
     constexpr std::size_t MAX_SNAPSHOT_ENTITIES = (MAX_PACKET - SNAPSHOT_FIXED_SIZE) / ENTITY_STATE_SIZE;
 
+    struct RoomInfo {
+        std::uint16_t roomId;
+        std::uint8_t players;
+        std::uint8_t maxPlayers;
+        RoomPhase phase;
+    };
+
+    constexpr std::size_t ROOM_INFO_SIZE = 5;
+
+    struct RoomListPacket {
+        std::vector<RoomInfo> rooms;
+    };
+
+    struct RoomCreatePacket {
+        std::uint8_t maxPlayers;
+    };
+
+    struct RoomJoinPacket {
+        std::uint16_t roomId;
+    };
+
+    struct ReadyPacket {
+        bool ready;
+    };
+
+    struct RoomMember {
+        std::uint32_t clientId;
+        std::uint8_t slot;
+        bool ready;
+        std::uint32_t shipNetId;
+    };
+
+    constexpr std::size_t ROOM_MEMBER_SIZE = 10;
+
+    struct RoomStatePacket {
+        std::uint16_t roomId;
+        std::uint32_t ownerClientId;
+        std::uint8_t maxPlayers;
+        RoomPhase phase;
+        std::vector<RoomMember> members;
+    };
+
+    struct RoomErrorPacket {
+        RoomErrorCode code;
+    };
+
     std::vector<std::uint8_t> encode(PacketType type);
     std::vector<std::uint8_t> encode(WelcomePacket const &packet);
     std::vector<std::uint8_t> encode(InputPacket const &packet);
     std::vector<std::uint8_t> encode(SnapshotPacket const &packet);
+    std::vector<std::uint8_t> encode(RoomListPacket const &packet);
+    std::vector<std::uint8_t> encode(RoomCreatePacket const &packet);
+    std::vector<std::uint8_t> encode(RoomJoinPacket const &packet);
+    std::vector<std::uint8_t> encode(ReadyPacket const &packet);
+    std::vector<std::uint8_t> encode(RoomStatePacket const &packet);
+    std::vector<std::uint8_t> encode(RoomErrorPacket const &packet);
 
     std::optional<PacketType> decodeType(std::span<const std::uint8_t> data);
     std::optional<WelcomePacket> decodeWelcome(std::span<const std::uint8_t> data);
     std::optional<InputPacket> decodeInput(std::span<const std::uint8_t> data);
     std::optional<SnapshotPacket> decodeSnapshot(std::span<const std::uint8_t> data);
+    std::optional<RoomListPacket> decodeRoomList(std::span<const std::uint8_t> data);
+    std::optional<RoomCreatePacket> decodeRoomCreate(std::span<const std::uint8_t> data);
+    std::optional<RoomJoinPacket> decodeRoomJoin(std::span<const std::uint8_t> data);
+    std::optional<ReadyPacket> decodeReady(std::span<const std::uint8_t> data);
+    std::optional<RoomStatePacket> decodeRoomState(std::span<const std::uint8_t> data);
+    std::optional<RoomErrorPacket> decodeRoomError(std::span<const std::uint8_t> data);
 }
 
 #endif /* !PROTOCOL_HPP_ */

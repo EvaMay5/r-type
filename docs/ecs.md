@@ -34,7 +34,7 @@ Controllable[ {speed 2} ]
 |---|---|
 | `registerComponent<T>()` | Creates the array for component `T`. Must be called once before using `T`. |
 | `getComponents<T>()` | Returns the `SparseArray<T>`. |
-| `spawnEntity()` | Returns a new entity. IDs of killed entities are reused. |
+| `spawnEntity()` | Returns a new entity. IDs of killed entities are reused (so never send them over the network: the server uses `NetworkIdentity::netId`). |
 | `addComponent(e, T{...})` | Attaches a component to `e` (replaces it if it exists). |
 | `emplaceComponent<T>(e, args...)` | Same, but builds the component in place. |
 | `removeComponent<T>(e)` | Removes one component from `e`. |
@@ -67,49 +67,59 @@ void operator()(Engine &e) override
 
 ## Engine components
 
-All in `R-engine/src/components/`, registered automatically by the engine.
+**Core** components (`R-engine/core/src/components/`) are always registered. The others
+come with their module (`R-engine/modules/<module>/src/components/`) and exist only if that
+module was added.
 
-| Component | Data | Used by |
-|---|---|---|
-| `Transform` | `position`, `rotation`, `scale` | Draw, Position, Collision |
-| `Velocity` | `x`, `y` (pixels per frame) | Position, Control |
-| `Sprite` | `texture`, optional `textureRect`, `zIndex` (lower = drawn first) | Draw, Animation, BackgroundScroll |
-| `Animation` | an `AnimationSet` (named clips), the current clip and frame | Animation |
-| `Controllable` | `speed` | Control |
-| `HitBox` | a rectangle or a circle | Collision |
-| `Life` | `currentLife`, `maxLife` | Life |
-| `Damages` | `amount` removed from what it touches | Life |
-| `Heal` | `amount` added to what it touches | Life |
-| `Team` | `id`; entities of the same team don't hurt each other | Life |
-| `ScrollingBackground` | `frameDuration` (ms between two 1-pixel steps) | BackgroundScroll |
-| `KeepInWindow` | none (tag) | Position |
-| `NetworkIdentity` | `netId`, `type`: same id on server and clients | game network systems |
-| `Interpolation` | `from`, `to`, `duration` | Interpolation |
+| Component | From | Data | Used by |
+|---|---|---|---|
+| `Transform` | core | `position`, `rotation` (degrees), `scale` | Draw, Position, Collision |
+| `Velocity` | core | `x`, `y` (pixels per tick) | Position |
+| `HitBox` | core | `size`, `offset` (a circle is its bounding square) | Collision, Position |
+| `Life` | core | `currentLife`, `maxLife` | Life |
+| `Damages` | core | `amount` removed from what it touches | Life |
+| `Heal` | core | `amount` added to what it touches | Life |
+| `Team` | core | `id`; entities of the same team don't hurt each other | Life |
+| `Invinsible` | core | none (tag): takes no damage | Life |
+| `KeepInWindow` | core | none (tag): clamped inside the world | Position |
+| `KillWhenOutOfWindow` | core | `margin`: `DeathEvent` once fully outside the world + margin | Position |
+| `Sprite` | graphics | `texture`, optional `textureRect`, `zIndex`, `visible` | Draw, Animation, BackgroundScroll |
+| `Animation` | graphics | an `AnimationSet` (named clips), the current clip and frame | Animation |
+| `Controllable` | input | `speed` | Control |
+| `ScrollingBackground` | graphics | `frameDuration` (ms between two 1-pixel steps) | BackgroundScroll |
+| `NetworkIdentity` | core | `netId`, `type`: same id on the server and every client | game network systems |
+| `Interpolation` | graphics | `from`, `to`, `duration` | Interpolation |
 
 ## Engine systems
 
-All in `R-engine/src/systems/`, registered automatically, in this order.
-
-| System | Needs | What it does |
-|---|---|---|
-| `ControlSystem` | `Controllable` + `Velocity` | Reads the arrow keys and sets the velocity to `direction × speed`. |
-| `BackgroundScrollSystem` | `ScrollingBackground` + `Sprite` | Moves the sprite's `textureRect` 1 pixel to the right every `frameDuration` ms, and goes back to 0 at the end of the image. The texture must have `setRepeated(true)`. |
-| `PositionSystem` | `Transform` + `Velocity` | Adds the velocity to the position. |
-| `InterpolationSystem` | `Transform` + `Interpolation` | Moves the position from `from` to `to` over `duration` seconds. |
-| `AnimationSystem` | `Animation` + `Sprite` | Picks the current frame from the clock and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
-| `CollisionSystem` | `HitBox` + `Transform` | Tests every pair of hitboxes and publishes a `CollisionEvent` for each overlap. |
-| `LifeSystem` | `Life`, `Damages`, `Heal`, `Team` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
-| `DrawSystem` | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager` (`Render` stage). |
+| System | From | Stage | Needs | What it does |
+|---|---|---|---|---|
+| `PositionSystem` | core | Update | `Transform` + `Velocity` | Adds the velocity to the position, then applies `KeepInWindow` / `KillWhenOutOfWindow` with the world bounds (`EngineConfig::worldSize`). |
+| `CollisionSystem` | core | Update | `HitBox` + `Transform` | Publishes a `CollisionEvent` for each pair of overlapping hitboxes. |
+| `LifeSystem` | core | Update | `Life`, `Damages`, `Heal`, `Team`, `Invinsible` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
+| `ControlSystem` | input | Update | `Controllable` + `Velocity` | Local keyboard control (offline games). |
+| `BackgroundScrollSystem` | graphics | Render | `ScrollingBackground` + `Sprite` | Slides the `textureRect` 1 pixel every `frameDuration` ms. The texture must have `setRepeated(true)`. |
+| `InterpolationSystem` | graphics | Render | `Transform` + `Interpolation` | Moves the position from `from` to `to` over `duration` seconds. |
+| `AnimationSystem` | graphics | Render | `Animation` + `Sprite` | Picks the current frame and sets `textureRect`. Publishes `AnimationFinished` when a non-looping clip ends. |
+| `DrawSystem` | graphics | Render | `Transform` + `Sprite` | Sends a draw command to the `GraphicsManager` for visible sprites. |
 
 ## Game components and systems
 
 Server (`R-type/server/src/`) and client (`R-type/client/src/`), registered in each
-`Main.cpp`. See [Networking](network.md) for the network systems.
+`Main.cpp` (the server's through `registerServerSystems()`). See [Networking](network.md)
+for the network systems.
 
 | Name | Side | Kind | What it does |
 |---|---|---|---|
-| `PlayerInput` | server | component | Last keys received for this ship, latched Shoot press, speed. |
-| `PlayerControlSystem` | server | system | `PlayerInput` → `Velocity`, fires missiles. |
-| `EnemySpawnSystem` | server | system | Spawns enemies on the right, destroys those off the left. |
+| `PlayerInput` | server | component | Queued inputs, last keys applied, latched Shoot press, speed. |
+| `NetworkReceiveSystem` | server | PreUpdate | Connections, disconnections, timeouts, lobby requests; queues each client's inputs in its ship's `PlayerInput`. |
+| `PlayerControlSystem` | server | PreUpdate | Applies one queued input per tick: `PlayerInput` → `Velocity`, fires a missile on a Shoot press. |
+| `EnemySpawnSystem` | server | PostUpdate | During a game, spawns enemies on the right and destroys those off the left. |
+| `SnapshotSystem` | server | PostUpdate | Sends every `NetworkIdentity` + `Transform` to each in-game client, with the last input applied for it. |
+| `LobbySystem` | server | PostUpdate | Room states every 500 ms, game over when every ship is destroyed. |
 | `PlayerShip` | client | component (tag) | Marks a player's ship. |
-| `ShipAnimationSystem` | client | system | Plays `tiltUp`, `tiltDown` or `idle` depending on the ship's last vertical move. |
+| `InputSendSystem` | client | PreUpdate | `Connect` until welcomed, then the keys 60 times per second, and predicts the local ship. |
+| `NetworkReceiveSystem` | client | PreUpdate | Welcome, lobby packets, snapshots; reconnects after 5 s of silence. |
+| `RemoteInterpolationSystem` | client | PreUpdate | Spawns, moves and destroys the other entities on the render clock. |
+| `LobbySystem` | client | PreUpdate | Repeats room requests (list, join / create, ready) every 500 ms; window title. |
+| `ShipAnimationSystem` | client | Update | Plays `tiltUp`, `tiltDown` or `idle` depending on the ship's last vertical move. |
