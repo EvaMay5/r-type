@@ -11,8 +11,6 @@
     #include "Rect.hpp"
 
 namespace rengine {
-    // Collision box relative to the entity's Transform position.
-    // A circle is approximated by its bounding square, like before.
     struct HitBox {
         Vector2f size;
         Vector2f offset{0.f, 0.f};

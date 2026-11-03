@@ -93,8 +93,8 @@ namespace rengine
 
     private:
         EngineConfig _config;
-        Registry _registry;
         EventBus _eventBus;
+        Registry _registry;
         std::array<std::vector<std::unique_ptr<ISystem>>, 4> _systems;
         std::vector<std::unique_ptr<IModule>> _modules;
         std::unordered_map<std::type_index, IModule *> _moduleIndex;

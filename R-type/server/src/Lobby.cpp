@@ -178,6 +178,7 @@ void rtype::Lobby::startGame(Room &room)
             _server.startPlaying(*client, m.slot);
     room.phase = net::RoomPhase::InGame;
     std::cout << "[Lobby] room " << room.id << ": game started" << std::endl;
+    _server.getEngine().getRegistry().startLevel();
     sendState(room);
 }
 

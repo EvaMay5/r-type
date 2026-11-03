@@ -17,6 +17,7 @@
 #include "EnemySpawnSystem.hpp"
 #include "SnapshotSystem.hpp"
 #include "LobbySystem.hpp"
+#include "LevelLossSystem.hpp"
 
 namespace rtype
 {
@@ -28,6 +29,7 @@ namespace rtype
         engine.registerSystem(std::make_unique<EnemySpawnSystem>(server), SystemStage::PostUpdate);
         engine.registerSystem(std::make_unique<SnapshotSystem>(server), SystemStage::PostUpdate);
         engine.registerSystem(std::make_unique<LobbySystem>(lobby), SystemStage::PostUpdate);
+        engine.registerSystem(std::make_unique<rtype::LevelLossSystem>(), SystemStage::PostUpdate);
     }
 }
 

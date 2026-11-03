@@ -24,6 +24,8 @@ namespace rtype
         using Endpoint = asio::ip::udp::endpoint;
         using Clock = std::chrono::steady_clock;
         static constexpr auto CLIENT_TIMEOUT = std::chrono::seconds(5);
+        static constexpr std::size_t PLAYER_TEAM = 1;
+        static constexpr std::size_t ENEMY_TEAM = 2;
 
         struct Client {
             Endpoint endpoint;
@@ -55,6 +57,9 @@ namespace rtype
         std::size_t spawnEnemy(float x, float y);
         std::size_t spawnMissile(float x, float y);
         void destroy(std::size_t entity);
+
+        rengine::Engine const &getEngine() const {return _engine;};
+        rengine::Engine &getEngine() {return _engine;};
 
     private:
         rengine::Engine &_engine;

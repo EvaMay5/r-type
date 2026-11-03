@@ -20,6 +20,8 @@
 #include "KeepInWindow.hpp"
 #include "KillWhenOutOfWindow.hpp"
 #include "DeathEvent.hpp"
+#include "LevelLost.hpp"
+#include "LevelWon.hpp"
 #include "NetworkManager.hpp"
 
 rtype::GameServer::GameServer(rengine::Engine &engine) : _engine(engine)
@@ -27,6 +29,16 @@ rtype::GameServer::GameServer(rengine::Engine &engine) : _engine(engine)
     _engine.getRegistry().registerComponent<PlayerInput>();
     _engine.getEventBus().subscribe<rengine::DeathEvent>([this](rengine::DeathEvent const &e) {
         destroy(e.entity);
+    });
+    _engine.getEventBus().subscribe<rengine::LevelLost>([this](rengine::LevelLost const &e) {
+        std::cout << "level lost" << std::endl;
+        _engine.getRegistry().clearLevel();
+        _engine.getRegistry().startLevel();
+    });
+    _engine.getEventBus().subscribe<rengine::LevelWon>([this](rengine::LevelWon const &e) {
+        std::cout << "level won" << std::endl;
+        _engine.getRegistry().increaseLevel();
+        _engine.getRegistry().startLevel();
     });
 }
 
@@ -138,7 +150,7 @@ std::size_t rtype::GameServer::spawnShip(std::size_t slot)
     r.addComponent(ship, rengine::Velocity());
     r.addComponent(ship, rengine::HitBox(SHIP_HITBOX_W, SHIP_HITBOX_H));
     r.addComponent(ship, rengine::Life(3));
-    r.addComponent(ship, rengine::Team(1));
+    r.addComponent(ship, rengine::Team(PLAYER_TEAM));
     r.addComponent(ship, rengine::KeepInWindow());
     r.addComponent(ship, PlayerInput{});
     return ship;
@@ -154,7 +166,8 @@ std::size_t rtype::GameServer::spawnEnemy(float x, float y)
     r.addComponent(enemy, rengine::HitBox(36, 36));
     r.addComponent(enemy, rengine::Damages(3));
     r.addComponent(enemy, rengine::Life(3));
-    r.addComponent(enemy, rengine::Team(2));
+    r.addComponent(enemy, rengine::Team(ENEMY_TEAM));
+    r.registerEntityToLevel(enemy);
     return enemy;
 }
 
@@ -168,8 +181,9 @@ std::size_t rtype::GameServer::spawnMissile(float x, float y)
     r.addComponent(missile, rengine::HitBox(16, 4));
     r.addComponent(missile, rengine::Damages(1));
     r.addComponent(missile, rengine::Life(1));
-    r.addComponent(missile, rengine::Team(1));
+    r.addComponent(missile, rengine::Team(PLAYER_TEAM));
     r.addComponent(missile, rengine::KillWhenOutOfWindow());
+    r.registerEntityToLevel(missile);
     return missile;
 }
 
