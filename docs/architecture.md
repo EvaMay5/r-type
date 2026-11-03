@@ -24,6 +24,8 @@ flowchart TB
         Gfx["r-engine-graphics<br/>GraphicsManager"]
         In["r-engine-input<br/>InputManager"]
         Audio["r-engine-audio<br/>SoundManager"]
+        Script["r-engine-scripting<br/>ScriptManager"]
+        ScriptClient["r-engine-scripting-client<br/>Lua bindings of the SFML modules"]
     end
 
     Server --> Common
@@ -38,6 +40,12 @@ flowchart TB
     Gfx --> Res
     In --> Gfx
     Audio --> Res
+    Script --> Core
+    ScriptClient --> Script
+    ScriptClient --> Gfx
+    ScriptClient --> In
+    ScriptClient --> Audio
+    Script --> Lua["Lua, sol2"]
     Net --> Asio["Asio"]
     Res --> SFML["SFML 3"]
 ```
@@ -50,9 +58,11 @@ flowchart TB
 | `r-engine-graphics` | `GraphicsManager`: window, `Sprite`, `Animation`, `Interpolation`, draw systems | resources, SFML |
 | `r-engine-input` | `InputManager`: keyboard, window events, `ControlSystem` | graphics, SFML |
 | `r-engine-audio` | `SoundManager`: sound effects, music | resources, SFML |
+| `r-engine-scripting` | `ScriptManager`: Lua scripts, `Script` component, `ScriptSystem` (see [Scripting](scripting.md)) | core, Lua, sol2 |
+| `r-engine-scripting-client` | `bindClientModules`: exposes input, audio and sprites to Lua | scripting, graphics, input, audio |
 | `r-type-common` | The R-Type packets (`Protocol`) and ship movement (`Movement.hpp`), shared by both sides | core, network |
 
-With `-DRTYPE_BUILD_CLIENT=OFF` only the core, network and the server are built, and vcpkg
+With `-DRTYPE_BUILD_CLIENT=OFF` only the core, network, scripting and the server are built, and vcpkg
 does not even install SFML.
 
 ## Engine and modules
@@ -103,6 +113,7 @@ module in `R-engine/modules/<name>/src/` and add it with `rengine_add_module` in
 | **GraphicsManager** | Opens the window. The view always shows the whole world (`worldSize`), scaled to the window. Draws the queued commands sorted by `zIndex`. |
 | **InputManager** | Window events → event bus, and "is this key down?". Closing the window quits. |
 | **SoundManager** | Sound effects and one music. |
+| **ScriptManager** | Lua state, loads and runs scripts relative to its root (`"assets/scripts"`), runs the `Script` of each entity every tick. |
 
 `EngineConfig`:
 
