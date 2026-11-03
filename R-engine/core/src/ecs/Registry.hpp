@@ -16,14 +16,14 @@
 #include <iostream>
 #include "SparseArray.hpp"
 #include "Entity.hpp"
+#include "EventBus.hpp"
+#include "LevelStart.hpp"
 
 namespace rengine {
+    class Engine;
     class Registry {
     public:
-        Registry(Engine &e) : _engine(e), _currentLevel(0) {
-            if (_levels.size() != 0)
-                _levels[_currentLevel](_engine.get());
-        };
+        Registry(Engine &e, EventBus &eventBus) : _engine(e), _eventBus(eventBus), _currentLevel(0) {};
         template <class Component>
         SparseArray<Component> &registerComponent() {
             auto key = std::type_index(typeid(Component));
@@ -88,21 +88,26 @@ namespace rengine {
 
         void restartLevel() {
             clearLevel();
-            _levels[_currentLevel](_engine.get());
+            startLevel();
         }
 
-        void incrementLevel() {
+        void startLevel() {
+            if (_currentLevel >= _levels.size())
+                return;
+            _eventBus.publish(LevelStart{});
+            _levels[_currentLevel](_engine);
+        }
+
+        void increaseLevel() {
             clearLevel();
             if (_currentLevel + 1 < _levels.size())
                 _currentLevel++;
-            _levels[_currentLevel](_engine.get());
         }
 
         void decreaseLevel() {
             clearLevel();
             if (_currentLevel - 1> 0)
                 _currentLevel--;
-            _levels[_currentLevel](_engine.get());
         }
 
         std::size_t getCurrentLevel() const {
@@ -117,7 +122,8 @@ namespace rengine {
         }
 
     private:
-        std::reference_wrapper<Engine> _engine;
+        Engine &_engine;
+        EventBus &_eventBus;
         std::unordered_map<std::type_index, std::any> _components_arrays;
         std::unordered_map<std::type_index, std::function<void(Registry &, entity_t const &)>> _erase_functions;
         std::vector<std::size_t> _dead_entities;
@@ -125,6 +131,7 @@ namespace rengine {
         std::vector<std::function<void(Engine &)>> _levels;
         std::size_t _currentLevel;
         std::vector<std::size_t> _levelEntities;
+
     };
 }
 

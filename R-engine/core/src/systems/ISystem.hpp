@@ -11,7 +11,6 @@
 namespace rengine
 {
     class Engine;
-
     class ISystem
     {
     public:

@@ -18,6 +18,7 @@
 #include "Transform.hpp"
 #include "LevelWon.hpp"
 #include "LevelLost.hpp"
+#include "LevelStart.hpp"
 #include "DeathEvent.hpp"
 #include "Team.hpp"
 
@@ -36,6 +37,9 @@ namespace rtype
             });
             _server.getEngine().getEventBus().subscribe<rengine::LevelLost>([this](rengine::LevelLost const &e) {
                 _lost = true;
+            });
+            _server.getEngine().getEventBus().subscribe<rengine::LevelStart>([this](rengine::LevelStart const &e) {
+                _lost = false;
             });
         }
         ~EnemySpawnSystem() = default;
@@ -90,7 +94,7 @@ namespace rtype
             for (std::size_t i = 0; i < ids.size() && i < transforms.size(); ++i) {
                 if (ids[i] && transforms[i] && ids[i]->type == static_cast<std::uint8_t>(net::EntityType::Enemy)
                     && transforms[i]->position.x < -ENEMY_SIZE)
-                    transforms[i]->position.x += _server.getEngine().getConfig().width + ENEMY_SIZE;
+                    transforms[i]->position.x += _server.getEngine().getConfig().worldSize.x + ENEMY_SIZE;
             }
         }
     };
