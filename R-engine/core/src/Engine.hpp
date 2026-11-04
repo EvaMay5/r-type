@@ -6,7 +6,7 @@
 */
 
 #ifndef ENGINE_HPP_
-    #define ENGINE_HPP_
+#define ENGINE_HPP_
 
 #include <array>
 #include <cstdint>
@@ -23,14 +23,15 @@
 #include "EventBus.hpp"
 #include "Vector2.hpp"
 
-namespace rengine
-{
-    struct EngineConfig {
+namespace rengine {
+    struct EngineConfig
+    {
         unsigned int tickRate = 60;
         Vector2f worldSize{1920.f, 1080.f};
     };
 
-    enum class SystemStage {
+    enum class SystemStage
+    {
         PreUpdate,
         Update,
         PostUpdate,
@@ -51,14 +52,16 @@ namespace rengine
         void run(UpdateCallback const &update = {});
         void quit();
 
-        void registerSystem(std::unique_ptr<ISystem> system, SystemStage stage = SystemStage::Update);
+        void registerSystem(std::unique_ptr<ISystem> system,
+                            SystemStage stage = SystemStage::Update);
 
         template <class T, class... Args>
         T &addModule(Args &&...args)
         {
             auto const key = std::type_index(typeid(T));
             if (_moduleIndex.contains(key))
-                throw std::logic_error(std::string("Engine::addModule: module already added: ") + typeid(T).name());
+                throw std::logic_error(std::string("Engine::addModule: module already added: ") +
+                                       typeid(T).name());
             auto module = std::make_unique<T>(*this, std::forward<Args>(args)...);
             T &ref = *module;
             _moduleIndex.emplace(key, module.get());
@@ -71,7 +74,8 @@ namespace rengine
         {
             T *module = findModule<T>();
             if (!module)
-                throw std::logic_error(std::string("Engine::getModule: module not added: ") + typeid(T).name());
+                throw std::logic_error(std::string("Engine::getModule: module not added: ") +
+                                       typeid(T).name());
             return *module;
         }
 
@@ -83,7 +87,10 @@ namespace rengine
         }
 
         template <class T>
-        bool hasModule() { return findModule<T>() != nullptr; }
+        bool hasModule()
+        {
+            return findModule<T>() != nullptr;
+        }
 
         EngineConfig const &getConfig() const { return _config; }
         Registry &getRegistry() { return _registry; }
@@ -93,8 +100,8 @@ namespace rengine
 
     private:
         EngineConfig _config;
-        Registry _registry;
         EventBus _eventBus;
+        Registry _registry;
         std::array<std::vector<std::unique_ptr<ISystem>>, 4> _systems;
         std::vector<std::unique_ptr<IModule>> _modules;
         std::unordered_map<std::type_index, IModule *> _moduleIndex;

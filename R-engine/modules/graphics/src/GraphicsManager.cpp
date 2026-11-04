@@ -41,10 +41,12 @@ void rengine::GraphicsManager::startup()
 {
     auto const world = _engine.getConfig().worldSize;
 
-    _window.create(sf::VideoMode({_config.width, _config.height}), _config.title, sf::Style::Default);
+    _window.create(sf::VideoMode({_config.width, _config.height}), _config.title,
+                   sf::Style::Default);
     auto const desktop = sf::Vector2i(sf::VideoMode::getDesktopMode().size);
     auto const size = sf::Vector2i(_window.getSize());
-    _window.setPosition({std::max(0, (desktop.x - size.x) / 2), std::max(0, (desktop.y - size.y) / 2)});
+    _window.setPosition(
+        {std::max(0, (desktop.x - size.x) / 2), std::max(0, (desktop.y - size.y) / 2)});
     _window.setVerticalSyncEnabled(_config.vsync);
     // Game code works in world coordinates; the view scales them to the window.
     _window.setView(sf::View(sf::FloatRect({0.f, 0.f}, {world.x, world.y})));
@@ -61,7 +63,7 @@ void rengine::GraphicsManager::shutdown()
     _window.close();
 }
 
-void rengine::GraphicsManager::draw(const DrawCommand& command)
+void rengine::GraphicsManager::draw(const DrawCommand &command)
 {
     _commandsQueue.push_back(command);
 }
@@ -71,11 +73,10 @@ void rengine::GraphicsManager::endFrame()
     if (!_window.isOpen())
         return;
     _window.clear();
-    std::sort(_commandsQueue.begin(), _commandsQueue.end(), [](const DrawCommand& a, const DrawCommand& b) {
-        return a.zIndex < b.zIndex;
-    });
+    std::sort(_commandsQueue.begin(), _commandsQueue.end(),
+              [](const DrawCommand &a, const DrawCommand &b) { return a.zIndex < b.zIndex; });
 
-    for (const auto& cmd : _commandsQueue) {
+    for (const auto &cmd : _commandsQueue) {
         _sprite.setTexture(cmd.texture, true);
         if (cmd.textureRect.has_value()) {
             _sprite.setTextureRect(*cmd.textureRect);

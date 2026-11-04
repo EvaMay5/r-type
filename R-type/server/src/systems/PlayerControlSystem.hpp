@@ -17,15 +17,16 @@
 #include "Transform.hpp"
 #include "Velocity.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class PlayerControlSystem : public rengine::ISystem
     {
     public:
         static constexpr float MISSILE_OFFSET_X = 33.f;
         static constexpr float MISSILE_OFFSET_Y = 8.f;
 
-        PlayerControlSystem(GameServer &server) : _server(server) {}
+        PlayerControlSystem(GameServer &server) :
+            _server(server)
+        {}
         ~PlayerControlSystem() = default;
 
         void operator()(rengine::Engine &e) override
@@ -50,10 +51,14 @@ namespace rtype
                     input->lastApplied = sequence;
                 }
                 float vx = 0, vy = 0;
-                if (input->keys & net::Left) vx -= 1;
-                if (input->keys & net::Right) vx += 1;
-                if (input->keys & net::Up) vy -= 1;
-                if (input->keys & net::Down) vy += 1;
+                if (input->keys & net::Left)
+                    vx -= 1;
+                if (input->keys & net::Right)
+                    vx += 1;
+                if (input->keys & net::Up)
+                    vy -= 1;
+                if (input->keys & net::Down)
+                    vy += 1;
                 velocity->x = vx * input->speed;
                 velocity->y = vy * input->speed;
                 if (input->shootPressed && i < transforms.size() && transforms[i])

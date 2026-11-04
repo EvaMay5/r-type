@@ -16,8 +16,7 @@
 #include <SFML/Graphics/Texture.hpp>
 #include "IModule.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class Engine;
 
     class ResourceManager : public IModule
@@ -45,19 +44,14 @@ namespace rengine
         std::unordered_map<std::string, sf::Font> _fonts;
 
         template <typename Asset, typename Loader>
-        Asset &getOrLoad(
-            std::unordered_map<std::string, Asset> &cache,
-            std::string const &key,
-            std::filesystem::path const &file,
-            Loader load)
+        Asset &getOrLoad(std::unordered_map<std::string, Asset> &cache, std::string const &key,
+                         std::filesystem::path const &file, Loader load)
         {
-            if (auto it = cache.find(key); it != cache.end())
-            {
+            if (auto it = cache.find(key); it != cache.end()) {
                 return it->second;
             }
             Asset asset;
-            if (!load(asset, file))
-            {
+            if (!load(asset, file)) {
                 throw std::runtime_error("ResourceManager: cannot load " + file.string());
             }
             return cache.emplace(key, std::move(asset)).first->second;

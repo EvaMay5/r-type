@@ -9,7 +9,8 @@
 #define PLAYERSHIP_HPP_
 
 namespace rtype {
-    struct PlayerShip {};
+    struct PlayerShip
+    {};
 }
 
 #endif /* !PLAYERSHIP_HPP_ */

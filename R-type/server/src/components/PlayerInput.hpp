@@ -14,7 +14,8 @@
 #include "Movement.hpp"
 
 namespace rtype {
-    struct PlayerInput {
+    struct PlayerInput
+    {
         static constexpr std::size_t MAX_QUEUED = 4;
 
         std::uint8_t keys = 0;
