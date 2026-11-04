@@ -23,8 +23,7 @@
 #include <SFML/Graphics/Texture.hpp>
 #include "Protocol.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class GameClient
     {
     public:
@@ -52,19 +51,24 @@ namespace rtype
         bool shouldSendConnect();
         std::uint32_t nextInputSequence() { return ++_inputSequence; }
         void touch() { _lastPacket = Clock::now(); }
-        bool hasTimedOut() const { return isConnected() && Clock::now() - _lastPacket > SERVER_TIMEOUT; }
+        bool hasTimedOut() const
+        {
+            return isConnected() && Clock::now() - _lastPacket > SERVER_TIMEOUT;
+        }
 
         void applySnapshot(net::SnapshotPacket const &snapshot);
         void predict(std::uint32_t sequence, std::uint8_t keys);
         void updateRemotes(float dt);
 
     private:
-        struct Sample {
+        struct Sample
+        {
             double time;
             rengine::Vector2f position;
         };
 
-        struct Remote {
+        struct Remote
+        {
             net::EntityType type;
             std::deque<Sample> samples;
             std::optional<std::size_t> entity;

@@ -17,12 +17,13 @@
 #include "Protocol.hpp"
 #include "Transform.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class SnapshotSystem : public rengine::ISystem
     {
     public:
-        SnapshotSystem(GameServer &server) : _server(server) {}
+        SnapshotSystem(GameServer &server) :
+            _server(server)
+        {}
         ~SnapshotSystem() = default;
 
         void operator()(rengine::Engine &e) override
@@ -45,14 +46,16 @@ namespace rtype
                 });
             }
             if (snapshot.entities.size() > net::MAX_SNAPSHOT_ENTITIES && !_warned) {
-                std::cerr << "[Server] snapshot truncated to " << net::MAX_SNAPSHOT_ENTITIES << " entities" << std::endl;
+                std::cerr << "[Server] snapshot truncated to " << net::MAX_SNAPSHOT_ENTITIES
+                          << " entities" << std::endl;
                 _warned = true;
             }
             for (auto const &client : _server.clients()) {
                 if (!client.inGame)
                     continue;
                 auto const ship = client.ship;
-                snapshot.ackInput = ship && *ship < inputs.size() && inputs[*ship] ? inputs[*ship]->lastApplied : 0;
+                snapshot.ackInput =
+                    ship && *ship < inputs.size() && inputs[*ship] ? inputs[*ship]->lastApplied : 0;
                 _server.sendTo(client.endpoint, net::encode(snapshot));
             }
         }

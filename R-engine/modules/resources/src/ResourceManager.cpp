@@ -38,8 +38,7 @@ sf::Texture &rengine::ResourceManager::getTexture(std::string const &path)
         return it->second;
     }
     sf::Texture texture;
-    if (!texture.loadFromFile(resolve(path)))
-    {
+    if (!texture.loadFromFile(resolve(path))) {
         return _textures.emplace(path, _defaultTexture).first->second;
     }
     return _textures.emplace(path, std::move(texture)).first->second;
@@ -51,8 +50,7 @@ sf::SoundBuffer &rengine::ResourceManager::getSoundBuffer(std::string const &pat
         return it->second;
     }
     sf::SoundBuffer sound;
-    if (!sound.loadFromFile(resolve(path)))
-    {
+    if (!sound.loadFromFile(resolve(path))) {
         return _soundBuffers.emplace(path, sf::SoundBuffer()).first->second;
     }
     return _soundBuffers.emplace(path, std::move(sound)).first->second;
@@ -60,6 +58,7 @@ sf::SoundBuffer &rengine::ResourceManager::getSoundBuffer(std::string const &pat
 
 sf::Font &rengine::ResourceManager::getFont(std::string const &path)
 {
-    return getOrLoad(_fonts, path, resolve(path),
+    return getOrLoad(
+        _fonts, path, resolve(path),
         [](sf::Font &font, std::filesystem::path const &f) { return font.openFromFile(f); });
 }

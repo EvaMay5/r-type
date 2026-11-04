@@ -9,12 +9,15 @@
 #define VELOCITY_HPP_
 
 namespace rengine {
-    struct Velocity {
+    struct Velocity
+    {
         float x = 0;
         float y = 0;
 
         Velocity() {};
-        Velocity(float x, float y) : x(x), y(y) {};
+        Velocity(float x, float y) :
+            x(x),
+            y(y) {};
     };
 
 }

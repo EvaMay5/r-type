@@ -12,18 +12,19 @@
 #include <SFML/Graphics.hpp>
 #include "IModule.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class Engine;
 
-    struct WindowConfig {
+    struct WindowConfig
+    {
         std::string title = "R-Engine";
         unsigned int width = 1280;
         unsigned int height = 720;
         bool vsync = false;
     };
 
-    struct DrawCommand {
+    struct DrawCommand
+    {
         std::reference_wrapper<const sf::Texture> texture;
         std::optional<sf::IntRect> textureRect;
         sf::Vector2f position;
@@ -42,7 +43,7 @@ namespace rengine
         void shutdown() override;
         void endFrame() override;
 
-        void draw(const DrawCommand& command);
+        void draw(const DrawCommand &command);
 
         void setTitle(std::string const &title);
         sf::RenderWindow &window() { return _window; }

@@ -13,14 +13,18 @@
 #include "Vector2.hpp"
 
 namespace rengine {
-    struct Interpolation {
+    struct Interpolation
+    {
         Vector2f from{0.f, 0.f};
         Vector2f to{0.f, 0.f};
         float duration = 1.f / 60.f;
         sf::Clock clock;
 
         Interpolation() {};
-        Interpolation(Vector2f position, float duration) : from(position), to(position), duration(duration) {};
+        Interpolation(Vector2f position, float duration) :
+            from(position),
+            to(position),
+            duration(duration) {};
 
         void retarget(Vector2f current, Vector2f target)
         {

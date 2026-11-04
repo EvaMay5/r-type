@@ -6,15 +6,14 @@
 */
 
 #ifndef BACKGROUNDSCROLLSYSTEM_HPP_
-    #define BACKGROUNDSCROLLSYSTEM_HPP_
+#define BACKGROUNDSCROLLSYSTEM_HPP_
 
 #include "ISystem.hpp"
 #include "Engine.hpp"
 #include "ScrollingBackground.hpp"
 #include "Sprite.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class BackgroundScrollSystem : public ISystem
     {
     public:
@@ -26,8 +25,7 @@ namespace rengine
             auto &scrolls = e.getRegistry().getComponents<ScrollingBackground>();
             auto &sprites = e.getRegistry().getComponents<Sprite>();
 
-            for (std::size_t i = 0; i < scrolls.size() && i < sprites.size(); ++i)
-            {
+            for (std::size_t i = 0; i < scrolls.size() && i < sprites.size(); ++i) {
                 auto &scroll = scrolls[i];
                 auto &sprite = sprites[i];
 

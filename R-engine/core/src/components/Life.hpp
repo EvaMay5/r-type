@@ -9,11 +9,14 @@
 #define LIFE_HPP_
 
 namespace rengine {
-    struct Life {
+    struct Life
+    {
         int currentLife;
         int maxLife;
 
-        Life(int maxLife) : maxLife(maxLife), currentLife(maxLife) {};
+        Life(int maxLife) :
+            maxLife(maxLife),
+            currentLife(maxLife) {};
     };
 }
 

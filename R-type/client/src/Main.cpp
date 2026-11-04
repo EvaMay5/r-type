@@ -42,7 +42,8 @@ int main(int ac, char **av)
     });
     auto &network = engine.addModule<rengine::NetworkManager>();
     auto &res = engine.addModule<rengine::ResourceManager>("assets");
-    engine.addModule<rengine::GraphicsManager>(rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
+    engine.addModule<rengine::GraphicsManager>(
+        rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
     engine.addModule<rengine::InputManager>();
     auto &sound = engine.addModule<rengine::SoundManager>();
     rengine::Registry &r = engine.getRegistry();
@@ -57,8 +58,10 @@ int main(int ac, char **av)
 
     using rengine::SystemStage;
     engine.registerSystem(std::make_unique<rtype::InputSendSystem>(client), SystemStage::PreUpdate);
-    engine.registerSystem(std::make_unique<rtype::NetworkReceiveSystem>(client), SystemStage::PreUpdate);
-    engine.registerSystem(std::make_unique<rtype::RemoteInterpolationSystem>(client), SystemStage::PreUpdate);
+    engine.registerSystem(std::make_unique<rtype::NetworkReceiveSystem>(client),
+                          SystemStage::PreUpdate);
+    engine.registerSystem(std::make_unique<rtype::RemoteInterpolationSystem>(client),
+                          SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::LobbySystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
 

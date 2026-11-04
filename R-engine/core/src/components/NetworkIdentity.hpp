@@ -11,12 +11,15 @@
 #include <cstdint>
 
 namespace rengine {
-    struct NetworkIdentity {
+    struct NetworkIdentity
+    {
         std::uint32_t netId = 0;
         std::uint8_t type = 0;
 
         NetworkIdentity() {};
-        NetworkIdentity(std::uint32_t netId, std::uint8_t type) : netId(netId), type(type) {};
+        NetworkIdentity(std::uint32_t netId, std::uint8_t type) :
+            netId(netId),
+            type(type) {};
     };
 }
 

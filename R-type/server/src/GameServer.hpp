@@ -16,8 +16,7 @@
 #include <asio.hpp>
 #include "Engine.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class GameServer
     {
     public:
@@ -27,7 +26,8 @@ namespace rtype
         static constexpr std::size_t PLAYER_TEAM = 1;
         static constexpr std::size_t ENEMY_TEAM = 2;
 
-        struct Client {
+        struct Client
+        {
             Endpoint endpoint;
             std::uint32_t id;
             bool inGame = false;
@@ -58,8 +58,8 @@ namespace rtype
         std::size_t spawnMissile(float x, float y);
         void destroy(std::size_t entity);
 
-        rengine::Engine const &getEngine() const {return _engine;};
-        rengine::Engine &getEngine() {return _engine;};
+        rengine::Engine const &getEngine() const { return _engine; };
+        rengine::Engine &getEngine() { return _engine; };
 
     private:
         rengine::Engine &_engine;

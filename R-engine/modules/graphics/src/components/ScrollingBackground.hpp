@@ -6,16 +6,18 @@
 */
 
 #ifndef SCROLLINGBACKGROUND_HPP_
-    #define SCROLLINGBACKGROUND_HPP_
+#define SCROLLINGBACKGROUND_HPP_
 
-    #include <SFML/System/Clock.hpp>
+#include <SFML/System/Clock.hpp>
 
 namespace rengine {
-    struct ScrollingBackground {
+    struct ScrollingBackground
+    {
         int frameDuration;
         sf::Clock clock;
 
-        ScrollingBackground(int frameDuration) : frameDuration(frameDuration) {};
+        ScrollingBackground(int frameDuration) :
+            frameDuration(frameDuration) {};
     };
 }
 

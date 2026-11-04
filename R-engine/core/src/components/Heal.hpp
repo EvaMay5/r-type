@@ -9,10 +9,12 @@
 #define HEAL_HPP_
 
 namespace rengine {
-    struct Heal {
+    struct Heal
+    {
         int amount;
 
-        Heal(int amount) : amount(amount) {}; 
+        Heal(int amount) :
+            amount(amount) {};
     };
 }
 

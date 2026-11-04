@@ -13,8 +13,7 @@
 #include <SFML/Window.hpp>
 #include "IModule.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class Engine;
 
     class InputManager : public IModule
@@ -33,10 +32,10 @@ namespace rengine
         Engine &_engine;
         std::bitset<sf::Keyboard::KeyCount> _keys;
 
-        void onClose(const sf::Event::Closed&);
-        void onFocusLost(const sf::Event::FocusLost&);
-        void onKeyPressed(const sf::Event::KeyPressed& keyPressed);
-        void onKeyReleased(const sf::Event::KeyReleased& keyReleased);
+        void onClose(const sf::Event::Closed &);
+        void onFocusLost(const sf::Event::FocusLost &);
+        void onKeyPressed(const sf::Event::KeyPressed &keyPressed);
+        void onKeyReleased(const sf::Event::KeyReleased &keyReleased);
     };
 }
 

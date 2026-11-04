@@ -17,8 +17,7 @@
 #include "Sprite.hpp"
 #include "GraphicsManager.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class DrawSystem : public ISystem
     {
     public:
@@ -31,13 +30,11 @@ namespace rengine
             auto const &sprites = e.getRegistry().getComponents<Sprite>();
             auto &graphics = e.getModule<GraphicsManager>();
 
-            for (std::size_t i = 0; i < transforms.size() && i < sprites.size(); ++i)
-            {
+            for (std::size_t i = 0; i < transforms.size() && i < sprites.size(); ++i) {
                 auto const &transform = transforms[i];
                 auto const &sprite = sprites[i];
-                if (transform && sprite && sprite->visible)
-                {
-                    DrawCommand cmd {
+                if (transform && sprite && sprite->visible) {
+                    DrawCommand cmd{
                         .texture = sprite->texture,
                         .textureRect = sprite->textureRect,
                         .position = {transform->position.x, transform->position.y},

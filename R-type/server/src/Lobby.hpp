@@ -15,15 +15,16 @@
 #include "GameServer.hpp"
 #include "Protocol.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class Lobby
     {
     public:
         static constexpr std::size_t MAX_HOSTED_ROOMS = 1;
         static constexpr auto STATE_INTERVAL = std::chrono::milliseconds(500);
 
-        explicit Lobby(GameServer &server) : _server(server) {}
+        explicit Lobby(GameServer &server) :
+            _server(server)
+        {}
 
         void sendRoomList(GameServer::Client const &client);
         void createRoom(GameServer::Client &client, net::RoomCreatePacket const &request);
@@ -33,13 +34,15 @@ namespace rtype
         void update();
 
     private:
-        struct Member {
+        struct Member
+        {
             std::uint32_t clientId;
             std::uint8_t slot;
             bool ready = false;
         };
 
-        struct Room {
+        struct Room
+        {
             std::uint16_t id;
             std::uint8_t maxPlayers;
             std::uint32_t ownerClientId;

@@ -6,7 +6,7 @@
 */
 
 #ifndef SOUNDMANAGER_HPP_
-    #define SOUNDMANAGER_HPP_
+#define SOUNDMANAGER_HPP_
 
 #include <filesystem>
 #include <string>
@@ -24,11 +24,11 @@
 #include <SFML/System/Vector3.hpp>
 #include "IModule.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class Engine;
 
-    struct SoundCommand {
+    struct SoundCommand
+    {
         std::reference_wrapper<const sf::SoundBuffer> buffer;
         float volume = 100.f;
         float pitch = 1.f;

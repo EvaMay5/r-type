@@ -6,7 +6,7 @@
 */
 
 #ifndef NETWORKMANAGER_HPP_
-    #define NETWORKMANAGER_HPP_
+#define NETWORKMANAGER_HPP_
 
 #include <array>
 #include <cstdint>
@@ -18,13 +18,13 @@
 #include <asio.hpp>
 #include "IModule.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class Engine;
 
     using asio::ip::udp;
-    
-    struct Packet {
+
+    struct Packet
+    {
         udp::endpoint sender;
         std::vector<std::uint8_t> data;
     };
@@ -36,7 +36,8 @@ namespace rengine
         static constexpr std::size_t MAX_SEND_SIZE = 1500;
         static constexpr std::size_t MAX_QUEUED_PACKETS = 4096;
 
-        NetworkManager(Engine &engine) : _engine(engine) {};
+        NetworkManager(Engine &engine) :
+            _engine(engine) {};
         ~NetworkManager() override;
         NetworkManager(const NetworkManager &) = delete;
         NetworkManager &operator=(const NetworkManager &) = delete;
@@ -50,7 +51,7 @@ namespace rengine
         bool host(std::uint16_t port);
         void disconnect();
         void update();
-    
+
         void send(std::span<const std::uint8_t> data);
         void sendTo(std::span<const std::uint8_t> data, const udp::endpoint &target);
 

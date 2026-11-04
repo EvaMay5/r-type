@@ -22,33 +22,38 @@
 #include "DeathEvent.hpp"
 #include "Team.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class EnemySpawnSystem : public rengine::ISystem
     {
     public:
         static constexpr unsigned int SPAWN_INTERVAL = 90;
         static constexpr float ENEMY_SIZE = 36.f;
 
-        EnemySpawnSystem(GameServer &server) : _server(server), _maxEnemiesCount(3), _nbEnemies(0), _lost(false) {
-            _server.getEngine().getEventBus().subscribe<rengine::LevelWon>([this](rengine::LevelWon const &e) {
-                _maxEnemiesCount += 2;
-                _nbEnemies = 0;
-            });
-            _server.getEngine().getEventBus().subscribe<rengine::LevelLost>([this](rengine::LevelLost const &e) {
-                _lost = true;
-            });
-            _server.getEngine().getEventBus().subscribe<rengine::LevelStart>([this](rengine::LevelStart const &e) {
-                _lost = false;
-            });
+        EnemySpawnSystem(GameServer &server) :
+            _server(server),
+            _maxEnemiesCount(3),
+            _nbEnemies(0),
+            _lost(false)
+        {
+            _server.getEngine().getEventBus().subscribe<rengine::LevelWon>(
+                [this](rengine::LevelWon const &e) {
+                    _maxEnemiesCount += 2;
+                    _nbEnemies = 0;
+                });
+            _server.getEngine().getEventBus().subscribe<rengine::LevelLost>(
+                [this](rengine::LevelLost const &e) { _lost = true; });
+            _server.getEngine().getEventBus().subscribe<rengine::LevelStart>(
+                [this](rengine::LevelStart const &e) { _lost = false; });
         }
         ~EnemySpawnSystem() = default;
 
-        void checkAllEnemiesDead() {
+        void checkAllEnemiesDead()
+        {
             if (_nbEnemies < _maxEnemiesCount)
                 return;
             std::size_t count = 0;
-            auto const &ids = _server.getEngine().getRegistry().getComponents<rengine::NetworkIdentity>();
+            auto const &ids =
+                _server.getEngine().getRegistry().getComponents<rengine::NetworkIdentity>();
 
             for (std::size_t i = 0; i < ids.size(); ++i) {
                 if (ids[i] && ids[i]->type == static_cast<std::uint8_t>(net::EntityType::Enemy))
@@ -92,9 +97,11 @@ namespace rtype
             std::vector<std::size_t> gone;
 
             for (std::size_t i = 0; i < ids.size() && i < transforms.size(); ++i) {
-                if (ids[i] && transforms[i] && ids[i]->type == static_cast<std::uint8_t>(net::EntityType::Enemy)
-                    && transforms[i]->position.x < -ENEMY_SIZE)
-                    transforms[i]->position.x += _server.getEngine().getConfig().worldSize.x + ENEMY_SIZE;
+                if (ids[i] && transforms[i] &&
+                    ids[i]->type == static_cast<std::uint8_t>(net::EntityType::Enemy) &&
+                    transforms[i]->position.x < -ENEMY_SIZE)
+                    transforms[i]->position.x +=
+                        _server.getEngine().getConfig().worldSize.x + ENEMY_SIZE;
             }
         }
     };

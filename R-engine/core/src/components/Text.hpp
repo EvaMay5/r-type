@@ -6,16 +6,18 @@
 */
 
 #ifndef TEXT_HPP_
-    #define TEXT_HPP_
+#define TEXT_HPP_
 
-    #include <SFML/Graphics.hpp>
+#include <SFML/Graphics.hpp>
 
 namespace rengine {
-    struct Text {
+    struct Text
+    {
         sf::Text text;
         sf::Font font;
 
-        Text(std::string str, std::string fontPath, int size) {
+        Text(std::string str, std::string fontPath, int size)
+        {
             font.loadFromFile(fontPath);
             text.setFont(font);
             text.setString(str);

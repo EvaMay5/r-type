@@ -8,8 +8,7 @@
 #ifndef ISYSTEM_HPP_
 #define ISYSTEM_HPP_
 
-namespace rengine
-{
+namespace rengine {
     class Engine;
     class ISystem
     {

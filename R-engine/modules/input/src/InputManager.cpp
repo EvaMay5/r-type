@@ -13,7 +13,8 @@
 #include "OnKeyPressed.hpp"
 #include "OnKeyReleased.hpp"
 
-rengine::InputManager::InputManager(Engine &engine) : _engine(engine)
+rengine::InputManager::InputManager(Engine &engine) :
+    _engine(engine)
 {
     _engine.getModule<GraphicsManager>();
     _engine.getRegistry().registerComponent<Controllable>();
@@ -23,11 +24,10 @@ rengine::InputManager::InputManager(Engine &engine) : _engine(engine)
 void rengine::InputManager::beginFrame()
 {
     _engine.getModule<GraphicsManager>().window().handleEvents(
-        [this](const sf::Event::Closed &e) {onClose(e);},
-        [this](const sf::Event::FocusLost &e) {onFocusLost(e);},
-        [this](const sf::Event::KeyPressed &e) {onKeyPressed(e);},
-        [this](const sf::Event::KeyReleased &e) {onKeyReleased(e);}
-    );
+        [this](const sf::Event::Closed &e) { onClose(e); },
+        [this](const sf::Event::FocusLost &e) { onFocusLost(e); },
+        [this](const sf::Event::KeyPressed &e) { onKeyPressed(e); },
+        [this](const sf::Event::KeyReleased &e) { onKeyReleased(e); });
 }
 
 bool rengine::InputManager::isKeyDown(Key key) const

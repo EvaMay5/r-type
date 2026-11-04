@@ -6,10 +6,11 @@
 */
 
 #ifndef LEVELWON_HPP_
-    #define LEVELWON_HPP_
+#define LEVELWON_HPP_
 
 namespace rengine {
-    struct LevelWon {};
+    struct LevelWon
+    {};
 }
 
 #endif /* !LEVELWON_HPP_ */

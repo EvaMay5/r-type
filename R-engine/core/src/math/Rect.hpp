@@ -12,7 +12,8 @@
 
 namespace rengine {
     // Axis-aligned rectangle: position is the top-left corner.
-    struct FloatRect {
+    struct FloatRect
+    {
         Vector2f position;
         Vector2f size;
 
@@ -23,7 +24,8 @@ namespace rengine {
 
         constexpr bool intersects(FloatRect const &o) const
         {
-            return left() < o.right() && o.left() < right() && top() < o.bottom() && o.top() < bottom();
+            return left() < o.right() && o.left() < right() && top() < o.bottom() &&
+                   o.top() < bottom();
         }
     };
 }

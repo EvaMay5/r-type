@@ -13,12 +13,13 @@
 #include "Engine.hpp"
 #include "GameClient.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class RemoteInterpolationSystem : public rengine::ISystem
     {
     public:
-        RemoteInterpolationSystem(GameClient &client) : _client(client) {}
+        RemoteInterpolationSystem(GameClient &client) :
+            _client(client)
+        {}
         ~RemoteInterpolationSystem() = default;
 
         void operator()(rengine::Engine &) override

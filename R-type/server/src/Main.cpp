@@ -53,11 +53,13 @@ int main(int ac, char **av)
     rtype::Lobby lobby(server);
     rtype::registerServerSystems(engine, server, lobby);
 
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 1 - 3 enemies
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 2 - 5 enemies
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 3 - 7 enemies - mini boss
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 4 - 9 enemies
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 5 - 11 enemies - boss
+    engine.getRegistry().registerLevel([](rengine::Engine &engine) {}); // level 1 - 3 enemies
+    engine.getRegistry().registerLevel([](rengine::Engine &engine) {}); // level 2 - 5 enemies
+    engine.getRegistry().registerLevel(
+        [](rengine::Engine &engine) {}); // level 3 - 7 enemies - mini boss
+    engine.getRegistry().registerLevel([](rengine::Engine &engine) {}); // level 4 - 9 enemies
+    engine.getRegistry().registerLevel(
+        [](rengine::Engine &engine) {}); // level 5 - 11 enemies - boss
     engine.run();
     return 0;
 }

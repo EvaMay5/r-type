@@ -9,10 +9,12 @@
 #define TEAM_HPP_
 
 namespace rengine {
-    struct Team {
+    struct Team
+    {
         int id;
 
-        Team(int id) : id(id) {};
+        Team(int id) :
+            id(id) {};
     };
 }
 

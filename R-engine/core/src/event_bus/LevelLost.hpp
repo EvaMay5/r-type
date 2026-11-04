@@ -6,10 +6,11 @@
 */
 
 #ifndef LEVELLOST_HPP_
-    #define LEVELLOST_HPP_
+#define LEVELLOST_HPP_
 
 namespace rengine {
-    struct LevelLost {};
+    struct LevelLost
+    {};
 }
 
 #endif /* !LEVELLOST_HPP_ */

@@ -11,7 +11,8 @@
 #include <SFML/Graphics.hpp>
 
 namespace rengine {
-    struct OnKeyPressed {
+    struct OnKeyPressed
+    {
         const sf::Event::KeyPressed &event;
     };
 }
