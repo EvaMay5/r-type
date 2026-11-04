@@ -6,12 +6,13 @@
 */
 
 #ifndef DEATHEVENT_HPP_
-    #define DEATHEVENT_HPP_
+#define DEATHEVENT_HPP_
 
-    #include "Entity.hpp"
+#include "Entity.hpp"
 
 namespace rengine {
-    struct DeathEvent {
+    struct DeathEvent
+    {
         entity_t entity;
     };
 }

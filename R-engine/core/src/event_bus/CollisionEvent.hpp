@@ -6,12 +6,13 @@
 */
 
 #ifndef COLLISIONEVENT_HPP_
-    #define COLLISIONEVENT_HPP_
+#define COLLISIONEVENT_HPP_
 
-    #include "Entity.hpp"
+#include "Entity.hpp"
 
 namespace rengine {
-    struct CollisionEvent {
+    struct CollisionEvent
+    {
         entity_t e1;
         entity_t e2;
     };

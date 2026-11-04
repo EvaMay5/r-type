@@ -12,18 +12,16 @@
 #include "Engine.hpp"
 #include "GameClient.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class LobbySystem : public rengine::ISystem
     {
     public:
-        LobbySystem(GameClient &client) : _client(client) {}
+        LobbySystem(GameClient &client) :
+            _client(client)
+        {}
         ~LobbySystem() = default;
 
-        void operator()(rengine::Engine &) override
-        {
-            _client.updateLobby();
-        }
+        void operator()(rengine::Engine &) override { _client.updateLobby(); }
 
     private:
         GameClient &_client;

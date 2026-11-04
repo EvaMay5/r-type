@@ -8,8 +8,7 @@
 #ifndef IMODULE_HPP_
 #define IMODULE_HPP_
 
-namespace rengine
-{
+namespace rengine {
     class IModule
     {
     public:

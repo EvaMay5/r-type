@@ -10,14 +10,20 @@
 
 namespace rengine {
     // Engine-side 2D vector, so the core does not depend on a graphics library.
-    struct Vector2f {
+    struct Vector2f
+    {
         float x = 0.f;
         float y = 0.f;
 
         constexpr Vector2f operator+(Vector2f const &o) const { return {x + o.x, y + o.y}; }
         constexpr Vector2f operator-(Vector2f const &o) const { return {x - o.x, y - o.y}; }
         constexpr Vector2f operator*(float k) const { return {x * k, y * k}; }
-        constexpr Vector2f &operator+=(Vector2f const &o) { x += o.x; y += o.y; return *this; }
+        constexpr Vector2f &operator+=(Vector2f const &o)
+        {
+            x += o.x;
+            y += o.y;
+            return *this;
+        }
         constexpr bool operator==(Vector2f const &) const = default;
     };
 }

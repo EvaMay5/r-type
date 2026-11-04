@@ -11,7 +11,8 @@
 namespace rengine {
     // Published once when run() leaves its loop, before the managers shut
     // down: the network is still open (e.g. to send a goodbye packet).
-    struct EngineStopping {};
+    struct EngineStopping
+    {};
 }
 
 #endif /* !ENGINESTOPPING_HPP_ */

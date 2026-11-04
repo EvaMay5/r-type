@@ -17,12 +17,14 @@
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class NetworkReceiveSystem : public rengine::ISystem
     {
     public:
-        NetworkReceiveSystem(GameServer &server, Lobby &lobby) : _server(server), _lobby(lobby) {}
+        NetworkReceiveSystem(GameServer &server, Lobby &lobby) :
+            _server(server),
+            _lobby(lobby)
+        {}
         ~NetworkReceiveSystem() = default;
 
         void operator()(rengine::Engine &e) override
@@ -50,29 +52,37 @@ namespace rtype
         GameServer &_server;
         Lobby &_lobby;
 
-        void onPacket(rengine::Engine &e, GameServer::Client &client, net::PacketType type, std::span<const std::uint8_t> data)
+        void onPacket(rengine::Engine &e, GameServer::Client &client, net::PacketType type,
+                      std::span<const std::uint8_t> data)
         {
             switch (type) {
-                case net::PacketType::Input: onInput(e, client.endpoint, data); break;
-                case net::PacketType::Disconnect:
-                    _lobby.leaveRoom(client);
-                    _server.removeClient(client.endpoint);
-                    break;
-                case net::PacketType::RoomListRequest: _lobby.sendRoomList(client); break;
-                case net::PacketType::RoomCreate:
-                    if (auto request = net::decodeRoomCreate(data))
-                        _lobby.createRoom(client, *request);
-                    break;
-                case net::PacketType::RoomJoin:
-                    if (auto request = net::decodeRoomJoin(data))
-                        _lobby.joinRoom(client, *request);
-                    break;
-                case net::PacketType::RoomLeave: _lobby.leaveRoom(client); break;
-                case net::PacketType::Ready:
-                    if (auto request = net::decodeReady(data))
-                        _lobby.setReady(client, request->ready);
-                    break;
-                default: break;
+            case net::PacketType::Input:
+                onInput(e, client.endpoint, data);
+                break;
+            case net::PacketType::Disconnect:
+                _lobby.leaveRoom(client);
+                _server.removeClient(client.endpoint);
+                break;
+            case net::PacketType::RoomListRequest:
+                _lobby.sendRoomList(client);
+                break;
+            case net::PacketType::RoomCreate:
+                if (auto request = net::decodeRoomCreate(data))
+                    _lobby.createRoom(client, *request);
+                break;
+            case net::PacketType::RoomJoin:
+                if (auto request = net::decodeRoomJoin(data))
+                    _lobby.joinRoom(client, *request);
+                break;
+            case net::PacketType::RoomLeave:
+                _lobby.leaveRoom(client);
+                break;
+            case net::PacketType::Ready:
+                if (auto request = net::decodeReady(data))
+                    _lobby.setReady(client, request->ready);
+                break;
+            default:
+                break;
             }
         }
 
@@ -89,13 +99,15 @@ namespace rtype
             _server.sendTo(sender, net::encode(net::WelcomePacket{client->id}));
         }
 
-        void onInput(rengine::Engine &e, GameServer::Endpoint const &sender, std::span<const std::uint8_t> data)
+        void onInput(rengine::Engine &e, GameServer::Endpoint const &sender,
+                     std::span<const std::uint8_t> data)
         {
             auto *client = _server.findClient(sender);
             auto input = net::decodeInput(data);
             if (!client || !input)
                 return;
-            if (client->lastSequence && static_cast<std::int32_t>(input->sequence - *client->lastSequence) <= 0)
+            if (client->lastSequence &&
+                static_cast<std::int32_t>(input->sequence - *client->lastSequence) <= 0)
                 return;
             client->lastSequence = input->sequence;
             client->lastSeen = GameServer::Clock::now();

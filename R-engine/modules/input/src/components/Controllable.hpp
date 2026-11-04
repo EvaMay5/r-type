@@ -9,11 +9,14 @@
 #define CONTROLLABLE_HPP_
 
 namespace rengine {
-    struct Controllable {
+    struct Controllable
+    {
         float speed = 1.f;
 
-        Controllable() {};
-        Controllable(float speed) : speed(speed) {};
+        Controllable() {}
+        Controllable(float speed) :
+            speed(speed)
+        {}
     };
 }
 

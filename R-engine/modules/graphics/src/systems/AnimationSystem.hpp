@@ -5,7 +5,6 @@
 ** AnimationSystem.hpp
 */
 
-
 #ifndef ANIMATIONSYSTEM_HPP_
 #define ANIMATIONSYSTEM_HPP_
 
@@ -17,8 +16,7 @@
 #include "AnimationFinished.hpp"
 #include "Sprite.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class AnimationSystem : public ISystem
     {
     public:
@@ -55,7 +53,8 @@ namespace rengine
 
                 if (!anim->finished && clip.frameDuration > 0) {
                     std::size_t const count = clip.frames.size();
-                    auto const elapsed = anim->clock.getElapsedTime().asMilliseconds() / clip.frameDuration;
+                    auto const elapsed =
+                        anim->clock.getElapsedTime().asMilliseconds() / clip.frameDuration;
                     if (clip.loop) {
                         anim->frame = elapsed % count;
                     } else if (elapsed >= count) {

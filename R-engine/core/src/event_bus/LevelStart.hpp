@@ -9,7 +9,8 @@
 #define LEVELSTART_HPP_
 
 namespace rengine {
-    struct LevelStart {};
+    struct LevelStart
+    {};
 };
 
 #endif /* !LEVELSTART_HPP_ */
