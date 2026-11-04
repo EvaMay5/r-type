@@ -11,7 +11,7 @@
 namespace rengine {
     struct KeepInWindow
     {
-        KeepInWindow() {};
+        KeepInWindow() {}
     };
 }
 

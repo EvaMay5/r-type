@@ -17,20 +17,24 @@ namespace rengine {
         float rotation = 0.f; // degrees
         Vector2f scale{1.f, 1.f};
 
-        Transform() {};
+        Transform() {}
         Transform(float posX, float posY) :
-            position({posX, posY}) {};
+            position({posX, posY})
+        {}
         Transform(float posX, float posY, float rotation) :
             position({posX, posY}),
-            rotation(rotation) {};
+            rotation(rotation)
+        {}
         Transform(float posX, float posY, float rotation, float scale) :
             position({posX, posY}),
             rotation(rotation),
-            scale({scale, scale}) {};
+            scale({scale, scale})
+        {}
         Transform(float posX, float posY, float rotation, float scaleX, float scaleY) :
             position({posX, posY}),
             rotation(rotation),
-            scale({scaleX, scaleY}) {};
+            scale({scaleX, scaleY})
+        {}
     };
 }
 

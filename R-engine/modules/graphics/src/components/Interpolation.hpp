@@ -20,11 +20,12 @@ namespace rengine {
         float duration = 1.f / 60.f;
         sf::Clock clock;
 
-        Interpolation() {};
+        Interpolation() {}
         Interpolation(Vector2f position, float duration) :
             from(position),
             to(position),
-            duration(duration) {};
+            duration(duration)
+        {}
 
         void retarget(Vector2f current, Vector2f target)
         {

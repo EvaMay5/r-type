@@ -37,7 +37,8 @@ namespace rengine {
         static constexpr std::size_t MAX_QUEUED_PACKETS = 4096;
 
         NetworkManager(Engine &engine) :
-            _engine(engine) {};
+            _engine(engine)
+        {}
         ~NetworkManager() override;
         NetworkManager(const NetworkManager &) = delete;
         NetworkManager &operator=(const NetworkManager &) = delete;

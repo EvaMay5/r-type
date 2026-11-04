@@ -27,7 +27,8 @@ namespace rengine {
         Registry(Engine &e, EventBus &eventBus) :
             _engine(e),
             _eventBus(eventBus),
-            _currentLevel(0) {};
+            _currentLevel(0)
+        {}
         template <class Component>
         SparseArray<Component> &registerComponent()
         {

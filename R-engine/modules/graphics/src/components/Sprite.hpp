@@ -22,18 +22,22 @@ namespace rengine {
         bool visible = true;
 
         Sprite(const sf::Texture &texture) :
-            texture(texture) {};
+            texture(texture)
+        {}
         Sprite(const sf::Texture &texture, int zIndex) :
             texture(texture),
-            zIndex(zIndex) {};
+            zIndex(zIndex)
+        {}
         Sprite(const sf::Texture &texture, int offsetX, int offsetY, int sizeX, int sizeY) :
             texture(texture),
-            textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY})) {};
+            textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY}))
+        {}
         Sprite(const sf::Texture &texture, int offsetX, int offsetY, int sizeX, int sizeY,
                int zIndex) :
             texture(texture),
             textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY})),
-            zIndex(zIndex) {};
+            zIndex(zIndex)
+        {}
         template <typename... Args>
         Sprite(sf::Texture &&, Args &&...) = delete;
     };

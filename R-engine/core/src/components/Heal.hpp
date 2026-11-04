@@ -14,7 +14,8 @@ namespace rengine {
         int amount;
 
         Heal(int amount) :
-            amount(amount) {};
+            amount(amount)
+        {}
     };
 }
 

@@ -17,7 +17,8 @@ namespace rengine {
         sf::Clock clock;
 
         ScrollingBackground(int frameDuration) :
-            frameDuration(frameDuration) {};
+            frameDuration(frameDuration)
+        {}
     };
 }
 

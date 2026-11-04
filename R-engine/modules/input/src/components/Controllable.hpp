@@ -13,9 +13,10 @@ namespace rengine {
     {
         float speed = 1.f;
 
-        Controllable() {};
+        Controllable() {}
         Controllable(float speed) :
-            speed(speed) {};
+            speed(speed)
+        {}
     };
 }
 

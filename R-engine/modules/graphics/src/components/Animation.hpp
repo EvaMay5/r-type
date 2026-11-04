@@ -29,7 +29,8 @@ namespace rengine {
         AnimationClip(std::vector<sf::IntRect> frames, int frameDuration, bool loop = true) :
             frames(std::move(frames)),
             frameDuration(frameDuration),
-            loop(loop) {};
+            loop(loop)
+        {}
         AnimationClip(int x, int y, int w, int h, int count, int frameDuration, bool loop = true) :
             frameDuration(frameDuration),
             loop(loop)
@@ -61,7 +62,8 @@ namespace rengine {
 
         Animation(std::shared_ptr<const AnimationSet> set, std::string initial) :
             set(std::move(set)),
-            current(std::move(initial)) {};
+            current(std::move(initial))
+        {}
     };
 }
 

@@ -17,12 +17,15 @@ namespace rengine {
         Vector2f offset{0.f, 0.f};
 
         HitBox(float radius) :
-            size({radius * 2.f, radius * 2.f}) {};
+            size({radius * 2.f, radius * 2.f})
+        {}
         HitBox(float width, float height) :
-            size({width, height}) {};
+            size({width, height})
+        {}
         HitBox(float width, float height, float offsetX, float offsetY) :
             size({width, height}),
-            offset({offsetX, offsetY}) {};
+            offset({offsetX, offsetY})
+        {}
 
         FloatRect boundsAt(Vector2f position) const { return FloatRect{position + offset, size}; }
     };

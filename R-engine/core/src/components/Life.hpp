@@ -16,7 +16,8 @@ namespace rengine {
 
         Life(int maxLife) :
             maxLife(maxLife),
-            currentLife(maxLife) {};
+            currentLife(maxLife)
+        {}
     };
 }
 

@@ -20,7 +20,8 @@ namespace rtype {
     {
     public:
         LevelLossSystem() :
-            _hasPlayer(false) {};
+            _hasPlayer(false)
+        {}
         ~LevelLossSystem() = default;
 
         void operator()(rengine::Engine &e) override

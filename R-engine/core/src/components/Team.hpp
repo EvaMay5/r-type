@@ -14,7 +14,8 @@ namespace rengine {
         int id;
 
         Team(int id) :
-            id(id) {};
+            id(id)
+        {}
     };
 }
 

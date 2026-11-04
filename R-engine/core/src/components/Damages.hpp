@@ -14,7 +14,8 @@ namespace rengine {
         int amount;
 
         Damages(int amount) :
-            amount(amount) {};
+            amount(amount)
+        {}
     };
 }
 

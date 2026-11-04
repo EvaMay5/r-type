@@ -14,10 +14,11 @@ namespace rengine {
         float x = 0;
         float y = 0;
 
-        Velocity() {};
+        Velocity() {}
         Velocity(float x, float y) :
             x(x),
-            y(y) {};
+            y(y)
+        {}
     };
 
 }
