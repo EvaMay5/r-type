@@ -87,6 +87,7 @@ and returns it; `Remove<C>(e)` removes it.
 | `Life` | `(max)` | `currentLife`, `maxLife` |
 | `Team` | `(id)` | `id` |
 | `HitBox` | `(radius)`, `(w, h)`, `(w, h, offsetX, offsetY)` | `size`, `offset` |
+| `NetworkIdentity` | `()`, `(netId, type)` | `netId`, `type` |
 | `Script` | `(name)` | `name` |
 | `Sprite` *(client)* | `(path)`, `(path, z)`, `(path, x, y, w, h)`, `(path, x, y, w, h, z)` | `zIndex`, `visible`, `:setTexture(path)`, `:setTextureRect(x, y, w, h)`, `:clearTextureRect()` |
 

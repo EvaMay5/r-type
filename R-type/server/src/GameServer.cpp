@@ -21,6 +21,7 @@
 #include "KillWhenOutOfWindow.hpp"
 #include "DeathEvent.hpp"
 #include "NetworkManager.hpp"
+#include "Script.hpp"
 
 rtype::GameServer::GameServer(rengine::Engine &engine) : _engine(engine)
 {
@@ -155,6 +156,7 @@ std::size_t rtype::GameServer::spawnEnemy(float x, float y)
     r.addComponent(enemy, rengine::Damages(3));
     r.addComponent(enemy, rengine::Life(3));
     r.addComponent(enemy, rengine::Team(2));
+    r.addComponent(enemy, rengine::Script("enemy"));
     return enemy;
 }
 
@@ -169,6 +171,21 @@ std::size_t rtype::GameServer::spawnMissile(float x, float y)
     r.addComponent(missile, rengine::Damages(1));
     r.addComponent(missile, rengine::Life(1));
     r.addComponent(missile, rengine::Team(1));
+    r.addComponent(missile, rengine::KillWhenOutOfWindow());
+    return missile;
+}
+
+std::size_t rtype::GameServer::spawnEnemyMissile(float x, float y, float vx, float vy)
+{
+    auto &r = _engine.getRegistry();
+    rengine::entity_t missile = spawnReplicated(static_cast<std::uint8_t>(net::EntityType::EnemyMissile));
+
+    r.addComponent(missile, rengine::Transform(x, y));
+    r.addComponent(missile, rengine::Velocity(vx, vy));
+    r.addComponent(missile, rengine::HitBox(16, 4));
+    r.addComponent(missile, rengine::Damages(3));
+    r.addComponent(missile, rengine::Life(1));
+    r.addComponent(missile, rengine::Team(2));
     r.addComponent(missile, rengine::KillWhenOutOfWindow());
     return missile;
 }

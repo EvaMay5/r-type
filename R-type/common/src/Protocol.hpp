@@ -67,6 +67,7 @@ namespace rtype::net
         Player = 1,
         Enemy = 2,
         PlayerMissile = 3,
+        EnemyMissile = 4,
     };
 
     constexpr std::size_t HEADER_SIZE = 4;

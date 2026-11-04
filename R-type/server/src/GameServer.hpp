@@ -54,6 +54,7 @@ namespace rtype
         std::size_t spawnShip(std::size_t slot);
         std::size_t spawnEnemy(float x, float y);
         std::size_t spawnMissile(float x, float y);
+        std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
         void destroy(std::size_t entity);
 
     private:

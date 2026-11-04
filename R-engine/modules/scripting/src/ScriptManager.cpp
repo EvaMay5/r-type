@@ -15,6 +15,7 @@
 #include "Life.hpp"
 #include "Team.hpp"
 #include "HitBox.hpp"
+#include "NetworkIdentity.hpp"
 
 rengine::ScriptManager::ScriptManager(Engine &engine, std::filesystem::path root) :
     _engine(engine),
@@ -22,7 +23,6 @@ rengine::ScriptManager::ScriptManager(Engine &engine, std::filesystem::path root
 {
     _lua.open_libraries(sol::lib::base, sol::lib::math, sol::lib::table, sol::lib::string);
     _engine.getRegistry().registerComponent<Script>();
-    // PreUpdate: scripts drive the entities before the engine moves them.
     _engine.registerSystem(std::make_unique<ScriptSystem>(*this), SystemStage::PreUpdate);
     bindMath();
     bindComponents();
@@ -106,6 +106,11 @@ void rengine::ScriptManager::bindComponents()
         "size", &HitBox::size,
         "offset", &HitBox::offset
     );
+    _lua.new_usertype<NetworkIdentity>("NetworkIdentity",
+        sol::constructors<NetworkIdentity(), NetworkIdentity(std::uint32_t, std::uint8_t)>(),
+        "netId", &NetworkIdentity::netId,
+        "type", &NetworkIdentity::type
+    );
     _lua.new_usertype<Script>("Script",
         sol::constructors<Script(std::string)>(),
         "name", &Script::name
@@ -115,6 +120,7 @@ void rengine::ScriptManager::bindComponents()
     bindComponent<Life>("Life");
     bindComponent<Team>("Team");
     bindComponent<HitBox>("HitBox");
+    bindComponent<NetworkIdentity>("NetworkIdentity");
     bindComponent<Script>("Script");
 }
 

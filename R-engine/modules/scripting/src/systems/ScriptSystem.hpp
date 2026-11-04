@@ -15,7 +15,6 @@
 
 namespace rengine
 {
-    // Runs the script of every entity with a Script component, the entity as argument.
     class ScriptSystem : public ISystem
     {
     public:
@@ -25,7 +24,6 @@ namespace rengine
         {
             auto &scripts = e.getRegistry().getComponents<Script>();
 
-            // Indexed and copied: a script may spawn, kill or add scripts while we iterate.
             for (std::size_t i = 0; i < scripts.size(); ++i) {
                 if (!scripts[i])
                     continue;

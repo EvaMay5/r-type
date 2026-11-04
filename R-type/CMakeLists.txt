@@ -23,7 +23,7 @@ target_include_directories(r-type-server-core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/server/src/systems
 )
 
-target_link_libraries(r-type-server-core PUBLIC r-type-common)
+target_link_libraries(r-type-server-core PUBLIC r-type-common r-engine-scripting)
 
 add_executable(r-type_server server/src/Main.cpp)
 target_link_libraries(r-type_server PRIVATE r-type-server-core)
