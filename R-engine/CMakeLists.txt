@@ -9,6 +9,8 @@ cmake_minimum_required(VERSION 3.20)
 #   r-engine-graphics   GraphicsManager (window, sprites)          SFML, resources
 #   r-engine-input      InputManager (keyboard, window events)     SFML, graphics
 #   r-engine-audio      SoundManager (sound effects, music)        SFML, resources
+#   r-engine-scripting  ScriptManager (Lua scripts)                Lua, sol2
+#   r-engine-scripting-client  Lua bindings of the SFML modules    scripting, graphics, input, audio
 
 # Adds r-engine-<name> from modules/<name>/src, with its subfolders as include dirs.
 function(rengine_add_module name)
@@ -47,6 +49,16 @@ rengine_add_module(network SOURCES NetworkManager.cpp DEPENDS asio::asio)
 # Standalone Asio (no Boost)
 target_compile_definitions(r-engine-network PUBLIC ASIO_STANDALONE)
 
+# ---- Scripting module ----
+
+find_package(Lua REQUIRED)
+find_package(sol2 CONFIG REQUIRED)
+
+rengine_add_module(scripting SOURCES ScriptManager.cpp DEPENDS sol2::sol2 ${LUA_LIBRARIES})
+target_include_directories(r-engine-scripting PUBLIC ${LUA_INCLUDE_DIR})
+# Public: every file including sol must see the same configuration.
+target_compile_definitions(r-engine-scripting PUBLIC SOL_ALL_SAFETIES_ON=1)
+
 # ---- SFML modules (not needed by a headless server) ----
 
 if(RTYPE_BUILD_CLIENT)
@@ -56,4 +68,12 @@ if(RTYPE_BUILD_CLIENT)
     rengine_add_module(graphics SOURCES GraphicsManager.cpp DEPENDS r-engine-resources SFML::Graphics)
     rengine_add_module(input SOURCES InputManager.cpp DEPENDS r-engine-graphics SFML::Window)
     rengine_add_module(audio SOURCES SoundManager.cpp DEPENDS r-engine-resources SFML::Audio)
+
+    # Lua bindings of the SFML modules, apart so r-engine-scripting stays headless.
+    add_library(r-engine-scripting-client STATIC modules/scripting/src/bindings/ClientBindings.cpp)
+    set_target_properties(r-engine-scripting-client PROPERTIES CXX_STANDARD 20)
+    target_include_directories(r-engine-scripting-client PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/modules/scripting/src/bindings)
+    target_link_libraries(r-engine-scripting-client PUBLIC
+        r-engine-scripting r-engine-graphics r-engine-input r-engine-audio)
 endif()

@@ -10,6 +10,7 @@
 #include <string>
 #include "Engine.hpp"
 #include "NetworkManager.hpp"
+#include "ScriptManager.hpp"
 #include "GameServer.hpp"
 #include "Lobby.hpp"
 #include "Protocol.hpp"
@@ -44,12 +45,19 @@ int main(int ac, char **av)
         .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
     });
     auto &network = engine.addModule<rengine::NetworkManager>();
+    auto &scripts = engine.addModule<rengine::ScriptManager>("assets/scripts");
 
     if (!network.host(port))
         return 84;
     std::cout << "[Server] listening on UDP port " << port << std::endl;
 
     rtype::GameServer server(engine);
+    scripts.lua().set_function("SpawnEnemyMissile",
+                               [&server](float x, float y, float vx, float vy) {
+                                   return server.spawnEnemyMissile(x, y, vx, vy);
+                               });
+    if (!scripts.loadScript("enemy", "enemy.lua"))
+        return 84;
     rtype::Lobby lobby(server);
     rtype::registerServerSystems(engine, server, lobby);
 

@@ -350,6 +350,9 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
         _engine.getModule<rengine::SoundManager>().play(
             {.buffer = _shootSound, .volume = 20.f, .pitch = 1.2f});
         break;
+    case net::EntityType::EnemyMissile:
+        r.addComponent(e, rengine::Sprite(_missileTexture));
+        break;
     default:
         r.addComponent(
             e, rengine::Sprite(_engine.getModule<rengine::ResourceManager>().getDefaultTexture()));

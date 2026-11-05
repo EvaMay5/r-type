@@ -8,6 +8,7 @@ nav:
   - ECS: ecs.md
   - Events: events.md
   - Networking: network.md
+  - Scripting: scripting.md
   - How-to guides: how-to.md
   - Contributing: contributing.md
 
