@@ -22,7 +22,7 @@ rengine::Registry &r = engine.getRegistry();
 auto &res = engine.getModule<rengine::ResourceManager>();   // client only
 
 rengine::entity_t enemy = r.spawnEntity();
-r.addComponent(enemy, rengine::Sprite(res.getTexture("enemy.gif")));
+r.addComponent(enemy, rengine::Sprite(res.loadTexture("enemy.gif")));
 r.addComponent(enemy, rengine::Transform(800, 100));
 r.addComponent(enemy, rengine::Velocity(-2, 0));
 r.addComponent(enemy, rengine::HitBox(36, 36));
@@ -96,20 +96,29 @@ Systems run in registration order (see [Architecture](architecture.md#system-ord
 
 ```cpp
 auto &res = engine.getModule<rengine::ResourceManager>();
-sf::Texture &tex = res.getTexture("player.gif");
-sf::SoundBuffer &buf = res.getSoundBuffer("shoot.wav");
-sf::Font &font = res.getFont("font.ttf");
+rengine::TextureId tex = res.loadTexture("player.gif");
+rengine::SoundId shoot = res.loadSound("shoot.wav");
+rengine::FontId font = res.loadFont("font.ttf");
+
+sf::Texture &texture = res.getTexture(tex);   // only when you need the SFML object
 ```
 
-Each file is loaded only once; the next calls return the cached one.
+Each file is loaded only once; the next calls return the same id.
+
+Components never hold an asset, only its id (`Sprite::texture`, `AnimationClip::texture`,
+`SoundCommand::sound`). The `ResourceManager` owns every asset and resolves the id when
+the asset is drawn or played, so components stay small and copyable and never dangle.
+Load once (at startup or in a constructor), keep the id, and pass it around.
 
 > **Path rule.** Paths are relative to the root given to the module
 > (`addModule<rengine::ResourceManager>("assets")`), before and after `run()`. Start the client from the root of the repository
 > so `assets/` is found.
 
-If a texture is missing, you get a magenta square instead (and an SFML error in the
-terminal). If a sound or a font is missing, `getSoundBuffer` / `getFont` throw a
-`std::runtime_error`.
+If a texture is missing, `loadTexture` returns `ResourceManager::DEFAULT_TEXTURE`, a
+magenta square (and SFML prints an error in the terminal). A missing sound gives
+`ResourceManager::DEFAULT_SOUND`, which is silent. A missing font makes `loadFont` throw a
+`std::runtime_error`. An unknown id passed to `getTexture` / `getSound` resolves to the
+default; `getFont` throws `std::out_of_range`.
 
 ## Add an animation
 
@@ -134,9 +143,9 @@ Share the same `AnimationSet` between all entities of the same kind (it is a
 ## Add a scrolling background
 
 ```cpp
-auto &bgTexture = res.getTexture("background.png");
-bgTexture.setRepeated(true);                        // required: the image loops
-float bgScale = 1080.f / bgTexture.getSize().y;     // fill the world height
+rengine::TextureId bgTexture = res.loadTexture("background.png");
+res.getTexture(bgTexture).setRepeated(true);                    // required: the image loops
+float bgScale = 1080.f / res.getTexture(bgTexture).getSize().y; // fill the world height
 
 rengine::entity_t bg = r.spawnEntity();
 r.addComponent(bg, rengine::Sprite(bgTexture, -10)); // negative zIndex: behind everything
@@ -168,9 +177,9 @@ sound.playMusic("music.wav");        // volume 50 by default
 sound.playMusic("music.wav", 100.f);
 
 // sound effect, each time it happens
-auto &shoot = engine.getModule<rengine::ResourceManager>().getSoundBuffer("shoot.wav");
-sound.play({.buffer = shoot});
-sound.play({.buffer = shoot, .volume = 60.f, .pitch = 1.2f});
+rengine::SoundId shoot = engine.getModule<rengine::ResourceManager>().loadSound("shoot.wav");
+sound.play({.sound = shoot});
+sound.play({.sound = shoot, .volume = 60.f, .pitch = 1.2f});
 ```
 
 Calling `playMusic` again replaces the current music. `stopMusic()` stops it, `stopAll()`

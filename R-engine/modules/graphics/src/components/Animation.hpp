@@ -8,15 +8,14 @@
 #ifndef ANIMATION_HPP_
 #define ANIMATION_HPP_
 
-#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
 #include <SFML/Graphics/Rect.hpp>
-#include <SFML/Graphics/Texture.hpp>
 #include <SFML/System/Clock.hpp>
+#include "ResourceId.hpp"
 
 namespace rengine {
     struct AnimationClip
@@ -24,7 +23,7 @@ namespace rengine {
         std::vector<sf::IntRect> frames;
         int frameDuration = 100;
         bool loop = true;
-        std::optional<std::reference_wrapper<const sf::Texture>> texture = std::nullopt;
+        std::optional<TextureId> texture = std::nullopt;
 
         AnimationClip(std::vector<sf::IntRect> frames, int frameDuration, bool loop = true) :
             frames(std::move(frames)),

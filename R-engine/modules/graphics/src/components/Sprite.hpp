@@ -8,38 +8,34 @@
 #ifndef SPRITE_HPP_
 #define SPRITE_HPP_
 
-#include <functional>
 #include <optional>
 #include <SFML/Graphics/Rect.hpp>
-#include <SFML/Graphics/Texture.hpp>
+#include "ResourceId.hpp"
 
 namespace rengine {
     struct Sprite
     {
-        std::reference_wrapper<const sf::Texture> texture;
+        TextureId texture;
         std::optional<sf::IntRect> textureRect = std::nullopt;
         int zIndex = 0;
         bool visible = true;
 
-        Sprite(const sf::Texture &texture) :
+        Sprite(TextureId texture) :
             texture(texture)
         {}
-        Sprite(const sf::Texture &texture, int zIndex) :
+        Sprite(TextureId texture, int zIndex) :
             texture(texture),
             zIndex(zIndex)
         {}
-        Sprite(const sf::Texture &texture, int offsetX, int offsetY, int sizeX, int sizeY) :
+        Sprite(TextureId texture, int offsetX, int offsetY, int sizeX, int sizeY) :
             texture(texture),
             textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY}))
         {}
-        Sprite(const sf::Texture &texture, int offsetX, int offsetY, int sizeX, int sizeY,
-               int zIndex) :
+        Sprite(TextureId texture, int offsetX, int offsetY, int sizeX, int sizeY, int zIndex) :
             texture(texture),
             textureRect(sf::IntRect({offsetX, offsetY}, {sizeX, sizeY})),
             zIndex(zIndex)
         {}
-        template <typename... Args>
-        Sprite(sf::Texture &&, Args &&...) = delete;
     };
 }
 

@@ -33,10 +33,10 @@ namespace {
 
 rtype::GameClient::GameClient(rengine::Engine &engine) :
     _engine(engine),
-    _playerTexture(engine.getModule<rengine::ResourceManager>().getTexture("player.gif")),
-    _enemyTexture(engine.getModule<rengine::ResourceManager>().getTexture("enemy.gif")),
-    _missileTexture(engine.getModule<rengine::ResourceManager>().getTexture("missile.png")),
-    _shootSound(engine.getModule<rengine::ResourceManager>().getSoundBuffer("CMN.BD_00013.wav")),
+    _playerTexture(engine.getModule<rengine::ResourceManager>().loadTexture("player.gif")),
+    _enemyTexture(engine.getModule<rengine::ResourceManager>().loadTexture("enemy.gif")),
+    _missileTexture(engine.getModule<rengine::ResourceManager>().loadTexture("missile.png")),
+    _shootSound(engine.getModule<rengine::ResourceManager>().loadSound("CMN.BD_00013.wav")),
     _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"idle", rengine::AnimationClip(SHIP_W, SHIP_H, {{2, SHIP_ROW}}, 0)},
         {"tiltUp",
@@ -348,11 +348,10 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
     case net::EntityType::PlayerMissile:
         r.addComponent(e, rengine::Sprite(_missileTexture));
         _engine.getModule<rengine::SoundManager>().play(
-            {.buffer = _shootSound, .volume = 20.f, .pitch = 1.2f});
+            {.sound = _shootSound, .volume = 20.f, .pitch = 1.2f});
         break;
     default:
-        r.addComponent(
-            e, rengine::Sprite(_engine.getModule<rengine::ResourceManager>().getDefaultTexture()));
+        r.addComponent(e, rengine::Sprite(rengine::ResourceManager::DEFAULT_TEXTURE));
         break;
     }
     return e;
