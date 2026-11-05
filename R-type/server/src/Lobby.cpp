@@ -8,6 +8,23 @@
 #include <algorithm>
 #include <iostream>
 #include "Lobby.hpp"
+#include "SceneChanged.hpp"
+
+rtype::Lobby::Lobby(GameServer &server) :
+    _server(server)
+{
+    // Tell the clients right away, not at the next periodic state.
+    _server.getEngine().getEventBus().subscribe<rengine::SceneChanged>(
+        [this](rengine::SceneChanged const &) {
+            for (auto const &room : _rooms)
+                sendState(room);
+        });
+}
+
+rengine::SceneManager &rtype::Lobby::scenes()
+{
+    return _server.getEngine().getModule<rengine::SceneManager>();
+}
 
 void rtype::Lobby::sendRoomList(GameServer::Client const &client)
 {
@@ -94,17 +111,6 @@ void rtype::Lobby::update()
         for (auto id : gone)
             removeMember(room, id);
     }
-    for (auto &room : _rooms) {
-        if (room.phase != net::RoomPhase::InGame)
-            continue;
-        bool const anyShip =
-            std::any_of(room.members.begin(), room.members.end(), [this](Member const &m) {
-                auto const *client = _server.findClient(m.clientId);
-                return client && client->ship;
-            });
-        if (!anyShip)
-            endGame(room);
-    }
     std::erase_if(_rooms, [](Room const &room) {
         if (room.members.empty())
             std::cout << "[Lobby] room " << room.id << " deleted (empty)" << std::endl;
@@ -163,8 +169,10 @@ void rtype::Lobby::removeMember(Room &room, std::uint32_t clientId)
     }
     std::cout << "[Lobby] client " << clientId << " left room " << room.id << std::endl;
     if (room.members.empty()) {
-        if (room.phase == net::RoomPhase::InGame)
+        if (room.phase == net::RoomPhase::InGame) {
             _server.stopPlaying();
+            scenes().changeScene(LOBBY_SCENE);
+        }
         return;
     }
     if (room.ownerClientId == clientId) {
@@ -187,8 +195,15 @@ void rtype::Lobby::startGame(Room &room)
             _server.startPlaying(*client, m.slot);
     room.phase = net::RoomPhase::InGame;
     std::cout << "[Lobby] room " << room.id << ": game started" << std::endl;
-    _server.getEngine().getRegistry().startLevel();
+    scenes().emit(START_OUTCOME);
     sendState(room);
+}
+
+void rtype::Lobby::endAllGames()
+{
+    for (auto &room : _rooms)
+        if (room.phase == net::RoomPhase::InGame)
+            endGame(room);
 }
 
 void rtype::Lobby::endGame(Room &room)
@@ -207,7 +222,8 @@ void rtype::Lobby::sendState(Room const &room)
                                .ownerClientId = room.ownerClientId,
                                .maxPlayers = room.maxPlayers,
                                .phase = room.phase,
-                               .members = {}};
+                               .members = {},
+                               .scene = scenes().current().value_or("")};
 
     for (auto const &m : room.members) {
         auto const *client = _server.findClient(m.clientId);

@@ -1,0 +1,22 @@
+{
+  "behaviors": [
+    {
+      "type": "waves",
+      "waves": [
+        {
+          "at": 0,
+          "prefab": "enemy",
+          "count": 5,
+          "interval": 75
+        }
+      ]
+    },
+    {
+      "type": "loseWhenNoPlayers"
+    }
+  ],
+  "transitions": {
+    "won": "level3",
+    "lost": "gameover"
+  }
+}

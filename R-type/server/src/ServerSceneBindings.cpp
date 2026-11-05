@@ -1,0 +1,69 @@
+/*
+** EPITECH PROJECT, 2026
+** rtype
+** File description:
+** ServerSceneBindings
+*/
+
+#include <stdexcept>
+#include <string>
+#include "ServerSceneBindings.hpp"
+#include "GameServer.hpp"
+#include "Lobby.hpp"
+#include "LoseWhenNoPlayersBehavior.hpp"
+#include "NetworkIdentity.hpp"
+#include "PlayerInput.hpp"
+#include "Protocol.hpp"
+#include "ReturnToLobbyBehavior.hpp"
+#include "Script.hpp"
+#include "WavesBehavior.hpp"
+
+using json = nlohmann::json;
+
+namespace {
+    rtype::net::EntityType entityType(json const &value)
+    {
+        if (value.is_number_unsigned())
+            return static_cast<rtype::net::EntityType>(value.get<std::uint8_t>());
+        std::string const name = value.get<std::string>();
+        if (name == "Player")
+            return rtype::net::EntityType::Player;
+        if (name == "Enemy")
+            return rtype::net::EntityType::Enemy;
+        if (name == "PlayerMissile")
+            return rtype::net::EntityType::PlayerMissile;
+        if (name == "EnemyMissile")
+            return rtype::net::EntityType::EnemyMissile;
+        throw std::invalid_argument("unknown entity type \"" + name + "\"");
+    }
+}
+
+void rtype::registerServerSceneBindings(rengine::SceneManager &scenes, GameServer &server,
+                                        Lobby &lobby)
+{
+    scenes.registerComponent<rengine::NetworkIdentity>(
+        "NetworkIdentity", [&server](json const &p) {
+            return rengine::NetworkIdentity(
+                server.allocateNetId(),
+                static_cast<std::uint8_t>(entityType(p.is_object() ? p.at("type") : p)));
+        });
+    scenes.registerComponent<rengine::Script>("Script", [](json const &p) {
+        return rengine::Script(p.is_string() ? p.get<std::string>()
+                                             : p.at("name").get<std::string>());
+    });
+    scenes.registerComponent<PlayerInput>("PlayerInput", [](json const &p) {
+        PlayerInput input{};
+        if (p.is_object())
+            input.speed = p.value("speed", input.speed);
+        return input;
+    });
+
+    scenes.registerBehavior("waves",
+                            [](json const &p) { return std::make_unique<WavesBehavior>(p); });
+    scenes.registerBehavior("loseWhenNoPlayers", [](json const &p) {
+        return std::make_unique<LoseWhenNoPlayersBehavior>(p);
+    });
+    scenes.registerBehavior("returnToLobby", [&lobby](json const &) {
+        return std::make_unique<ReturnToLobbyBehavior>(lobby);
+    });
+}

@@ -22,6 +22,7 @@
 #include "GraphicsManager.hpp"
 #include "NetworkManager.hpp"
 #include "OnKeyPressed.hpp"
+#include "SceneManager.hpp"
 
 namespace {
     constexpr int SHIP_W = 33;
@@ -54,6 +55,17 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
         else if (e.event.code == sf::Keyboard::Key::Escape)
             _engine.quit();
     });
+    requestScene(LOBBY_SCENE);
+}
+
+void rtype::GameClient::requestScene(std::string const &name)
+{
+    // Remember the request, even if the file fails to load, so it is not retried on every
+    // RoomState.
+    if (name.empty() || name == _scene)
+        return;
+    _scene = name;
+    _engine.getModule<rengine::SceneManager>().changeScene(name);
 }
 
 void rtype::GameClient::onWelcome(std::uint32_t clientId)
@@ -70,6 +82,7 @@ void rtype::GameClient::resetConnection()
     _clientId.reset();
     _room.reset();
     _wantReady = false;
+    requestScene(LOBBY_SCENE);
 }
 
 void rtype::GameClient::resetWorld()
@@ -117,6 +130,7 @@ void rtype::GameClient::onRoomState(net::RoomStatePacket const &state)
 
     _room = state;
     _banner.clear();
+    requestScene(state.scene);
     if (state.phase == net::RoomPhase::InGame && me->shipNetId != 0 &&
         _localNetId != me->shipNetId) {
         resetWorld();

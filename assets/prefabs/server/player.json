@@ -1,0 +1,20 @@
+{
+  "components": {
+    "NetworkIdentity": {
+      "type": "Player"
+    },
+    "Transform": {
+      "x": 10,
+      "y": 80
+    },
+    "Velocity": {},
+    "HitBox": [
+      34,
+      18
+    ],
+    "Life": 3,
+    "Team": 1,
+    "KeepInWindow": {},
+    "PlayerInput": {}
+  }
+}

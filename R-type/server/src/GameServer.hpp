@@ -53,11 +53,11 @@ namespace rtype {
         void startPlaying(Client &client, std::size_t slot);
         void stopPlaying();
 
-        std::size_t spawnShip(std::size_t slot);
-        std::size_t spawnEnemy(float x, float y);
+        std::optional<std::size_t> spawnShip(std::size_t slot);
         std::size_t spawnMissile(float x, float y);
         std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
         void destroy(std::size_t entity);
+        std::uint32_t allocateNetId() { return _nextNetId++; }
 
         rengine::Engine const &getEngine() const { return _engine; };
         rengine::Engine &getEngine() { return _engine; };

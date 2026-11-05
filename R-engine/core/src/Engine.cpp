@@ -26,8 +26,7 @@
 #include "LifeSystem.hpp"
 
 rengine::Engine::Engine(EngineConfig config) :
-    _config(std::move(config)),
-    _registry(*this, _eventBus)
+    _config(std::move(config))
 {
     registerDefaultComponents();
     registerDefaultSystems();

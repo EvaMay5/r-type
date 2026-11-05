@@ -1,0 +1,17 @@
+{
+  "components": {
+    "Sprite": {
+      "texture": "background.png",
+      "z": -10,
+      "repeated": true
+    },
+    "Transform": {
+      "x": 0,
+      "y": 0,
+      "scale": 2.1845
+    },
+    "ScrollingBackground": {
+      "frameDuration": 50
+    }
+  }
+}

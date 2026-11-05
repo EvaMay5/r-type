@@ -11,6 +11,8 @@ cmake_minimum_required(VERSION 3.20)
 #   r-engine-audio      SoundManager (sound effects, music)        SFML, resources
 #   r-engine-scripting  ScriptManager (Lua scripts)                Lua, sol2
 #   r-engine-scripting-client  Lua bindings of the SFML modules    scripting, graphics, input, audio
+#   r-engine-scene      SceneManager (JSON scenes and prefabs)     nlohmann-json
+#   r-engine-scene-client  Scene readers of the SFML modules       scene, graphics, audio
 
 # Adds r-engine-<name> from modules/<name>/src, with its subfolders as include dirs.
 function(rengine_add_module name)
@@ -20,7 +22,7 @@ function(rengine_add_module name)
     add_library(r-engine-${name} STATIC ${MOD_SOURCES})
     set_target_properties(r-engine-${name} PROPERTIES CXX_STANDARD 20)
     target_include_directories(r-engine-${name} PUBLIC
-        ${root} ${root}/components ${root}/systems ${root}/events)
+        ${root} ${root}/components ${root}/systems ${root}/events ${root}/behaviors)
     target_link_libraries(r-engine-${name} PUBLIC r-engine-core ${MOD_DEPENDS})
 endfunction()
 
@@ -59,6 +61,13 @@ target_include_directories(r-engine-scripting PUBLIC ${LUA_INCLUDE_DIR})
 # Public: every file including sol must see the same configuration.
 target_compile_definitions(r-engine-scripting PUBLIC SOL_ALL_SAFETIES_ON=1)
 
+# ---- Scene module ----
+
+find_package(nlohmann_json CONFIG REQUIRED)
+
+rengine_add_module(scene SOURCES SceneManager.cpp CoreSceneBindings.cpp
+    DEPENDS nlohmann_json::nlohmann_json)
+
 # ---- SFML modules (not needed by a headless server) ----
 
 if(RTYPE_BUILD_CLIENT)
@@ -76,4 +85,12 @@ if(RTYPE_BUILD_CLIENT)
         ${CMAKE_CURRENT_SOURCE_DIR}/modules/scripting/src/bindings)
     target_link_libraries(r-engine-scripting-client PUBLIC
         r-engine-scripting r-engine-graphics r-engine-input r-engine-audio)
+
+    # Scene readers of the SFML modules, apart so r-engine-scene stays headless.
+    add_library(r-engine-scene-client STATIC modules/scene/src/bindings/ClientSceneBindings.cpp)
+    set_target_properties(r-engine-scene-client PROPERTIES CXX_STANDARD 20)
+    target_include_directories(r-engine-scene-client PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/modules/scene/src/bindings)
+    target_link_libraries(r-engine-scene-client PUBLIC
+        r-engine-scene r-engine-graphics r-engine-audio)
 endif()

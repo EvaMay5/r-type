@@ -14,6 +14,7 @@
 #include <vector>
 #include "GameServer.hpp"
 #include "Protocol.hpp"
+#include "SceneManager.hpp"
 
 namespace rtype {
     class Lobby
@@ -21,10 +22,11 @@ namespace rtype {
     public:
         static constexpr std::size_t MAX_HOSTED_ROOMS = 1;
         static constexpr auto STATE_INTERVAL = std::chrono::milliseconds(500);
+        // Scene the server waits in; a game starts by emitting START_OUTCOME from it.
+        static constexpr auto LOBBY_SCENE = "lobby";
+        static constexpr auto START_OUTCOME = "start";
 
-        explicit Lobby(GameServer &server) :
-            _server(server)
-        {}
+        explicit Lobby(GameServer &server);
 
         void sendRoomList(GameServer::Client const &client);
         void createRoom(GameServer::Client &client, net::RoomCreatePacket const &request);
@@ -32,6 +34,8 @@ namespace rtype {
         void leaveRoom(GameServer::Client &client);
         void setReady(GameServer::Client &client, bool ready);
         void update();
+        // Ends every running game: ships removed, members back to "not ready".
+        void endAllGames();
 
     private:
         struct Member
@@ -62,6 +66,7 @@ namespace rtype {
         void startGame(Room &room);
         void endGame(Room &room);
         void sendState(Room const &room);
+        rengine::SceneManager &scenes();
         void sendError(GameServer::Client const &client, net::RoomErrorCode code);
         static std::optional<std::uint8_t> freeSlot(Room const &room);
         static bool allReady(Room const &room);

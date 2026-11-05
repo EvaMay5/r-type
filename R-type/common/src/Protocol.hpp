@@ -11,11 +11,12 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace rtype::net {
     constexpr std::uint16_t MAGIC = 0x5254;
-    constexpr std::uint8_t VERSION = 3;
+    constexpr std::uint8_t VERSION = 4;
     constexpr std::uint16_t DEFAULT_PORT = 4242;
     constexpr unsigned int TICK_RATE = 60;
     constexpr std::size_t MAX_PLAYERS = 4;
@@ -23,6 +24,7 @@ namespace rtype::net {
     constexpr float WORLD_WIDTH = 800.f;
     constexpr float WORLD_HEIGHT = 450.f;
     constexpr std::size_t MAX_PACKET = 1400;
+    constexpr std::size_t MAX_SCENE_NAME = 255;
 
     enum class PacketType : std::uint8_t
     {
@@ -154,6 +156,7 @@ namespace rtype::net {
         std::uint8_t maxPlayers;
         RoomPhase phase;
         std::vector<RoomMember> members;
+        std::string scene; // the server's current scene, at most MAX_SCENE_NAME bytes
     };
 
     struct RoomErrorPacket
