@@ -9,6 +9,8 @@ nav:
   - Events: events.md
   - Networking: network.md
   - How-to guides: how-to.md
+  - Building on Windows: windows.md
+  - Coding style: coding-style.md
   - Contributing: contributing.md
 
 markdown_extensions:
