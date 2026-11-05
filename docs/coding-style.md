@@ -5,6 +5,7 @@ reviews: **clang-format** applies it, and the CI refuses a pull request that is 
 formatted. The naming rules are in [Contributing](contributing.md#code-style).
 
 - [The one command to know](#the-one-command-to-know)
+- [Check before each push (git hook)](#check-before-each-push-git-hook)
 - [Why the exact version matters](#why-the-exact-version-matters)
 - [What the CI checks](#what-the-ci-checks)
 - [Use it in your editor](#use-it-in-your-editor)
@@ -31,6 +32,29 @@ Python 3:
 - Ubuntu/Debian: `sudo apt install python3-venv` if the script asks for it;
 - Windows: install Python from [python.org](https://www.python.org) and tick
   *Add python.exe to PATH*.
+
+## Check before each push (git hook)
+
+The GitHub CI cannot run on our organisation (GitHub Actions billing), so the check runs
+**on your machine** instead, before each `git push`. Enable it **once per clone**, from the
+root of the repository:
+
+```sh
+git config core.hooksPath scripts/git-hooks
+```
+
+It works the same on Linux and Windows (Git for Windows). From then on, every `git push`
+runs the same check as the CI (`scripts/git-hooks/pre-push`):
+
+- formatted: the push goes through (`pre-push: formatting OK.`);
+- not formatted: the push is **refused**. Run `./scripts/format.sh`, commit, push again.
+
+Notes:
+
+- the hook checks the files **on disk**: format and **commit** before pushing, or you may
+  push unformatted commits while the check passes (the hook warns you about it);
+- to push anyway in an emergency: `git push --no-verify`. Then fix it in the next commit;
+- to turn it off: `git config --unset core.hooksPath`.
 
 ## Why the exact version matters
 
@@ -81,6 +105,10 @@ To type only `clang-format`, add an alias to your `~/.bashrc` or `~/.zshrc`:
 `alias clang-format=~/cf18/bin/clang-format`. To remove it all: `rm -rf ~/cf18`.
 
 ## What the CI checks
+
+> **Currently disabled** on GitHub: the jobs can't start because of the organisation's
+> billing. The [git hook](#check-before-each-push-git-hook) runs the same check on your
+> machine. The workflow file is kept so it can be enabled again later.
 
 The `clang-format` job in `.github/workflows/ci.yml` runs on every pull request and every
 push to `main`:

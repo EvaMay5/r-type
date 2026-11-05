@@ -31,7 +31,8 @@ docs: add how-to for sound effects
 
 1. Make sure the project builds (`cmake --build --preset debug`) and the game starts.
 2. Format the code with `./scripts/format.sh` (Windows: `.\scripts\format.ps1`) and commit
-   the result: the CI refuses unformatted code. See [Coding style](coding-style.md).
+   the result. Enable the git hook once (`git config core.hooksPath scripts/git-hooks`): it
+   refuses a push with unformatted code. See [Coding style](coding-style.md).
 3. Open a pull request to `main` and describe what changed and how to test it.
 4. At least one other team member reviews it before merging.
 
