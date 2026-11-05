@@ -4,23 +4,47 @@
     {
       "name": "base",
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "generator": "Ninja",
+      "hidden": true
     },
     {
       "name": "debug",
       "displayName": "Debug",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" },
+      "condition": {"type" : "notEquals", "lhs" : "${hostSystemName}", "rhs" : "Windows"}
     },
     {
       "name": "release",
       "displayName": "Release",
       "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" },
+      "condition": {"type" : "notEquals", "lhs" : "${hostSystemName}", "rhs" : "Windows"}
+
+    },
+    {
+      "name" : "windows-base",
+      "hidden" : true,
+      "inherits" : "base",
+      "condition" : {"type" : "equals", "lhs" : "${hostSystemName}", "rhs" : "Windows"},
+      "cacheVariables" : {"VCPKG_TARGET_TRIPLET" : "x64-windows-static", "CMAKE_CXX_COMPILER" : "cl", "CMAKE_MSVC_RUNTIME_LIBRARY" : "MultiThreaded$<$<CONFIG:Debug>:Debug>"}
+    },
+    {
+      "name" : "windows-debug",
+      "inherits" : "windows-base",
+      "cacheVariables" : {"CMAKE_BUILD_TYPE" : "Debug"}
+    },
+    {
+      "name" : "windows-release",
+      "inherits" : "windows-base",
+      "cacheVariables" : {"CMAKE_BUILD_TYPE" : "Release"}
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
-    { "name": "release", "configurePreset": "release" }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "windows-debug", "configurePreset": "windows-debug" },
+    { "name": "windows-release", "configurePreset": "windows-release" }
   ]
 }
