@@ -14,8 +14,6 @@
 #include "SceneManager.hpp"
 
 namespace rengine {
-    // { "type": "timer", "ticks": 180, "emit": "done" }
-    // Emits an outcome once the scene has run for `ticks` ticks.
     class TimerBehavior : public ISceneBehavior
     {
     public:

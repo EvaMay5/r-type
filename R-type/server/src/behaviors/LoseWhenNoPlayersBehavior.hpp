@@ -18,8 +18,6 @@
 #include "SceneManager.hpp"
 
 namespace rtype {
-    // { "type": "loseWhenNoPlayers", "emit": "lost" }
-    // Emits the outcome once no player ship is left.
     class LoseWhenNoPlayersBehavior : public rengine::ISceneBehavior
     {
     public:

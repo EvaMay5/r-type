@@ -138,7 +138,6 @@ rengine::entity_t rtype::GameServer::spawnReplicated(std::uint8_t type)
 
 std::optional<std::size_t> rtype::GameServer::spawnShip(std::size_t slot)
 {
-    // Ships are not scene-owned: they survive the change from one level to the next.
     auto const ship = _engine.getModule<rengine::SceneManager>().instantiate(
         "player", {{"Transform", {{"x", 10.f}, {"y", 80.f + slot * 80.f}}}}, false);
 

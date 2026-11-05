@@ -12,8 +12,6 @@ namespace rengine {
     class Engine;
     class SceneManager;
 
-    // Per-scene logic, built from one entry of a scene's "behaviors" array.
-    // It lives exactly as long as its scene is the current one.
     class ISceneBehavior
     {
     public:

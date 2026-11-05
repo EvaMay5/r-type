@@ -23,14 +23,6 @@
 #include "Transform.hpp"
 
 namespace rtype {
-    // {
-    //   "type": "waves",
-    //   "emit": "won",            outcome once every wave spawned and all its entities died
-    //   "wrap": true,             entities leaving on the left come back on the right
-    //   "waves": [
-    //     { "at": 0, "prefab": "enemy", "count": 3, "interval": 90, "x": 800, "y": 100 }
-    //   ]                         at/interval in ticks; x defaults to the world's right edge,
-    // }                           y to a random height
     class WavesBehavior : public rengine::ISceneBehavior
     {
     public:
@@ -80,7 +72,6 @@ namespace rtype {
             std::optional<float> y;
         };
 
-        // The entity index plus its netId: an index can be reused once its entity died.
         struct Spawned
         {
             std::size_t entity;

@@ -60,8 +60,6 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
 
 void rtype::GameClient::requestScene(std::string const &name)
 {
-    // Remember the request, even if the file fails to load, so it is not retried on every
-    // RoomState.
     if (name.empty() || name == _scene)
         return;
     _scene = name;

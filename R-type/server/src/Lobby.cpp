@@ -13,7 +13,6 @@
 rtype::Lobby::Lobby(GameServer &server) :
     _server(server)
 {
-    // Tell the clients right away, not at the next periodic state.
     _server.getEngine().getEventBus().subscribe<rengine::SceneChanged>(
         [this](rengine::SceneChanged const &) {
             for (auto const &room : _rooms)
@@ -43,7 +42,6 @@ void rtype::Lobby::sendRoomList(GameServer::Client const &client)
 
 void rtype::Lobby::createRoom(GameServer::Client &client, net::RoomCreatePacket const &request)
 {
-    // Clients repeat their request until they see a RoomState: answer again.
     if (Room *current = roomOf(client.id))
         return sendState(*current);
     if (request.maxPlayers < 1 || request.maxPlayers > net::MAX_PLAYERS)

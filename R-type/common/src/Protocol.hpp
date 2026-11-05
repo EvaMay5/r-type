@@ -156,7 +156,7 @@ namespace rtype::net {
         std::uint8_t maxPlayers;
         RoomPhase phase;
         std::vector<RoomMember> members;
-        std::string scene; // the server's current scene, at most MAX_SCENE_NAME bytes
+        std::string scene;
     };
 
     struct RoomErrorPacket

@@ -14,7 +14,7 @@ namespace rengine {
     struct Transform
     {
         Vector2f position{0.f, 0.f};
-        float rotation = 0.f; // degrees
+        float rotation = 0.f;
         Vector2f scale{1.f, 1.f};
 
         Transform() {}

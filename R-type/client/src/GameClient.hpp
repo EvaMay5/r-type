@@ -41,7 +41,6 @@ namespace rtype {
         std::optional<std::uint32_t> localNetId() const { return _localNetId; }
         void onWelcome(std::uint32_t clientId);
         void resetConnection();
-        // Follows the server's scene by loading the client file of the same name.
         void requestScene(std::string const &name);
 
         void onRoomList(net::RoomListPacket const &list);

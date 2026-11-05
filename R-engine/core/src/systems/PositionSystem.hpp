@@ -18,8 +18,6 @@
 #include "DeathEvent.hpp"
 
 namespace rengine {
-    // Moves entities by their velocity, then applies the world bounds
-    // (EngineConfig::worldSize) to KeepInWindow / KillWhenOutOfWindow entities.
     class PositionSystem : public ISystem
     {
     public:

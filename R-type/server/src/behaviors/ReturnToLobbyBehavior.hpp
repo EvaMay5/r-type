@@ -12,8 +12,6 @@
 #include "Lobby.hpp"
 
 namespace rtype {
-    // { "type": "returnToLobby" }
-    // Ends the rooms' games when the scene is entered: ships removed, players back to "not ready".
     class ReturnToLobbyBehavior : public rengine::ISceneBehavior
     {
     public:

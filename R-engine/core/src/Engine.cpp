@@ -34,7 +34,6 @@ rengine::Engine::Engine(EngineConfig config) :
 
 rengine::Engine::~Engine()
 {
-    // Reverse order of addition: a module may use the ones added before it.
     while (!_modules.empty())
         _modules.pop_back();
 }
@@ -69,7 +68,6 @@ void rengine::Engine::run(UpdateCallback const &update)
             for (auto &module : _modules)
                 module->endFrame();
         }
-        // Sleep until the next tick is due instead of spinning.
         if (_running && lag < tickDuration)
             std::this_thread::sleep_for(tickDuration - lag);
     }

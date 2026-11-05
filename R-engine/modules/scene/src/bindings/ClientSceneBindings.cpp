@@ -20,8 +20,6 @@ namespace {
     class MusicBehavior : public rengine::ISceneBehavior
     {
     public:
-        // `playing` is shared by every music behavior: a scene that sets the track
-        // already playing does not restart it.
         MusicBehavior(json const &params, std::shared_ptr<std::string> playing) :
             _file(params.value("file", "")),
             _volume(params.value("volume", 50.f)),

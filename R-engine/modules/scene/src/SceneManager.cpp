@@ -89,7 +89,6 @@ void rengine::SceneManager::apply(std::string const &name)
     if (!description)
         return;
 
-    // Build everything that can fail before leaving the current scene.
     std::vector<std::unique_ptr<ISceneBehavior>> behaviors;
     json transitions = json::object();
     json entities = json::array();
@@ -116,7 +115,7 @@ void rengine::SceneManager::apply(std::string const &name)
 
     std::optional<std::string> previous = _current;
     exitCurrent(true);
-    _prefabCache.clear(); // prefabs are re-read on each scene change, so they can be edited live
+    _prefabCache.clear();
     _current = name;
     _transitions = std::move(transitions);
     _ticksInScene = 0;

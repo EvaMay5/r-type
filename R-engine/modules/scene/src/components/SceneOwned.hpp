@@ -9,7 +9,6 @@
 #define SCENEOWNED_HPP_
 
 namespace rengine {
-    // Marks an entity as belonging to the current scene: it is killed when the scene changes.
     struct SceneOwned
     {};
 }

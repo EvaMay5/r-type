@@ -12,7 +12,6 @@
 #include <string>
 
 namespace rengine {
-    // Published once a new scene is entered (its entities spawned, its behaviors started).
     struct SceneChanged
     {
         std::optional<std::string> previous;
