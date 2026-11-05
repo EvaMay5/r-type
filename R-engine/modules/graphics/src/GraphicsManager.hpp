@@ -11,6 +11,7 @@
 #include <string>
 #include <SFML/Graphics.hpp>
 #include "IModule.hpp"
+#include "ResourceId.hpp"
 
 namespace rengine {
     class Engine;
@@ -25,7 +26,7 @@ namespace rengine {
 
     struct DrawCommand
     {
-        std::reference_wrapper<const sf::Texture> texture;
+        TextureId texture;
         std::optional<sf::IntRect> textureRect;
         sf::Vector2f position;
         sf::Angle rotation = sf::radians(0.f);

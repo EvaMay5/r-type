@@ -19,8 +19,7 @@
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "Vector2.hpp"
-#include <SFML/Audio/SoundBuffer.hpp>
-#include <SFML/Graphics/Texture.hpp>
+#include "ResourceId.hpp"
 #include "Protocol.hpp"
 
 namespace rtype {
@@ -96,10 +95,10 @@ namespace rtype {
         std::optional<double> _renderTime;
         double _latestServerTime = 0;
 
-        sf::Texture const &_playerTexture;
-        sf::Texture const &_enemyTexture;
-        sf::Texture const &_missileTexture;
-        sf::SoundBuffer const &_shootSound;
+        rengine::TextureId _playerTexture;
+        rengine::TextureId _enemyTexture;
+        rengine::TextureId _missileTexture;
+        rengine::SoundId _shootSound;
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
 

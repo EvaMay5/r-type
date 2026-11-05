@@ -23,7 +23,7 @@
 rengine::GraphicsManager::GraphicsManager(Engine &engine, WindowConfig config) :
     _engine(engine),
     _config(std::move(config)),
-    _sprite(engine.getModule<ResourceManager>().getDefaultTexture())
+    _sprite(engine.getModule<ResourceManager>().getTexture(ResourceManager::DEFAULT_TEXTURE))
 {
     auto &r = _engine.getRegistry();
 
@@ -76,8 +76,9 @@ void rengine::GraphicsManager::endFrame()
     std::sort(_commandsQueue.begin(), _commandsQueue.end(),
               [](const DrawCommand &a, const DrawCommand &b) { return a.zIndex < b.zIndex; });
 
+    auto &resources = _engine.getModule<ResourceManager>();
     for (const auto &cmd : _commandsQueue) {
-        _sprite.setTexture(cmd.texture, true);
+        _sprite.setTexture(resources.getTexture(cmd.texture), true);
         if (cmd.textureRect.has_value()) {
             _sprite.setTextureRect(*cmd.textureRect);
         }

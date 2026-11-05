@@ -65,9 +65,9 @@ int main(int ac, char **av)
     engine.registerSystem(std::make_unique<rtype::LobbySystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
 
-    auto &bgTexture = res.getTexture("background.png");
-    bgTexture.setRepeated(true);
-    float bgScale = rtype::net::WORLD_HEIGHT / bgTexture.getSize().y;
+    rengine::TextureId bgTexture = res.loadTexture("background.png");
+    res.getTexture(bgTexture).setRepeated(true);
+    float bgScale = rtype::net::WORLD_HEIGHT / res.getTexture(bgTexture).getSize().y;
     rengine::entity_t background = r.spawnEntity();
     r.addComponent(background, rengine::Sprite(bgTexture, -10));
     r.addComponent(background, rengine::Transform(0, 0, 0, bgScale));

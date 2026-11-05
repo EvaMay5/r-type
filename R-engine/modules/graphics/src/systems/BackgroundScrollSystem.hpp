@@ -12,6 +12,7 @@
 #include "Engine.hpp"
 #include "ScrollingBackground.hpp"
 #include "Sprite.hpp"
+#include "ResourceManager.hpp"
 
 namespace rengine {
     class BackgroundScrollSystem : public ISystem
@@ -24,6 +25,7 @@ namespace rengine {
         {
             auto &scrolls = e.getRegistry().getComponents<ScrollingBackground>();
             auto &sprites = e.getRegistry().getComponents<Sprite>();
+            auto &resources = e.getModule<ResourceManager>();
 
             for (std::size_t i = 0; i < scrolls.size() && i < sprites.size(); ++i) {
                 auto &scroll = scrolls[i];
@@ -32,8 +34,9 @@ namespace rengine {
                 if (!scroll || !sprite)
                     continue;
 
-                int width = sprite->texture.get().getSize().x;
-                int height = sprite->texture.get().getSize().y;
+                auto const size = resources.getTexture(sprite->texture).getSize();
+                int width = static_cast<int>(size.x);
+                int height = static_cast<int>(size.y);
                 if (!sprite->textureRect) {
                     sprite->textureRect = sf::IntRect({0, 0}, {width, height});
                 }
