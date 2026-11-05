@@ -52,9 +52,10 @@ int main(int ac, char **av)
     std::cout << "[Server] listening on UDP port " << port << std::endl;
 
     rtype::GameServer server(engine);
-    scripts.lua().set_function("SpawnEnemyMissile", [&server](float x, float y, float vx, float vy) {
-        return server.spawnEnemyMissile(x, y, vx, vy);
-    });
+    scripts.lua().set_function("SpawnEnemyMissile",
+                               [&server](float x, float y, float vx, float vy) {
+                                   return server.spawnEnemyMissile(x, y, vx, vy);
+                               });
     if (!scripts.loadScript("enemy", "enemy.lua"))
         return 84;
     rtype::Lobby lobby(server);

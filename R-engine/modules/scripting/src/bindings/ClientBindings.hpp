@@ -8,8 +8,7 @@
 #ifndef CLIENTBINDINGS_HPP_
 #define CLIENTBINDINGS_HPP_
 
-namespace rengine
-{
+namespace rengine {
     class Engine;
 
     void bindClientModules(Engine &engine);

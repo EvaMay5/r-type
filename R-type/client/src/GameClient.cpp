@@ -336,25 +336,27 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
     r.addComponent(e, rengine::Transform(position.x, position.y));
     r.addComponent(e, rengine::Interpolation(position, 0.f));
     switch (type) {
-        case net::EntityType::Player:
-            r.addComponent(e, rengine::Sprite(_playerTexture));
-            r.addComponent(e, rengine::Animation(_shipAnimations, "idle"));
-            r.addComponent(e, PlayerShip{});
-            break;
-        case net::EntityType::Enemy:
-            r.addComponent(e, rengine::Sprite(_enemyTexture));
-            r.addComponent(e, rengine::Animation(_enemyAnimations, "fly"));
-            break;
-        case net::EntityType::PlayerMissile:
-            r.addComponent(e, rengine::Sprite(_missileTexture));
-            _engine.getModule<rengine::SoundManager>().play({.buffer = _shootSound, .volume = 20.f, .pitch = 1.2f});
-            break;
-        case net::EntityType::EnemyMissile:
-            r.addComponent(e, rengine::Sprite(_missileTexture));
-            break;
-        default:
-            r.addComponent(e, rengine::Sprite(_engine.getModule<rengine::ResourceManager>().getDefaultTexture()));
-            break;
+    case net::EntityType::Player:
+        r.addComponent(e, rengine::Sprite(_playerTexture));
+        r.addComponent(e, rengine::Animation(_shipAnimations, "idle"));
+        r.addComponent(e, PlayerShip{});
+        break;
+    case net::EntityType::Enemy:
+        r.addComponent(e, rengine::Sprite(_enemyTexture));
+        r.addComponent(e, rengine::Animation(_enemyAnimations, "fly"));
+        break;
+    case net::EntityType::PlayerMissile:
+        r.addComponent(e, rengine::Sprite(_missileTexture));
+        _engine.getModule<rengine::SoundManager>().play(
+            {.buffer = _shootSound, .volume = 20.f, .pitch = 1.2f});
+        break;
+    case net::EntityType::EnemyMissile:
+        r.addComponent(e, rengine::Sprite(_missileTexture));
+        break;
+    default:
+        r.addComponent(
+            e, rengine::Sprite(_engine.getModule<rengine::ResourceManager>().getDefaultTexture()));
+        break;
     }
     return e;
 }

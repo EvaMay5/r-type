@@ -16,8 +16,7 @@
 #include "Engine.hpp"
 #include "IModule.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class ScriptManager : public IModule
     {
     public:
@@ -62,9 +61,8 @@ namespace rengine
             _lua.set_function("Add" + name, [&r](std::size_t e, C const &component) -> C * {
                 return &*r.addComponent(r.entityFromIndex(e), C(component));
             });
-            _lua.set_function("Remove" + name, [&r](std::size_t e) {
-                r.removeComponent<C>(r.entityFromIndex(e));
-            });
+            _lua.set_function("Remove" + name,
+                              [&r](std::size_t e) { r.removeComponent<C>(r.entityFromIndex(e)); });
         }
 
     private:

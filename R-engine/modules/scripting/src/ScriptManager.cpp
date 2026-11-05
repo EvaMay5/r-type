@@ -63,58 +63,42 @@ sol::protected_function &rengine::ScriptManager::getScript(std::string const &na
 
 void rengine::ScriptManager::bindMath()
 {
-    _lua.new_usertype<Vector2f>("Vector2",
-        sol::factories(
-            [] { return Vector2f{}; },
-            [](float x, float y) { return Vector2f{x, y}; }),
-        "x", &Vector2f::x,
-        "y", &Vector2f::y,
-        sol::meta_function::addition, [](Vector2f const &a, Vector2f const &b) { return a + b; },
-        sol::meta_function::subtraction, [](Vector2f const &a, Vector2f const &b) { return a - b; },
-        sol::meta_function::multiplication, sol::overload(
-            [](Vector2f const &v, float k) { return v * k; },
-            [](float k, Vector2f const &v) { return v * k; }),
-        sol::meta_function::equal_to, [](Vector2f const &a, Vector2f const &b) { return a == b; }
-    );
+    _lua.new_usertype<Vector2f>(
+        "Vector2",
+        sol::factories([] { return Vector2f{}; }, [](float x, float y) { return Vector2f{x, y}; }),
+        "x", &Vector2f::x, "y", &Vector2f::y, sol::meta_function::addition,
+        [](Vector2f const &a, Vector2f const &b) { return a + b; }, sol::meta_function::subtraction,
+        [](Vector2f const &a, Vector2f const &b) { return a - b; },
+        sol::meta_function::multiplication,
+        sol::overload([](Vector2f const &v, float k) { return v * k; },
+                      [](float k, Vector2f const &v) { return v * k; }),
+        sol::meta_function::equal_to, [](Vector2f const &a, Vector2f const &b) { return a == b; });
 }
 
 void rengine::ScriptManager::bindComponents()
 {
-    _lua.new_usertype<Transform>("Transform",
+    _lua.new_usertype<Transform>(
+        "Transform",
         sol::constructors<Transform(), Transform(float, float), Transform(float, float, float),
-            Transform(float, float, float, float), Transform(float, float, float, float, float)>(),
-        "position", &Transform::position,
-        "rotation", &Transform::rotation,
-        "scale", &Transform::scale
-    );
-    _lua.new_usertype<Velocity>("Velocity",
-        sol::constructors<Velocity(), Velocity(float, float)>(),
-        "x", &Velocity::x,
-        "y", &Velocity::y
-    );
-    _lua.new_usertype<Life>("Life",
-        sol::constructors<Life(int)>(),
-        "currentLife", &Life::currentLife,
-        "maxLife", &Life::maxLife
-    );
-    _lua.new_usertype<Team>("Team",
-        sol::constructors<Team(int)>(),
-        "id", &Team::id
-    );
+                          Transform(float, float, float, float),
+                          Transform(float, float, float, float, float)>(),
+        "position", &Transform::position, "rotation", &Transform::rotation, "scale",
+        &Transform::scale);
+    _lua.new_usertype<Velocity>("Velocity", sol::constructors<Velocity(), Velocity(float, float)>(),
+                                "x", &Velocity::x, "y", &Velocity::y);
+    _lua.new_usertype<Life>("Life", sol::constructors<Life(int)>(), "currentLife",
+                            &Life::currentLife, "maxLife", &Life::maxLife);
+    _lua.new_usertype<Team>("Team", sol::constructors<Team(int)>(), "id", &Team::id);
     _lua.new_usertype<HitBox>("HitBox",
-        sol::constructors<HitBox(float), HitBox(float, float), HitBox(float, float, float, float)>(),
-        "size", &HitBox::size,
-        "offset", &HitBox::offset
-    );
-    _lua.new_usertype<NetworkIdentity>("NetworkIdentity",
+                              sol::constructors<HitBox(float), HitBox(float, float),
+                                                HitBox(float, float, float, float)>(),
+                              "size", &HitBox::size, "offset", &HitBox::offset);
+    _lua.new_usertype<NetworkIdentity>(
+        "NetworkIdentity",
         sol::constructors<NetworkIdentity(), NetworkIdentity(std::uint32_t, std::uint8_t)>(),
-        "netId", &NetworkIdentity::netId,
-        "type", &NetworkIdentity::type
-    );
-    _lua.new_usertype<Script>("Script",
-        sol::constructors<Script(std::string)>(),
-        "name", &Script::name
-    );
+        "netId", &NetworkIdentity::netId, "type", &NetworkIdentity::type);
+    _lua.new_usertype<Script>("Script", sol::constructors<Script(std::string)>(), "name",
+                              &Script::name);
     bindComponent<Transform>("Transform");
     bindComponent<Velocity>("Velocity");
     bindComponent<Life>("Life");

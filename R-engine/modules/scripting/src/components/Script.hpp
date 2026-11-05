@@ -11,10 +11,12 @@
 #include <string>
 
 namespace rengine {
-    struct Script {
+    struct Script
+    {
         std::string name;
 
-        Script(std::string name) : name(std::move(name)) {};
+        Script(std::string name) :
+            name(std::move(name)){};
     };
 }
 

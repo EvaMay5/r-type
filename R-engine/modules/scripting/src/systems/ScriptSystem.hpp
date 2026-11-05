@@ -13,12 +13,13 @@
 #include "Script.hpp"
 #include "ScriptManager.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class ScriptSystem : public ISystem
     {
     public:
-        explicit ScriptSystem(ScriptManager &scripts) : _scripts(scripts) {}
+        explicit ScriptSystem(ScriptManager &scripts) :
+            _scripts(scripts)
+        {}
 
         void operator()(Engine &e) override
         {

@@ -194,7 +194,8 @@ std::size_t rtype::GameServer::spawnMissile(float x, float y)
 std::size_t rtype::GameServer::spawnEnemyMissile(float x, float y, float vx, float vy)
 {
     auto &r = _engine.getRegistry();
-    rengine::entity_t missile = spawnReplicated(static_cast<std::uint8_t>(net::EntityType::EnemyMissile));
+    rengine::entity_t missile =
+        spawnReplicated(static_cast<std::uint8_t>(net::EntityType::EnemyMissile));
 
     r.addComponent(missile, rengine::Transform(x, y));
     r.addComponent(missile, rengine::Velocity(vx, vy));
