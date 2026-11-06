@@ -10,6 +10,8 @@ nav:
   - Networking: network.md
   - Scripting: scripting.md
   - How-to guides: how-to.md
+  - Building on Windows: windows.md
+  - Coding style: coding-style.md
   - Contributing: contributing.md
 
 markdown_extensions:

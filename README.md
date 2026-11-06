@@ -23,7 +23,8 @@ own binary protocol (see [Networking](docs/network.md)).
 | Tool      | Version                        |
 |-----------|--------------------------------|
 | C++       | C++20 compiler (GCC, Clang, MSVC) |
-| CMake     | 3.20 or newer                  |
+| CMake     | 3.25 or newer                  |
+| Ninja     | any recent version (`sudo apt install ninja-build`) |
 | vcpkg     | any recent version, with `VCPKG_ROOT` set |
 
 Dependencies are installed automatically by vcpkg (see `vcpkg.json`):
@@ -31,8 +32,8 @@ Dependencies are installed automatically by vcpkg (see `vcpkg.json`):
 - [SFML 3](https://www.sfml-dev.org/) — graphics, window, audio
 - [Asio](https://think-async.com/Asio/) (standalone, no Boost) — networking
 
-**Supported platforms:** Linux (tested). Windows should work through vcpkg and CMake
-but has not been verified yet.
+**Supported platforms:** Linux and Windows (tested). On Windows you only need Visual
+Studio 2022 and Git: see [Building on Windows](docs/windows.md).
 
 ---
 
@@ -46,6 +47,11 @@ cd build && ctest                     # optional: run the tests
 ```
 
 This creates `build/R-type/r-type_server` and `build/R-type/r-type_client`.
+
+**On Windows**, double-click `scripts\windows-build.bat` (or run
+`.\scripts\windows-build.ps1`): it sets up everything and builds
+`build\windows-release\R-type\r-type_server.exe` and `r-type_client.exe`. Details and
+troubleshooting in [Building on Windows](docs/windows.md).
 
 **Server only** (e.g. on a machine without a screen): add `-DRTYPE_BUILD_CLIENT=OFF`. The
 server does not use SFML at all, and vcpkg will not install it.
@@ -116,6 +122,8 @@ The developer documentation is in [`docs/`](docs/index.md):
 - [Networking](docs/network.md): the packets, the lobby, lag, and the tests
 - [How-to guides](docs/how-to.md): step-by-step tutorials (new component, new system, sounds, ...)
 - [Contributing](docs/contributing.md): branches, commits and pull requests
+- [Coding style](docs/coding-style.md): clang-format, run `./scripts/format.sh` before each commit
+- [Building on Windows](docs/windows.md): the Windows build script and troubleshooting
 
 The docs are plain Markdown, so you can read them on GitHub. To browse them as a
 website with search, first install MkDocs and the `pymdown-extensions` plugin

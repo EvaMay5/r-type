@@ -29,11 +29,17 @@ docs: add how-to for sound effects
 
 ## Pull requests
 
-1. Make sure the project builds (`cmake --build build`) and the game starts.
-2. Open a pull request to `main` and describe what changed and how to test it.
-3. At least one other team member reviews it before merging.
+1. Make sure the project builds (`cmake --build --preset debug`) and the game starts.
+2. Format the code with `./scripts/format.sh` (Windows: `.\scripts\format.ps1`) and commit
+   the result. Enable the git hook once (`git config core.hooksPath scripts/git-hooks`): it
+   refuses a push with unformatted code. See [Coding style](coding-style.md).
+3. Open a pull request to `main` and describe what changed and how to test it.
+4. At least one other team member reviews it before merging.
 
 ## Code style
+
+The layout (indentation, braces, line length) is done by clang-format: see
+[Coding style](coding-style.md). The other rules:
 
 - Engine code goes in the `rengine` namespace, game code in `rtype`.
 - One component or system per file; the file has the same name as the class.
