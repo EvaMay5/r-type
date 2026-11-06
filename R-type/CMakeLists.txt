@@ -46,4 +46,10 @@ if(RTYPE_BUILD_CLIENT)
 
     target_link_libraries(r-type_client PRIVATE
         r-engine-graphics r-engine-input r-engine-audio r-engine-scene-client r-type-common)
+
+    add_custom_command(TARGET r-type_client POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/assets
+            $<TARGET_FILE_DIR:r-type_client>/assets
+    )
 endif()

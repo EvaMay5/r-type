@@ -50,6 +50,11 @@ find_package(asio CONFIG REQUIRED)
 rengine_add_module(network SOURCES NetworkManager.cpp DEPENDS asio::asio)
 # Standalone Asio (no Boost)
 target_compile_definitions(r-engine-network PUBLIC ASIO_STANDALONE)
+if(WIN32)
+    target_compile_definitions(r-engine-network PUBLIC
+    _WIN32_WINNT=0x0A00
+)
+endif()
 
 # ---- Scripting module ----
 
