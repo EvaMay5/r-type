@@ -13,6 +13,7 @@
 #include "KeepInWindow.hpp"
 #include "KillWhenOutOfWindow.hpp"
 #include "Life.hpp"
+#include "Projectile.hpp"
 #include "Team.hpp"
 #include "Transform.hpp"
 #include "Velocity.hpp"
@@ -40,9 +41,8 @@ void rengine::registerCoreSceneBindings(SceneManager &scenes)
             t.scale = readVector2(p.at("scale"), {1.f, 1.f});
         return t;
     });
-    scenes.registerComponent<Velocity>("Velocity", [](json const &p) {
-        return Velocity(p.value("x", 0.f), p.value("y", 0.f));
-    });
+    scenes.registerComponent<Velocity>(
+        "Velocity", [](json const &p) { return Velocity(p.value("x", 0.f), p.value("y", 0.f)); });
     scenes.registerComponent<Life>("Life", [](json const &p) {
         return Life(p.is_number() ? p.get<int>() : p.at("max").get<int>());
     });
@@ -69,4 +69,5 @@ void rengine::registerCoreSceneBindings(SceneManager &scenes)
     scenes.registerComponent<KeepInWindow>("KeepInWindow",
                                            [](json const &) { return KeepInWindow(); });
     scenes.registerComponent<Invinsible>("Invinsible", [](json const &) { return Invinsible(); });
+    scenes.registerComponent<Projectile>("Projectile", [](json const &) { return Projectile(); });
 }

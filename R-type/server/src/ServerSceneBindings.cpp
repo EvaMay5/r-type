@@ -41,12 +41,11 @@ namespace {
 void rtype::registerServerSceneBindings(rengine::SceneManager &scenes, GameServer &server,
                                         Lobby &lobby)
 {
-    scenes.registerComponent<rengine::NetworkIdentity>(
-        "NetworkIdentity", [&server](json const &p) {
-            return rengine::NetworkIdentity(
-                server.allocateNetId(),
-                static_cast<std::uint8_t>(entityType(p.is_object() ? p.at("type") : p)));
-        });
+    scenes.registerComponent<rengine::NetworkIdentity>("NetworkIdentity", [&server](json const &p) {
+        return rengine::NetworkIdentity(
+            server.allocateNetId(),
+            static_cast<std::uint8_t>(entityType(p.is_object() ? p.at("type") : p)));
+    });
     scenes.registerComponent<rengine::Script>("Script", [](json const &p) {
         return rengine::Script(p.is_string() ? p.get<std::string>()
                                              : p.at("name").get<std::string>());

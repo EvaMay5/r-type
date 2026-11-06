@@ -84,7 +84,7 @@ The component must also be registered in the `Registry`. Readers already provide
 | `Velocity` | `{ "x", "y" }` | scene |
 | `HitBox` | `[w, h]` or `{ "size": [w, h], "offset": [x, y] }` or `{ "radius": r }` | scene |
 | `Life`, `Damages`, `Heal`, `Team` | a number | scene |
-| `KeepInWindow`, `Invinsible` | `{}` | scene |
+| `KeepInWindow`, `Invinsible`, `Projectile` | `{}` | scene |
 | `KillWhenOutOfWindow` | `{ "margin": 0 }` | scene |
 | `Sprite` | `{ "texture": "x.png", "z": 0, "rect": [x, y, w, h], "repeated": false }` | scene-client |
 | `ScrollingBackground` | `{ "frameDuration": 50 }` | scene-client |

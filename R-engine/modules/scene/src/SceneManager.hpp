@@ -44,8 +44,8 @@ namespace rengine {
         void registerComponent(std::string const &name, std::function<C(json const &)> reader)
         {
             _readers.insert_or_assign(
-                name, [reader = std::move(reader)](Registry &r, entity_t const &e,
-                                                   json const &params) {
+                name,
+                [reader = std::move(reader)](Registry &r, entity_t const &e, json const &params) {
                     r.getComponents<C>().insertAt(e, reader(params));
                 });
         }

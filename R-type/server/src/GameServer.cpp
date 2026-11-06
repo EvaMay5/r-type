@@ -19,6 +19,7 @@
 #include "Team.hpp"
 #include "KeepInWindow.hpp"
 #include "KillWhenOutOfWindow.hpp"
+#include "Projectile.hpp"
 #include "DeathEvent.hpp"
 #include "NetworkManager.hpp"
 #include "SceneManager.hpp"
@@ -106,7 +107,8 @@ void rtype::GameServer::startPlaying(Client &client, std::size_t slot)
     }
     client.inGame = true;
     client.ship = ship;
-    client.shipNetId = _engine.getRegistry().getComponents<rengine::NetworkIdentity>()[*ship]->netId;
+    client.shipNetId =
+        _engine.getRegistry().getComponents<rengine::NetworkIdentity>()[*ship]->netId;
     client.lastSequence.reset();
     _playing = true;
 }
@@ -159,6 +161,7 @@ std::size_t rtype::GameServer::spawnMissile(float x, float y)
     r.addComponent(missile, rengine::Life(1));
     r.addComponent(missile, rengine::Team(PLAYER_TEAM));
     r.addComponent(missile, rengine::KillWhenOutOfWindow());
+    r.addComponent(missile, rengine::Projectile());
     _engine.getModule<rengine::SceneManager>().track(missile);
     return missile;
 }
@@ -176,6 +179,7 @@ std::size_t rtype::GameServer::spawnEnemyMissile(float x, float y, float vx, flo
     r.addComponent(missile, rengine::Life(1));
     r.addComponent(missile, rengine::Team(ENEMY_TEAM));
     r.addComponent(missile, rengine::KillWhenOutOfWindow());
+    r.addComponent(missile, rengine::Projectile());
     _engine.getModule<rengine::SceneManager>().track(missile);
     return missile;
 }

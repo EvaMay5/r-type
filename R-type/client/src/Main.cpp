@@ -45,8 +45,8 @@ int main(int ac, char **av)
         rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
     engine.addModule<rengine::InputManager>();
     engine.addModule<rengine::SoundManager>();
-    auto &scenes = engine.addModule<rengine::SceneManager>("assets/scenes/client",
-                                                           "assets/prefabs/client");
+    auto &scenes =
+        engine.addModule<rengine::SceneManager>("assets/scenes/client", "assets/prefabs/client");
     rengine::registerClientSceneBindings(scenes, engine);
     rengine::Registry &r = engine.getRegistry();
 

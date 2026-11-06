@@ -96,9 +96,8 @@ namespace rtype {
             auto const &hitboxes = r.getComponents<rengine::HitBox>();
             auto const &ids = r.getComponents<rengine::NetworkIdentity>();
             rengine::Vector2f const world = engine.getConfig().worldSize;
-            float const height = *entity < hitboxes.size() && hitboxes[*entity]
-                                     ? hitboxes[*entity]->size.y
-                                     : 0.f;
+            float const height =
+                *entity < hitboxes.size() && hitboxes[*entity] ? hitboxes[*entity]->size.y : 0.f;
 
             if (*entity >= transforms.size() || !transforms[*entity])
                 r.addComponent(*entity, rengine::Transform());
