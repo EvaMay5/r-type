@@ -26,6 +26,8 @@ flowchart TB
         Audio["r-engine-audio<br/>SoundManager"]
         Script["r-engine-scripting<br/>ScriptManager"]
         ScriptClient["r-engine-scripting-client<br/>Lua bindings of the SFML modules"]
+        Scene["r-engine-scene<br/>SceneManager"]
+        SceneClient["r-engine-scene-client<br/>scene readers of the SFML modules"]
     end
 
     Server --> Common
@@ -45,6 +47,13 @@ flowchart TB
     ScriptClient --> Gfx
     ScriptClient --> In
     ScriptClient --> Audio
+    Server --> Scene
+    Client --> SceneClient
+    Scene --> Core
+    SceneClient --> Scene
+    SceneClient --> Gfx
+    SceneClient --> Audio
+    Scene --> Json["nlohmann-json"]
     Script --> Lua["Lua, sol2"]
     Net --> Asio["Asio"]
     Res --> SFML["SFML 3"]
@@ -60,6 +69,8 @@ flowchart TB
 | `r-engine-audio` | `SoundManager`: sound effects, music | resources, SFML |
 | `r-engine-scripting` | `ScriptManager`: Lua scripts, `Script` component, `ScriptSystem` (see [Scripting](scripting.md)) | core, Lua, sol2 |
 | `r-engine-scripting-client` | `bindClientModules`: exposes input, audio and sprites to Lua | scripting, graphics, input, audio |
+| `r-engine-scene` | `SceneManager`: JSON scenes and prefabs, `ISceneBehavior`, `SceneOwned`, `SceneChanged` (see [Scenes](scenes.md)) | core, nlohmann-json |
+| `r-engine-scene-client` | `registerClientSceneBindings`: `Sprite`, `ScrollingBackground` readers and the `music` behavior | scene, graphics, audio |
 | `r-type-common` | The R-Type packets (`Protocol`) and ship movement (`Movement.hpp`), shared by both sides | core, network |
 
 With `-DRTYPE_BUILD_CLIENT=OFF` only the core, network, scripting and the server are built, and vcpkg

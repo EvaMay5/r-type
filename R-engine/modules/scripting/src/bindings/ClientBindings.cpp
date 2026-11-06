@@ -50,7 +50,7 @@ namespace {
     {
         lua.set_function(
             "PlaySound", [&sound, &res](std::string const &path, sol::optional<float> volume) {
-                sound.play({.buffer = res.getSoundBuffer(path), .volume = volume.value_or(100.f)});
+                sound.play({.sound = res.loadSound(path), .volume = volume.value_or(100.f)});
             });
         lua.set_function("PlayMusic",
                          [&sound](std::string const &path, sol::optional<float> volume) {
@@ -69,19 +69,20 @@ namespace {
 
         lua.new_usertype<Sprite>(
             "Sprite",
-            sol::factories([&res](std::string const &path) { return Sprite(res.getTexture(path)); },
-                           [&res](std::string const &path, int zIndex) {
-                               return Sprite(res.getTexture(path), zIndex);
-                           },
-                           [&res](std::string const &path, int x, int y, int w, int h) {
-                               return Sprite(res.getTexture(path), x, y, w, h);
-                           },
-                           [&res](std::string const &path, int x, int y, int w, int h, int zIndex) {
-                               return Sprite(res.getTexture(path), x, y, w, h, zIndex);
-                           }),
+            sol::factories(
+                [&res](std::string const &path) { return Sprite(res.loadTexture(path)); },
+                [&res](std::string const &path, int zIndex) {
+                    return Sprite(res.loadTexture(path), zIndex);
+                },
+                [&res](std::string const &path, int x, int y, int w, int h) {
+                    return Sprite(res.loadTexture(path), x, y, w, h);
+                },
+                [&res](std::string const &path, int x, int y, int w, int h, int zIndex) {
+                    return Sprite(res.loadTexture(path), x, y, w, h, zIndex);
+                }),
             "zIndex", &Sprite::zIndex, "visible", &Sprite::visible, "setTexture",
             [&res](Sprite &sprite, std::string const &path) {
-                sprite.texture = res.getTexture(path);
+                sprite.texture = res.loadTexture(path);
             },
             "setTextureRect",
             [](Sprite &sprite, int x, int y, int w, int h) {

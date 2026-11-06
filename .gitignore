@@ -13,3 +13,6 @@ build*
 Thumbs.db
 # vcpkg
 vcpkg_installed
+
+# Tools installed by scripts/format.sh and scripts/format.ps1
+.tools/

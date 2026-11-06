@@ -11,7 +11,6 @@
 #include "Vector2.hpp"
 
 namespace rengine {
-    // Axis-aligned rectangle: position is the top-left corner.
     struct FloatRect
     {
         Vector2f position;

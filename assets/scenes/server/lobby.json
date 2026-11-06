@@ -1,0 +1,10 @@
+{
+  "behaviors": [
+    {
+      "type": "returnToLobby"
+    }
+  ],
+  "transitions": {
+    "start": "level1"
+  }
+}

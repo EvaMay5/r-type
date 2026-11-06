@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Runs before each `git push` and refuses the push if the C++ code is not formatted.
+# Same check as the CI (see docs/coding-style.md). Enable it once per clone with:
+#
+#   git config core.hooksPath scripts/git-hooks
+#
+# To push anyway (not recommended): git push --no-verify
+set -uo pipefail
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT" || exit 1
+
+if ! git diff --quiet -- '*.cpp' '*.hpp'; then
+    echo "pre-push: warning: some .cpp/.hpp files have uncommitted changes;" >&2
+    echo "          the check below looks at the files on disk, not only at what you push." >&2
+fi
+
+echo "pre-push: checking the formatting (clang-format)..."
+case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*)
+        # Git for Windows: use the PowerShell version (Python is often not 'python3' there).
+        powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/format.ps1 -Check
+        ;;
+    *)
+        bash scripts/format.sh --check
+        ;;
+esac
+status=$?
+
+if [ "$status" -ne 0 ]; then
+    echo "" >&2
+    echo "pre-push: push refused, the code is not formatted." >&2
+    echo "          Run ./scripts/format.sh (Windows: .\\scripts\\format.ps1), commit, then push again." >&2
+    exit 1
+fi
+echo "pre-push: formatting OK."

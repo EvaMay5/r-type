@@ -15,9 +15,8 @@
 #include "GraphicsManager.hpp"
 #include "InputManager.hpp"
 #include "SoundManager.hpp"
-#include "Sprite.hpp"
-#include "Transform.hpp"
-#include "ScrollingBackground.hpp"
+#include "SceneManager.hpp"
+#include "ClientSceneBindings.hpp"
 #include "GameClient.hpp"
 #include "PlayerShip.hpp"
 #include "Protocol.hpp"
@@ -41,11 +40,14 @@ int main(int ac, char **av)
         .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
     });
     auto &network = engine.addModule<rengine::NetworkManager>();
-    auto &res = engine.addModule<rengine::ResourceManager>("assets");
+    engine.addModule<rengine::ResourceManager>("assets");
     engine.addModule<rengine::GraphicsManager>(
         rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
     engine.addModule<rengine::InputManager>();
-    auto &sound = engine.addModule<rengine::SoundManager>();
+    engine.addModule<rengine::SoundManager>();
+    auto &scenes =
+        engine.addModule<rengine::SceneManager>("assets/scenes/client", "assets/prefabs/client");
+    rengine::registerClientSceneBindings(scenes, engine);
     rengine::Registry &r = engine.getRegistry();
 
     r.registerComponent<rtype::PlayerShip>();
@@ -64,16 +66,6 @@ int main(int ac, char **av)
                           SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::LobbySystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
-
-    rengine::TextureId bgTexture = res.loadTexture("background.png");
-    res.getTexture(bgTexture).setRepeated(true);
-    float bgScale = rtype::net::WORLD_HEIGHT / res.getTexture(bgTexture).getSize().y;
-    rengine::entity_t background = r.spawnEntity();
-    r.addComponent(background, rengine::Sprite(bgTexture, -10));
-    r.addComponent(background, rengine::Transform(0, 0, 0, bgScale));
-    r.addComponent(background, rengine::ScrollingBackground(50));
-
-    sound.playMusic("music.wav");
 
     engine.getEventBus().subscribe<rengine::EngineStopping>([&](rengine::EngineStopping const &) {
         if (client.isConnected()) {

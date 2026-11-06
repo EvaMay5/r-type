@@ -32,6 +32,7 @@ namespace rtype {
         static constexpr auto LOBBY_RETRY = std::chrono::milliseconds(500);
         static constexpr double INTERPOLATION_DELAY = 0.1;
         static constexpr double RENDER_RESYNC = 0.25;
+        static constexpr auto LOBBY_SCENE = "lobby";
 
         explicit GameClient(rengine::Engine &engine);
 
@@ -40,6 +41,7 @@ namespace rtype {
         std::optional<std::uint32_t> localNetId() const { return _localNetId; }
         void onWelcome(std::uint32_t clientId);
         void resetConnection();
+        void requestScene(std::string const &name);
 
         void onRoomList(net::RoomListPacket const &list);
         void onRoomState(net::RoomStatePacket const &state);
@@ -81,6 +83,7 @@ namespace rtype {
         Clock::time_point _nextLobbyRequest{};
         std::string _banner;
         std::string _title;
+        std::string _scene;
         std::optional<std::uint32_t> _localNetId;
         std::optional<std::uint32_t> _lastSnapshotTick;
         std::uint32_t _inputSequence = 0;

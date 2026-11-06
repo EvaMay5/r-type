@@ -81,6 +81,7 @@ module was added.
 | `Heal` | core | `amount` added to what it touches | Life |
 | `Team` | core | `id`; entities of the same team don't hurt each other | Life |
 | `Invinsible` | core | none (tag): takes no damage | Life |
+| `Projectile` | core | none (tag): two projectiles never damage each other | Life |
 | `KeepInWindow` | core | none (tag): clamped inside the world | Position |
 | `KillWhenOutOfWindow` | core | `margin`: `DeathEvent` once fully outside the world + margin | Position |
 | `Sprite` | graphics | `texture`, optional `textureRect`, `zIndex`, `visible` | Draw, Animation, BackgroundScroll |
@@ -96,7 +97,7 @@ module was added.
 |---|---|---|---|---|
 | `PositionSystem` | core | Update | `Transform` + `Velocity` | Adds the velocity to the position, then applies `KeepInWindow` / `KillWhenOutOfWindow` with the world bounds (`EngineConfig::worldSize`). |
 | `CollisionSystem` | core | Update | `HitBox` + `Transform` | Publishes a `CollisionEvent` for each pair of overlapping hitboxes. |
-| `LifeSystem` | core | Update | `Life`, `Damages`, `Heal`, `Team`, `Invinsible` | On each `CollisionEvent` between different teams, applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
+| `LifeSystem` | core | Update | `Life`, `Damages`, `Heal`, `Team`, `Invinsible`, `Projectile` | On each `CollisionEvent` between different teams (ignoring two `Projectile`s), applies damages/heals, then publishes `DeathEvent` when a life reaches 0. |
 | `ControlSystem` | input | Update | `Controllable` + `Velocity` | Local keyboard control (offline games). |
 | `BackgroundScrollSystem` | graphics | Render | `ScrollingBackground` + `Sprite` | Slides the `textureRect` 1 pixel every `frameDuration` ms. The texture must have `setRepeated(true)`. |
 | `InterpolationSystem` | graphics | Render | `Transform` + `Interpolation` | Moves the position from `from` to `to` over `duration` seconds. |

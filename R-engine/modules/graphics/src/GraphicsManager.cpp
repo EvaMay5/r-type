@@ -48,7 +48,6 @@ void rengine::GraphicsManager::startup()
     _window.setPosition(
         {std::max(0, (desktop.x - size.x) / 2), std::max(0, (desktop.y - size.y) / 2)});
     _window.setVerticalSyncEnabled(_config.vsync);
-    // Game code works in world coordinates; the view scales them to the window.
     _window.setView(sf::View(sf::FloatRect({0.f, 0.f}, {world.x, world.y})));
 }
 

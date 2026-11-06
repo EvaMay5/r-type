@@ -113,6 +113,10 @@ std::vector<std::uint8_t> rtype::net::encode(RoomStatePacket const &packet)
             .write(static_cast<std::uint8_t>(m.ready))
             .write(m.shipNetId);
     }
+    auto const sceneSize = std::min(packet.scene.size(), MAX_SCENE_NAME);
+    w.write(static_cast<std::uint8_t>(sceneSize));
+    for (std::size_t i = 0; i < sceneSize; ++i)
+        w.write(static_cast<std::uint8_t>(packet.scene[i]));
     return w.take();
 }
 
@@ -268,6 +272,15 @@ rtype::net::decodeRoomState(std::span<const std::uint8_t> data)
         r->read(m.shipNetId);
         m.ready = ready != 0;
         packet.members.push_back(m);
+    }
+    std::uint8_t sceneSize = 0;
+    if (!r->read(sceneSize) || r->remaining() < sceneSize)
+        return std::nullopt;
+    packet.scene.reserve(sceneSize);
+    for (std::uint8_t i = 0; i < sceneSize; ++i) {
+        std::uint8_t c = 0;
+        r->read(c);
+        packet.scene.push_back(static_cast<char>(c));
     }
     return packet;
 }

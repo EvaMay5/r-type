@@ -1,0 +1,18 @@
+{
+  "entities": [
+    {
+      "prefab": "background",
+      "components": {
+        "ScrollingBackground": {
+          "frameDuration": 200
+        }
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "music",
+      "stop": true
+    }
+  ]
+}
