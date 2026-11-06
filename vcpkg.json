@@ -4,6 +4,7 @@
   "dependencies": [
     "asio",
     "lua",
+    "nlohmann-json",
     "sol2"
   ],
   "default-features": [

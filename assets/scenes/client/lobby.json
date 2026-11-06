@@ -1,0 +1,19 @@
+{
+  "entities": [
+    {
+      "prefab": "background",
+      "components": {
+        "ScrollingBackground": {
+          "frameDuration": 50
+        }
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "music",
+      "file": "music.wav",
+      "volume": 50
+    }
+  ]
+}

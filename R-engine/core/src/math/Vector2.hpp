@@ -9,7 +9,6 @@
 #define VECTOR2_HPP_
 
 namespace rengine {
-    // Engine-side 2D vector, so the core does not depend on a graphics library.
     struct Vector2f
     {
         float x = 0.f;
