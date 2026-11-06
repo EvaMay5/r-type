@@ -13,6 +13,7 @@
 #include "KeepInWindow.hpp"
 #include "KillWhenOutOfWindow.hpp"
 #include "Life.hpp"
+#include "Projectile.hpp"
 #include "Team.hpp"
 #include "Transform.hpp"
 #include "Velocity.hpp"
@@ -69,4 +70,5 @@ void rengine::registerCoreSceneBindings(SceneManager &scenes)
     scenes.registerComponent<KeepInWindow>("KeepInWindow",
                                            [](json const &) { return KeepInWindow(); });
     scenes.registerComponent<Invinsible>("Invinsible", [](json const &) { return Invinsible(); });
+    scenes.registerComponent<Projectile>("Projectile", [](json const &) { return Projectile(); });
 }

@@ -18,6 +18,7 @@
 #include "CollisionEvent.hpp"
 #include "DeathEvent.hpp"
 #include "Invinsible.hpp"
+#include "Projectile.hpp"
 
 #include <iostream>
 
@@ -38,30 +39,27 @@ namespace rengine {
             auto &lives = e.getRegistry().getComponents<Life>();
             const auto &teams = e.getRegistry().getComponents<Team>();
             const auto &invinsibles = e.getRegistry().getComponents<Invinsible>();
+            const auto &projectiles = e.getRegistry().getComponents<Projectile>();
 
             while (_collisions.size() != 0) {
                 auto e1 = _collisions.back().first;
                 auto e2 = _collisions.back().second;
                 _collisions.pop_back();
 
-                if (areOnSameTeam(teams, e1, e2))
+                if (areOnSameTeam(teams, e1, e2) || areBothProjectiles(projectiles, e1, e2))
                     continue;
-                if (e1 < lives.size() && (e1 >= invinsibles.size() || !invinsibles[e1])) {
-                    auto &life1 = lives[e1];
-                    if (life1) {
-                        changeLife(e, life1, e2);
-                        if (life1->currentLife == 0)
-                            e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e1});
-                    }
-                }
-                if (e2 < lives.size() && (e2 >= invinsibles.size() || !invinsibles[e2])) {
-                    auto &life2 = lives[e2];
-                    if (life2) {
-                        changeLife(e, life2, e1);
-                        if (life2->currentLife == 0)
-                            e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e2});
-                    }
-                }
+                // Apply both sides before publishing any death: a DeathEvent handler may destroy
+                // the entity (and its Damages) right away, so the other side would take no damage.
+                bool const hit1 = isVulnerable(lives, invinsibles, e1);
+                bool const hit2 = isVulnerable(lives, invinsibles, e2);
+                if (hit1)
+                    changeLife(e, lives[e1], e2);
+                if (hit2)
+                    changeLife(e, lives[e2], e1);
+                if (hit1 && lives[e1] && lives[e1]->currentLife == 0)
+                    e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e1});
+                if (hit2 && lives[e2] && lives[e2]->currentLife == 0)
+                    e.getEventBus().publish<DeathEvent>(DeathEvent{.entity = e2});
             }
         };
 
@@ -77,6 +75,20 @@ namespace rengine {
             auto const &t2 = teams[e2];
 
             return t1 && t2 && t1->id == t2->id;
+        }
+
+        static bool isVulnerable(const SparseArray<Life> &lives,
+                                 const SparseArray<Invinsible> &invinsibles, entity_t entity)
+        {
+            return entity < lives.size() && lives[entity] &&
+                   (entity >= invinsibles.size() || !invinsibles[entity]);
+        }
+
+        bool areBothProjectiles(const rengine::SparseArray<rengine::Projectile> &projectiles,
+                                entity_t e1, entity_t e2)
+        {
+            return e1 < projectiles.size() && e2 < projectiles.size() && projectiles[e1] &&
+                   projectiles[e2];
         }
 
         void changeLife(Engine &e, std::optional<rengine::Life> &life, entity_t entity)

@@ -20,6 +20,7 @@
 #include "Team.hpp"
 #include "KillWhenOutOfWindow.hpp"
 #include "Invinsible.hpp"
+#include "Projectile.hpp"
 #include "NetworkIdentity.hpp"
 #include "PositionSystem.hpp"
 #include "CollisionSystem.hpp"
@@ -111,6 +112,7 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<KeepInWindow>();
     _registry.registerComponent<Team>();
     _registry.registerComponent<Invinsible>();
+    _registry.registerComponent<Projectile>();
     _registry.registerComponent<KillWhenOutOfWindow>();
     _registry.registerComponent<NetworkIdentity>();
 }
