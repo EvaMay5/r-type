@@ -107,7 +107,8 @@ void rtype::GameServer::startPlaying(Client &client, std::size_t slot)
     }
     client.inGame = true;
     client.ship = ship;
-    client.shipNetId = _engine.getRegistry().getComponents<rengine::NetworkIdentity>()[*ship]->netId;
+    client.shipNetId =
+        _engine.getRegistry().getComponents<rengine::NetworkIdentity>()[*ship]->netId;
     client.lastSequence.reset();
     _playing = true;
 }

@@ -147,9 +147,9 @@ void rengine::SceneManager::exitCurrent(bool killEntities)
         r.killEntity(r.entityFromIndex(i));
 }
 
-std::optional<rengine::entity_t>
-rengine::SceneManager::instantiate(std::string const &prefab, json const &components,
-                                   bool sceneOwned)
+std::optional<rengine::entity_t> rengine::SceneManager::instantiate(std::string const &prefab,
+                                                                    json const &components,
+                                                                    bool sceneOwned)
 {
     return spawn(json{{"prefab", prefab}, {"components", components}}, sceneOwned);
 }
