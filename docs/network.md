@@ -72,44 +72,17 @@ frame. The engine's own systems are in `Update`; the graphics module's in `Rende
 
 ## Packets
 
-Every value is written **byte by byte in little-endian** with the `Serializer` (never a
-`memcpy` of a struct), so padding and the host's endianness never change the bytes on the
-wire. `float` is sent as its IEEE-754 bits in a `u32`.
+The wire format (header, every packet, data types, error handling) is specified in the
+[Protocol specification](protocol.md). In the code:
 
-Every packet starts with a 4-byte header:
-
-| Offset | Type | Value |
-|---|---|---|
-| 0 | `u16` | magic `0x5254` ("RT") |
-| 2 | `u8` | protocol version (`4`) |
-| 3 | `u8` | packet type |
-
-A packet with a wrong magic, version or type, or one that is too short, is ignored. A
-count is checked against the bytes left before anything is read.
-
-| Type | Id | Direction | Body |
-|---|---|---|---|
-| `Connect` | 1 | C → S | none |
-| `Welcome` | 2 | S → C | `u32 clientId` |
-| `Input` | 3 | C → S | `u32 sequence`, `u8 keys` (bits: Up 0, Down 1, Left 2, Right 3, Shoot 4) |
-| `Snapshot` | 4 | S → C | `u32 tick`, `u32 ackInput` (last `Input.sequence` applied for this client), `u16 count`, then `count` × (`u32 netId`, `u8 type`, `f32 x`, `f32 y`) |
-| `Disconnect` | 5 | C → S | none |
-| `ServerFull` | 6 | S → C | none |
-| `RoomListRequest` | 7 | C → S | none |
-| `RoomList` | 8 | S → C | `u8 count`, then `count` × (`u16 roomId`, `u8 players`, `u8 maxPlayers`, `u8 phase`) |
-| `RoomCreate` | 9 | C → S | `u8 maxPlayers` (1 to 4) |
-| `RoomJoin` | 10 | C → S | `u16 roomId` |
-| `RoomLeave` | 11 | C → S | none |
-| `Ready` | 12 | C → S | `u8 ready` (0 or 1) |
-| `RoomState` | 13 | S → C | `u16 roomId`, `u32 ownerClientId`, `u8 maxPlayers`, `u8 phase`, `u8 count`, then `count` × (`u32 clientId`, `u8 slot`, `u8 ready`, `u32 shipNetId`), then `u8 length` + `length` bytes: the server's current [scene](scenes.md) name |
-| `RoomError` | 14 | S → C | `u8 code`: 1 room not found, 2 room full, 3 game in progress, 4 too many rooms, 5 invalid parameters |
-
-Room phase: `0` waiting, `1` in game. Entity types (`NetworkIdentity::type`): `1` Player,
-`2` Enemy, `3` PlayerMissile, `4` EnemyMissile.
-
-A snapshot is limited to one 1400-byte datagram, so at most `MAX_SNAPSHOT_ENTITIES` (106)
-entities. The server logs a warning if the world is bigger; past that, clients would
-despawn the entities that did not fit.
+- Every value is written field by field in little-endian with the `Serializer` (never a
+  `memcpy` of a struct), so padding and the host's endianness never change the bytes on
+  the wire.
+- `R-type/common/src/Protocol.*` has one `encode()` and one `decode*()` per packet type.
+  A `decode*()` returns `std::nullopt` for every case of the spec's *Malformed packets*
+  section, and callers simply skip the packet.
+- If you add or change a packet, bump `VERSION` in `Protocol.hpp` and update
+  [protocol.md](protocol.md) in the same pull request.
 
 ## Lobby
 
