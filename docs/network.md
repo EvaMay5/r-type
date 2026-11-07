@@ -105,7 +105,7 @@ count is checked against the bytes left before anything is read.
 | `RoomError` | 14 | S → C | `u8 code`: 1 room not found, 2 room full, 3 game in progress, 4 too many rooms, 5 invalid parameters |
 
 Room phase: `0` waiting, `1` in game. Entity types (`NetworkIdentity::type`): `1` Player,
-`2` Enemy, `3` PlayerMissile, `4` EnemyMissile.
+`2` Enemy, `3` PlayerMissile, `4` EnemyMissile, `5` Boss, `6` BossMissile.
 
 A snapshot is limited to one 1400-byte datagram, so at most `MAX_SNAPSHOT_ENTITIES` (106)
 entities. The server logs a warning if the world is bigger; past that, clients would
