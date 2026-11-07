@@ -16,6 +16,7 @@
 #include "Transform.hpp"
 #include "Sprite.hpp"
 #include "GraphicsManager.hpp"
+#include "Text.hpp"
 
 namespace rengine
 {
@@ -29,22 +30,30 @@ namespace rengine
         {
             auto const &transforms = e.getRegistry().getComponents<Transform>();
             auto const &sprites = e.getRegistry().getComponents<Sprite>();
+            auto const &texts = e.getRegistry().getComponents<Text>();
             auto &graphics = e.getModule<GraphicsManager>();
 
-            for (std::size_t i = 0; i < transforms.size() && i < sprites.size(); ++i)
+            for (std::size_t i = 0; i < transforms.size() && (i < sprites.size() || i < texts.size()); ++i)
             {
                 auto const &transform = transforms[i];
-                auto const &sprite = sprites[i];
-                if (transform && sprite && sprite->visible)
+                if (transform && i < sprites.size() && sprites[i] && sprites[i]->visible)
                 {
-                    DrawCommand cmd {
-                        .texture = sprite->texture,
-                        .textureRect = sprite->textureRect,
-                        .position = {transform->position.x, transform->position.y},
-                        .rotation = sf::degrees(transform->rotation),
-                        .scale = {transform->scale.x, transform->scale.y},
-                        .zIndex = sprite->zIndex,
-                    };
+                    auto const &sprite = sprites[i];
+                    SpriteDrawCommand cmd(
+                        sprite->texture,
+                        sprite->textureRect,
+                        {transform->position.x, transform->position.y},
+                        sf::degrees(transform->rotation),
+                        {transform->scale.x, transform->scale.y}
+                    );
+                    cmd.zIndex = sprite->zIndex;
+                    graphics.draw(cmd);
+                }
+                if (transform && i < texts.size() && texts[i] && texts[i]->visible)
+                {
+                    auto const &text = texts[i];
+                    TextDrawCommand cmd(text->font, text->str, {transform->position.x, transform->position.y}, text->size);
+                    cmd.zIndex = text->zIndex;
                     graphics.draw(cmd);
                 }
             }

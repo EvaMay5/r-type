@@ -21,6 +21,7 @@
 #include "Vector2.hpp"
 #include <SFML/Audio/SoundBuffer.hpp>
 #include <SFML/Graphics/Texture.hpp>
+#include <SFML/Graphics/Font.hpp>
 #include "Protocol.hpp"
 
 namespace rtype
@@ -96,6 +97,7 @@ namespace rtype
         sf::Texture const &_enemyTexture;
         sf::Texture const &_missileTexture;
         sf::SoundBuffer const &_shootSound;
+        sf::Font const &_font;
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
 

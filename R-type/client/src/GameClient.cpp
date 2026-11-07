@@ -16,6 +16,7 @@
 #include "NetworkIdentity.hpp"
 #include "PlayerShip.hpp"
 #include "Sprite.hpp"
+#include "Text.hpp"
 #include "Transform.hpp"
 #include "ResourceManager.hpp"
 #include "SoundManager.hpp"
@@ -38,7 +39,8 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _enemyTexture(engine.getModule<rengine::ResourceManager>().getTexture("enemy.gif")),
     _missileTexture(engine.getModule<rengine::ResourceManager>().getTexture("missile.png")),
     _shootSound(engine.getModule<rengine::ResourceManager>().getSoundBuffer("CMN.BD_00013.wav")),
-    _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
+    _font(engine.getModule<rengine::ResourceManager>().getFont("fonts/r-type.otf")),
+    _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet {
         {"idle",     rengine::AnimationClip(SHIP_W, SHIP_H, {{2, SHIP_ROW}}, 0)},
         {"tiltUp",   rengine::AnimationClip(SHIP_W, SHIP_H, {{3, SHIP_ROW}, {4, SHIP_ROW}}, 300, false)},
         {"tiltDown", rengine::AnimationClip(SHIP_W, SHIP_H, {{1, SHIP_ROW}, {0, SHIP_ROW}}, 300, false)},

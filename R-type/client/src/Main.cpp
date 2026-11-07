@@ -16,6 +16,7 @@
 #include "InputManager.hpp"
 #include "SoundManager.hpp"
 #include "Sprite.hpp"
+#include "Text.hpp"
 #include "Transform.hpp"
 #include "ScrollingBackground.hpp"
 #include "GameClient.hpp"
