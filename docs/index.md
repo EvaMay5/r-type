@@ -14,5 +14,6 @@ New to the project? Read the pages in this order:
 6. [Contributing](contributing.md): how we work as a team (branches, commits, pull requests).
 7. [Coding style](coding-style.md): clang-format, the one command to run before each commit.
 8. [Building on Windows](windows.md): one script to build the game on Windows, and how to fix common errors.
+9. [Playing over a network](network-play.md): play with several computers (Linux and Windows), and fix a client stuck on "connecting...".
 
 To build and run the project, see the [README](https://github.com/EpitechPGE3-2026/G-ING-500-PAR-5-1-rtype-2#readme) at the root of the repository.

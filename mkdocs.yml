@@ -12,6 +12,7 @@ nav:
   - Scenes: scenes.md
   - How-to guides: how-to.md
   - Building on Windows: windows.md
+  - Playing over a network: network-play.md
   - Coding style: coding-style.md
   - Contributing: contributing.md
 

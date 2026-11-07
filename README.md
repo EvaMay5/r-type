@@ -66,6 +66,10 @@ repository** so the `assets/` folder is found:
 ./build/R-type/r-type_client [host] [port]   # default 127.0.0.1 4242
 ```
 
+To play with **other computers**, give the client the IP address of the server computer
+instead of `127.0.0.1`. If it stays on "connecting...", see
+[Playing over a network](docs/network-play.md).
+
 The first client creates the room, the next ones join it. Each player presses **Enter**
 when ready; the game starts when everybody is ready, and goes back to the room when
 every ship is destroyed. The window title shows the room and who is ready.
@@ -124,6 +128,7 @@ The developer documentation is in [`docs/`](docs/index.md):
 - [Contributing](docs/contributing.md): branches, commits and pull requests
 - [Coding style](docs/coding-style.md): clang-format, run `./scripts/format.sh` before each commit
 - [Building on Windows](docs/windows.md): the Windows build script and troubleshooting
+- [Playing over a network](docs/network-play.md): several computers, Linux and Windows, and the "connecting..." problem
 
 The docs are plain Markdown, so you can read them on GitHub. To browse them as a
 website with search, first install MkDocs and the `pymdown-extensions` plugin

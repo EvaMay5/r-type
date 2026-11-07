@@ -11,6 +11,8 @@ problems we already ran into.
 - [How it works](#how-it-works)
 - [Troubleshooting](#troubleshooting)
 
+To play with other computers, see [Playing over a network](network-play.md).
+
 ---
 
 ## Install the tools (once)
@@ -144,4 +146,4 @@ environment, **delete the build folder** (`-Clean` with the script, or
 | `Generator ... does not match the generator used previously` | Old cache | Delete the build folder. |
 | `running scripts is disabled on this system` | PowerShell execution policy | Double-click `scripts\windows-build.bat` instead. |
 | Pink/magenta squares instead of sprites | `assets\` not found | Start the client from its own folder (or double-click it); `assets\` is copied there at each build. |
-| Clients can't connect | Windows firewall | Allow `r-type_server.exe` (*Windows Security → Firewall → Allow an app*). |
+| Clients can't connect / stuck on "connecting..." | Firewall, network or version | See [Playing over a network](network-play.md#troubleshooting). |
