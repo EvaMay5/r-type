@@ -1,0 +1,18 @@
+{
+  "components": {
+    "NetworkIdentity": {
+      "type": "BossMissile"
+    },
+    "Transform": {},
+    "Velocity": {},
+    "HitBox": [
+      18,
+      16
+    ],
+    "Damages": 1,
+    "Life": 1,
+    "Team": 2,
+    "KillWhenOutOfWindow": {},
+    "Projectile": {}
+  }
+}
