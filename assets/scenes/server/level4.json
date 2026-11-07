@@ -1,0 +1,23 @@
+{
+  "behaviors": [
+    {
+      "type": "waves",
+      "waves": [
+        {
+          "at": 60,
+          "prefab": "boss",
+          "count": 1,
+          "x": 595,
+          "y": 172
+        }
+      ]
+    },
+    {
+      "type": "loseWhenNoPlayers"
+    }
+  ],
+  "transitions": {
+    "won": "gameover",
+    "lost": "gameover"
+  }
+}

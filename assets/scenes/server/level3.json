@@ -8,11 +8,6 @@
           "prefab": "enemy",
           "count": 7,
           "interval": 60
-        },
-        {
-          "at": 600,
-          "prefab": "miniboss",
-          "count": 1
         }
       ]
     },
@@ -21,7 +16,7 @@
     }
   ],
   "transitions": {
-    "won": "gameover",
+    "won": "level4",
     "lost": "gameover"
   }
 }
