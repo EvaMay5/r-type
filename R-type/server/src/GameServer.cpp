@@ -184,6 +184,17 @@ std::size_t rtype::GameServer::spawnEnemyMissile(float x, float y, float vx, flo
     return missile;
 }
 
+std::vector<rengine::Vector2f> rtype::GameServer::playerPositions()
+{
+    auto const &transforms = _engine.getRegistry().getComponents<rengine::Transform>();
+    std::vector<rengine::Vector2f> positions;
+
+    for (auto const &client : _clients)
+        if (client.ship && *client.ship < transforms.size() && transforms[*client.ship])
+            positions.push_back(transforms[*client.ship]->position);
+    return positions;
+}
+
 void rtype::GameServer::destroy(std::size_t entity)
 {
     auto &r = _engine.getRegistry();

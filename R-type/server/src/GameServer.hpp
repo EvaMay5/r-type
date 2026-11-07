@@ -56,6 +56,7 @@ namespace rtype {
         std::optional<std::size_t> spawnShip(std::size_t slot);
         std::size_t spawnMissile(float x, float y);
         std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
+        std::vector<rengine::Vector2f> playerPositions();
         void destroy(std::size_t entity);
         std::uint32_t allocateNetId() { return _nextNetId++; }
 

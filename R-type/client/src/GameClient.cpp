@@ -30,6 +30,21 @@ namespace {
     constexpr int SHIP_ROW = 1;
     constexpr double RENDER_DRIFT_CORRECTION = 0.02;
     constexpr std::size_t MAX_PENDING_INPUTS = 120;
+    constexpr int BOSS_W = 260;
+    constexpr int BOSS_H = 140;
+    constexpr float BOSS_SCALE = 0.75f;
+    constexpr float BOSS_MISSILE_SCALE = 0.6f;
+
+    std::vector<sf::IntRect> bossFrames()
+    {
+        std::vector<sf::IntRect> frames;
+        std::vector<int> const order = {0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1};
+
+        for (int i : order)
+            frames.emplace_back(sf::Vector2i{2 + (i % 2) * 264, 3 + (i / 2) * 143},
+                                sf::Vector2i{BOSS_W, BOSS_H});
+        return frames;
+    }
 }
 
 rtype::GameClient::GameClient(rengine::Engine &engine) :
@@ -37,6 +52,9 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _playerTexture(engine.getModule<rengine::ResourceManager>().loadTexture("player.gif")),
     _enemyTexture(engine.getModule<rengine::ResourceManager>().loadTexture("enemy.gif")),
     _missileTexture(engine.getModule<rengine::ResourceManager>().loadTexture("missile.png")),
+    _bossTexture(engine.getModule<rengine::ResourceManager>().loadTexture("boss.gif")),
+    _bossMissileTexture(
+        engine.getModule<rengine::ResourceManager>().loadTexture("boss_missile.gif")),
     _shootSound(engine.getModule<rengine::ResourceManager>().loadSound("CMN.BD_00013.wav")),
     _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"idle", rengine::AnimationClip(SHIP_W, SHIP_H, {{2, SHIP_ROW}}, 0)},
@@ -47,6 +65,13 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     })),
     _enemyAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
+    })),
+    _bossAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
+        {"idle", rengine::AnimationClip(bossFrames(), 120)},
+    })),
+    _bossMissileAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
+        {"spin", rengine::AnimationClip(
+                     {{{1, 3}, {32, 28}}, {{35, 3}, {32, 28}}, {{69, 3}, {32, 28}}}, 80)},
     }))
 {
     _engine.getEventBus().subscribe<rengine::OnKeyPressed>([this](rengine::OnKeyPressed const &e) {
@@ -364,6 +389,16 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
         break;
     case net::EntityType::EnemyMissile:
         r.addComponent(e, rengine::Sprite(_missileTexture));
+        break;
+    case net::EntityType::Boss:
+        r.getComponents<rengine::Transform>()[e]->scale = {BOSS_SCALE, BOSS_SCALE};
+        r.addComponent(e, rengine::Sprite(_bossTexture));
+        r.addComponent(e, rengine::Animation(_bossAnimations, "idle"));
+        break;
+    case net::EntityType::BossMissile:
+        r.getComponents<rengine::Transform>()[e]->scale = {BOSS_MISSILE_SCALE, BOSS_MISSILE_SCALE};
+        r.addComponent(e, rengine::Sprite(_bossMissileTexture));
+        r.addComponent(e, rengine::Animation(_bossMissileAnimations, "spin"));
         break;
     default:
         r.addComponent(e, rengine::Sprite(rengine::ResourceManager::DEFAULT_TEXTURE));
