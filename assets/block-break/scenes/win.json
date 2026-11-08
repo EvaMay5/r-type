@@ -1,0 +1,63 @@
+{
+  "entities": [
+    {
+      "prefab": "background"
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 0,
+          "y": 200
+        },
+        "Text": {
+          "text": "YOU WIN",
+          "font": "fonts/r-type.otf",
+          "size": 72,
+          "z": 10
+        },
+        "Centered": {}
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 0,
+          "y": 340
+        },
+        "Text": {
+          "text": "",
+          "font": "fonts/r-type.otf",
+          "size": 32,
+          "z": 10
+        },
+        "Hud": "SCORE {score}",
+        "Centered": {}
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 0,
+          "y": 440
+        },
+        "Text": {
+          "text": "PRESS SPACE TO GO BACK",
+          "font": "fonts/r-type.otf",
+          "size": 32,
+          "z": 10
+        },
+        "Centered": {}
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "waitKey",
+      "key": "Space",
+      "emit": "restart"
+    }
+  ],
+  "transitions": {
+    "restart": "title"
+  }
+}

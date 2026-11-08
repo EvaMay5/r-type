@@ -1,0 +1,6 @@
+{
+  "components": {
+    "Transform": {},
+    "Sprite": { "texture": "block-break/background.png", "z": -10 }
+  }
+}

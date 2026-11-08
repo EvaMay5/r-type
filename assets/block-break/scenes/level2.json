@@ -1,0 +1,95 @@
+{
+  "entities": [
+    {
+      "prefab": "background"
+    },
+    {
+      "prefab": "paddle"
+    },
+    {
+      "prefab": "ball"
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 20,
+          "y": 14
+        },
+        "Text": {
+          "text": "",
+          "font": "fonts/r-type.otf",
+          "size": 28,
+          "z": 10
+        },
+        "Hud": "SCORE {score}"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 0,
+          "y": 14
+        },
+        "Text": {
+          "text": "LEVEL 2",
+          "font": "fonts/r-type.otf",
+          "size": 28,
+          "z": 10
+        },
+        "Centered": {}
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 1080,
+          "y": 14
+        },
+        "Text": {
+          "text": "",
+          "font": "fonts/r-type.otf",
+          "size": 28,
+          "z": 10
+        },
+        "Hud": "LIVES {lives}"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "brickGrid",
+      "origin": [
+        42,
+        100
+      ],
+      "spacing": [
+        100,
+        36
+      ],
+      "legend": {
+        "r": "brick-red",
+        "o": "brick-orange",
+        "y": "brick-yellow",
+        "g": "brick-green",
+        "b": "brick-blue",
+        "p": "brick-purple",
+        "s": "brick-steel"
+      },
+      "rows": [
+        ".....pp.....",
+        "....pppp....",
+        "...bbbbbb...",
+        "..gggggggg..",
+        ".yyyyyyyyyy.",
+        "oooooooooooo"
+      ]
+    },
+    {
+      "type": "level"
+    }
+  ],
+  "transitions": {
+    "cleared": "level3",
+    "lost": "gameover"
+  }
+}
