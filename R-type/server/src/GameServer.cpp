@@ -241,6 +241,8 @@ namespace {
             return ProjectileSpec{{12.f, 12.f}, {8.f, 8.f}, 1};
         case EntityType::Plasma:
             return ProjectileSpec{{14.f, 14.f}, {8.f, 8.f}, 1};
+        case EntityType::WarshipPod:
+            return ProjectileSpec{{27.f, 24.f}, {16.f, 12.f}, 1};
         default:
             return std::nullopt;
         }
@@ -248,7 +250,9 @@ namespace {
 
     bool isBoss(rtype::net::EntityType type)
     {
-        return type == rtype::net::EntityType::Boss || type == rtype::net::EntityType::BioBoss;
+        using rtype::net::EntityType;
+        return type == EntityType::Boss || type == EntityType::BioBoss ||
+               type == EntityType::Warship;
     }
 
     // A regular (non-boss) enemy ship: explodes when killed.
@@ -282,6 +286,7 @@ namespace {
         case EntityType::BioBossSpinner:
         case EntityType::Rocket:
         case EntityType::Plasma:
+        case EntityType::WarshipPod:
             return true;
         default:
             return false;

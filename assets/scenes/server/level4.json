@@ -40,11 +40,17 @@
           "interval": 60
         },
         {
-          "at": 120,
+          "at": 1400,
           "prefab": "gunship",
           "count": 2,
-          "interval": 300,
-          "afterClear": true
+          "interval": 300
+        },
+        {
+          "at": 120,
+          "prefab": "bioBoss",
+          "afterClear": true,
+          "x": 800,
+          "y": 123
         }
       ],
       "delay": 150

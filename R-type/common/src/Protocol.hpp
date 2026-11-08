@@ -91,6 +91,8 @@ namespace rtype::net {
         Gunship = 18,
         Rocket = 19,
         Plasma = 20,
+        Warship = 21,
+        WarshipPod = 22,
     };
 
     // EntityState::state of a Walker: walking or the aiming pose, facing left or right.
@@ -127,6 +129,17 @@ namespace rtype::net {
     // EntityState::state of a Rocket: its heading, in 16 steps of 22.5 degrees clockwise
     // from +x (0 right, 4 down, 8 left, 12 up).
     constexpr std::uint8_t ROCKET_DIRECTIONS = 16;
+
+    // EntityState::state of a Warship: whether its green core is lit (charging an attack).
+    enum WarshipState : std::uint8_t
+    {
+        WarshipCoreDim = 0,
+        WarshipCoreLit = 1,
+    };
+
+    // EntityState::state of a WarshipPod: its heading, in 5 steps of 22.5 degrees from
+    // down-left (0) through left (2) to up-left (4).
+    constexpr std::uint8_t WARSHIP_POD_DIRECTIONS = 5;
 
     // EntityState::state of a BioBoss: chest animation in the low bits, hit flag on top.
     enum BossState : std::uint8_t

@@ -34,10 +34,10 @@
         },
         {
           "at": 90,
-          "prefab": "bioBoss",
+          "prefab": "warship",
           "afterClear": true,
           "x": 800,
-          "y": 123
+          "y": 153
         }
       ]
     },
