@@ -37,6 +37,8 @@ namespace {
             return EntityType::Rocket;
         if (kind == "plasma")
             return EntityType::Plasma;
+        if (kind == "pod")
+            return EntityType::WarshipPod;
         return std::nullopt;
     }
 }

@@ -13,10 +13,10 @@
 #include <cstdint>
 
 namespace rtype::charge {
-    // Holding Shoot for TICKS_PER_LEVEL ticks gains one level, up to MAX_LEVEL (1s at 60Hz).
+    // Holding Shoot for TICKS_PER_LEVEL ticks gains one level, up to MAX_LEVEL (3s at 60Hz).
     // Releasing with at least level 1 fires a charged beam; a quick tap only fires the
     // regular missile shot on press.
-    constexpr unsigned int TICKS_PER_LEVEL = 12;
+    constexpr unsigned int TICKS_PER_LEVEL = 36;
     constexpr std::uint8_t MAX_LEVEL = 5;
     constexpr unsigned int FULL_TICKS = TICKS_PER_LEVEL * MAX_LEVEL;
     constexpr float BEAM_SPEED = 9.f;

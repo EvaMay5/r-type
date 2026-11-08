@@ -54,6 +54,8 @@ namespace {
             return rtype::net::EntityType::Hopper;
         if (name == "Gunship")
             return rtype::net::EntityType::Gunship;
+        if (name == "Warship")
+            return rtype::net::EntityType::Warship;
         throw std::invalid_argument("unknown entity type \"" + name + "\"");
     }
 }

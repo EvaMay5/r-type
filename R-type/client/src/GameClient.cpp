@@ -318,6 +318,42 @@ namespace {
         return {{"idle", rengine::AnimationClip(std::move(frames), 110)}};
     }
 
+    rengine::AnimationSet warshipAnimations()
+    {
+        return {
+            {"dim", rengine::AnimationClip({rect(191, 2, 176, 144)}, 0)},
+            {"lit", rengine::AnimationClip({rect(2, 2, 176, 144)}, 0)},
+        };
+    }
+
+    rengine::AnimationSet warshipPodAnimations()
+    {
+        constexpr std::array<std::array<int, 2>, rtype::net::WARSHIP_POD_DIRECTIONS> FRAMES = {{
+            {114, 21},
+            {145, 25},
+            {177, 27},
+            {211, 25},
+            {246, 21},
+        }};
+        rengine::AnimationSet set;
+
+        for (std::size_t i = 0; i < FRAMES.size(); ++i) {
+            auto const [x, w] = FRAMES[i];
+            int const pad = (27 - w) / 2;
+            set.emplace(std::to_string(i), rengine::AnimationClip({rect(x - pad, 363, 27, 24)}, 0));
+        }
+        return set;
+    }
+
+    std::shared_ptr<const Clips> warshipPodClips()
+    {
+        Clips names;
+
+        for (std::size_t i = 0; i < rtype::net::WARSHIP_POD_DIRECTIONS; ++i)
+            names.push_back(std::to_string(i));
+        return clips(std::move(names));
+    }
+
     // plasma.gif: a pulsing fire ball, 4 sizes.
     rengine::AnimationSet plasmaAnimations()
     {
@@ -378,6 +414,18 @@ void rtype::GameClient::loadEnemyVisuals()
                                                 .clip = "0",
                                                 .stateClips = rocketClips(),
                                                 .zIndex = 2});
+    auto const warship = resources.loadTexture("warship.gif");
+    _visuals.emplace(EntityType::Warship, Visual{.texture = warship,
+                                                 .animations = set(warshipAnimations()),
+                                                 .clip = "dim",
+                                                 .stateClips = clips({"dim", "lit"}),
+                                                 .zIndex = 1,
+                                                 .hitFlash = true});
+    _visuals.emplace(EntityType::WarshipPod, Visual{.texture = warship,
+                                                    .animations = set(warshipPodAnimations()),
+                                                    .clip = "2",
+                                                    .stateClips = warshipPodClips(),
+                                                    .zIndex = 2});
     _visuals.emplace(EntityType::Plasma, Visual{.texture = resources.loadTexture("plasma.gif"),
                                                 .animations = set(plasmaAnimations()),
                                                 .clip = "pulse",
@@ -742,7 +790,8 @@ void rtype::GameClient::updateRemotes(float dt)
         else
             remote.entity = spawn(it->first, remote.type, position, samples.front().state);
         applyState(*remote.entity, samples.front());
-        if ((remote.type == net::EntityType::Boss || remote.type == net::EntityType::BioBoss) &&
+        if ((remote.type == net::EntityType::Boss || remote.type == net::EntityType::BioBoss ||
+             remote.type == net::EntityType::Warship) &&
             samples.front().health > 0)
             bossHealth = std::max(bossHealth.value_or(0), samples.front().health);
         ++it;
