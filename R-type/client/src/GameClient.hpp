@@ -8,6 +8,7 @@
 #ifndef GAMECLIENT_HPP_
 #define GAMECLIENT_HPP_
 
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <deque>
@@ -134,7 +135,7 @@ namespace rtype {
         rengine::TextureId _chargeTexture;
         rengine::SoundId _shootSound;
         rengine::FontId _font;
-        std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
+        std::array<std::shared_ptr<const rengine::AnimationSet>, net::MAX_PLAYERS> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
         std::shared_ptr<const rengine::AnimationSet> _bossAnimations;
         std::shared_ptr<const rengine::AnimationSet> _bossMissileAnimations;
@@ -157,6 +158,8 @@ namespace rtype {
         void applyState(std::size_t entity, Sample const &sample);
         void setChargeLevel(std::size_t entity, std::uint8_t level);
         void updateBossBar(std::optional<std::uint8_t> health);
+        std::size_t spawn(std::uint32_t netId, net::EntityType type, rengine::Vector2f position,
+                          std::uint8_t state = 0);
         void loadEnemyVisuals();
         std::size_t spawn(std::uint32_t netId, net::EntityType type, rengine::Vector2f position);
     };
