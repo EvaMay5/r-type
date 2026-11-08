@@ -16,6 +16,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "Vector2.hpp"
@@ -79,6 +80,18 @@ namespace rtype {
             std::uint8_t health;
         };
 
+        // How a data-driven entity type looks: its sheet, clips and the clip of each state.
+        struct Visual
+        {
+            rengine::TextureId texture;
+            std::shared_ptr<const rengine::AnimationSet> animations;
+            std::string clip;
+            std::shared_ptr<const std::vector<std::string>> stateClips = nullptr;
+            float scale = 1.f;
+            int zIndex = 0;
+            bool hitFlash = false;
+        };
+
         struct Remote
         {
             net::EntityType type;
@@ -132,6 +145,7 @@ namespace rtype {
         std::shared_ptr<const rengine::AnimationSet> _bigExplosionAnimations;
         std::shared_ptr<const rengine::AnimationSet> _chargeGlowAnimations;
         std::shared_ptr<const rengine::AnimationSet> _beamAnimations;
+        std::unordered_map<net::EntityType, Visual> _visuals;
         std::optional<std::size_t> _bossBar;
 
         rengine::Vector2f area() const;
@@ -143,6 +157,7 @@ namespace rtype {
         void applyState(std::size_t entity, Sample const &sample);
         void setChargeLevel(std::size_t entity, std::uint8_t level);
         void updateBossBar(std::optional<std::uint8_t> health);
+        void loadEnemyVisuals();
         std::size_t spawn(std::uint32_t netId, net::EntityType type, rengine::Vector2f position);
     };
 }

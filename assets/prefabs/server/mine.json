@@ -1,0 +1,23 @@
+{
+  "components": {
+    "NetworkIdentity": {
+      "type": "Mine"
+    },
+    "Transform": {},
+    "Velocity": {},
+    "HitBox": {
+      "size": [
+        18,
+        16
+      ],
+      "offset": [
+        3,
+        2
+      ]
+    },
+    "Damages": 3,
+    "Life": 2,
+    "Team": 2,
+    "Script": "mine"
+  }
+}

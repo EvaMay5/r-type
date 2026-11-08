@@ -231,6 +231,10 @@ namespace {
             return ProjectileSpec{{22.f, 21.f}, {16.f, 16.f}, 1};
         case EntityType::EnemyMissile:
             return ProjectileSpec{{16.f, 4.f}, {16.f, 4.f}, 1};
+        case EntityType::Rocket:
+            return ProjectileSpec{{12.f, 12.f}, {8.f, 8.f}, 1};
+        case EntityType::Plasma:
+            return ProjectileSpec{{14.f, 14.f}, {8.f, 8.f}, 1};
         default:
             return std::nullopt;
         }
@@ -241,16 +245,37 @@ namespace {
         return type == rtype::net::EntityType::Boss || type == rtype::net::EntityType::BioBoss;
     }
 
-    bool isEnemyThreat(rtype::net::EntityType type)
+    // A regular (non-boss) enemy ship: explodes when killed.
+    bool isEnemyShip(rtype::net::EntityType type)
     {
         using rtype::net::EntityType;
         switch (type) {
         case EntityType::Enemy:
+        case EntityType::Zigzag:
+        case EntityType::Seeker:
+        case EntityType::Walker:
+        case EntityType::Mine:
+        case EntityType::Hopper:
+        case EntityType::Gunship:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    bool isEnemyThreat(rtype::net::EntityType type)
+    {
+        using rtype::net::EntityType;
+        if (isEnemyShip(type))
+            return true;
+        switch (type) {
         case EntityType::EnemyMissile:
         case EntityType::BossMissile:
         case EntityType::BioBossFireball:
         case EntityType::BioBossOrb:
         case EntityType::BioBossSpinner:
+        case EntityType::Rocket:
+        case EntityType::Plasma:
             return true;
         default:
             return false;
@@ -351,7 +376,9 @@ void rtype::GameServer::onDeath(std::size_t entity)
     auto const type = static_cast<net::EntityType>(ids[entity]->type);
     if (killed && isBoss(type))
         explodeBoss(entity);
-    else if (killed && (type == net::EntityType::Enemy || type == net::EntityType::Player))
+    else if (killed && type == net::EntityType::Gunship)
+        explodeGunship(entity);
+    else if (killed && (isEnemyShip(type) || type == net::EntityType::Player))
         scheduleExplosion(centerOf(entity), false);
     destroy(entity);
 }
@@ -385,6 +412,15 @@ void rtype::GameServer::explodeBoss(std::size_t entity)
         scheduleExplosion(centerOf(doomed[i]), false, 1 + static_cast<int>(i % 20));
         destroy(doomed[i]);
     }
+}
+
+void rtype::GameServer::explodeGunship(std::size_t entity)
+{
+    rengine::Vector2f const center = centerOf(entity);
+
+    scheduleExplosion(center + rengine::Vector2f{-18.f, -12.f}, false);
+    scheduleExplosion(center + rengine::Vector2f{16.f, 14.f}, false, 5);
+    scheduleExplosion(center, true, 10);
 }
 
 std::vector<rengine::Vector2f> rtype::GameServer::playerPositions()

@@ -42,6 +42,18 @@ namespace {
             return rtype::net::EntityType::BossMissile;
         if (name == "BioBoss")
             return rtype::net::EntityType::BioBoss;
+        if (name == "Zigzag")
+            return rtype::net::EntityType::Zigzag;
+        if (name == "Seeker")
+            return rtype::net::EntityType::Seeker;
+        if (name == "Walker")
+            return rtype::net::EntityType::Walker;
+        if (name == "Mine")
+            return rtype::net::EntityType::Mine;
+        if (name == "Hopper")
+            return rtype::net::EntityType::Hopper;
+        if (name == "Gunship")
+            return rtype::net::EntityType::Gunship;
         throw std::invalid_argument("unknown entity type \"" + name + "\"");
     }
 }

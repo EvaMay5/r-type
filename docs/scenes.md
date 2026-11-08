@@ -166,7 +166,8 @@ Entities without `SceneOwned`, such as the player ships, survive scene changes.
 ```
 assets/scenes/server/   lobby, level1, level2, level3, level4, gameover   gameplay
 assets/scenes/client/   same names                                        visuals, music
-assets/prefabs/server/  player, enemy, boss, bossMissile, bioBoss
+assets/prefabs/server/  player, enemy, zigzag, seeker, walker, mine, hopper, gunship,
+                        boss-1, bossMissile, bioBoss
 assets/prefabs/client/  background
 ```
 
@@ -190,12 +191,31 @@ flowchart LR
 - `delay`: the outcome is emitted `delay` ticks after the last kill (level4 uses 150 so the
   boss explosion can play).
 
+### Enemies
+
+Each enemy is a server prefab with a Lua script of the same name. The levels introduce them
+progressively: level1 adds zigzags and seekers, level2 mines and walkers, level3 hoppers and
+a gunship, and level4 mixes everything and ends on two gunships.
+
+| Prefab | Sprite | Life | Behaviour |
+|---|---|---|---|
+| `enemy` | `enemy.gif` | 1 | Flies left on a sine wave. |
+| `zigzag` | `zigzag.gif` | 1 | Fast; bounces diagonally between the top and the bottom, with a short dash every few seconds. |
+| `seeker` | `seeker.gif` | 2 | Homes on the nearest ship with a limited turn rate for ~5 s, then keeps its heading. |
+| `walker` | `walker.gif` | 3 | Walks on the floor toward the ships, stops, aims (its pose follows the aim) and fires two rockets. |
+| `mine` | `mine.gif` | 2 | Drifts slowly; arms when a ship comes within 120 units (or after 5 s), then bursts into a ring of 8 plasma balls. |
+| `hopper` | `hopper.gif` | 3 | Jumps along the floor toward the ships; after landing it fires a spread of 3 plasma balls. |
+| `gunship` | `gunship.gif` | 16 (+50% per extra player) | Stops near the right edge, follows the ships vertically, alternates plasma fans and rocket bursts, and retreats after ~18 s. |
+
+Their projectiles are `SpawnProjectile` kinds: `"rocket"` (its `state` byte is its heading,
+see the [protocol](protocol.md)) and `"plasma"`. The client picks the sprite, the animation
+and the clip of each `state` value of these types in `GameClient::loadEnemyVisuals`.
+
 ### Bosses
 
-- **level4**, the last level, has both bosses: first the original boss (`boss` prefab,
-  `boss.lua`), then, once it is dead, the final boss: the bio-mechanical boss (`bioBoss`
-  prefab, `bioBoss.lua` run at difficulty 3 by `bioBossHard.lua`) with 120 life, plus 60%
-  per extra player.
+- **level2** ends with the original boss (`boss-1` prefab, `boss.lua`), and **level3** with
+  the bio-mechanical boss (`bioBoss` prefab, `bioBoss.lua` run at difficulty 3 by
+  `bioBossHard.lua`) with 120 life, plus 60% per extra player.
   - It is `Invinsible` while its chest is closed. Every few seconds the chest opens, a
     creature emerges, and only then can it be damaged.
   - Three phases by remaining life (above 2/3, 2/3 to 1/3, below 1/3), each with a denser
@@ -203,4 +223,4 @@ flowchart LR
     `bioBossSpinner.lua`), summoned enemies, and a charge across the screen. A phase change
     waits for the chest to close and is announced by a radial fireball burst.
 - When a boss is killed, it explodes in a chain and every enemy and enemy projectile on
-  screen is destroyed. Killed enemies and ships leave a small explosion.
+  screen is destroyed. Killed enemies and ships leave a small explosion, a gunship a big one.

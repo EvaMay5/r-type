@@ -93,7 +93,7 @@ The following named values are carried by the integer types above:
 | Room ID | `u16` | Assigned by the server. Starts at 1; 0 is never assigned. |
 | Net ID | `u32` | Identifies one entity, the same on the server and every client. Starts at 1; 0 means "no entity". |
 | Room phase | `u8` | `0` Waiting (lobby), `1` InGame. Any other value is invalid. |
-| Entity type | `u8` | `1` Player ship, `2` Enemy, `3` Player missile, `4` Enemy missile, `5` Boss, `6` Boss missile, `7` Bio boss, `8` Bio boss fireball, `9` Bio boss orb, `10` Bio boss spinner, `11` Explosion, `12` Big explosion. |
+| Entity type | `u8` | `1` Player ship, `2` Enemy, `3` Player missile, `4` Enemy missile, `5` Boss, `6` Boss missile, `7` Bio boss, `8` Bio boss fireball, `9` Bio boss orb, `10` Bio boss spinner, `11` Explosion, `12` Big explosion, `13` Zigzag, `14` Seeker, `15` Walker, `16` Mine, `17` Hopper, `18` Gunship, `19` Rocket, `20` Plasma. |
 | Position | `f32` × 2 | World coordinates of the entity: x grows to the right, y grows downwards, origin at the top-left corner. The world is 800 × 450 units. |
 
 ## 4. Packet Format
@@ -209,7 +209,7 @@ Each Entity is 15 octets:
 | 4 | type | `u8` | Entity type. |
 | 5 | x | `f32` | Horizontal position. |
 | 9 | y | `f32` | Vertical position. |
-| 13 | state | `u8` | Type-specific state, 0 when unused. For a Bio boss: bits 0–3 are the chest animation (`0` closed, `1` opening, `2` open, `3` closing) and bit 7 is set while it is being hit. |
+| 13 | state | `u8` | Type-specific state, 0 when unused. For a Bio boss: bits 0–3 are the chest animation (`0` closed, `1` opening, `2` open, `3` closing) and bit 7 is set while it is being hit. For a Walker: `0`/`1` walking left/right, `2`/`3` aiming level left/right, `4`/`5` aiming diagonally up left/right, `6`/`7` aiming up left/right. For a Hopper: `0`/`1`/`2` standing/crouching/jumping facing left, `3`/`4`/`5` the same facing right. For a Mine: `0` closed, `1` armed. For a Rocket: its heading, `0` to `15` in steps of 22.5° clockwise from +x (`0` right, `4` down, `8` left, `12` up). |
 | 14 | health | `u8` | Remaining life in percent (0 to 100, rounded up), 0 for entities without life. |
 
 A snapshot describes the **whole** replicated world: an entity that was in the previous

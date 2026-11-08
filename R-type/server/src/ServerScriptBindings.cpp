@@ -33,6 +33,10 @@ namespace {
             return EntityType::BioBossOrb;
         if (kind == "spinner")
             return EntityType::BioBossSpinner;
+        if (kind == "rocket")
+            return EntityType::Rocket;
+        if (kind == "plasma")
+            return EntityType::Plasma;
         return std::nullopt;
     }
 }
@@ -71,6 +75,10 @@ void rtype::registerServerScriptBindings(rengine::ScriptManager &scripts,
             r.addComponent(r.entityFromIndex(e), rengine::Invinsible());
         else
             r.removeComponent<rengine::Invinsible>(r.entityFromIndex(e));
+    });
+    lua.set_function("Destroy", [&server](std::size_t e) { server.destroy(e); });
+    lua.set_function("Explode", [&server](float x, float y, sol::optional<bool> big) {
+        server.scheduleExplosion({x, y}, big.value_or(false));
     });
     lua.set_function("SetNetState", [&r](std::size_t e, std::uint8_t value) {
         r.addComponent(r.entityFromIndex(e), NetState{.value = value});
