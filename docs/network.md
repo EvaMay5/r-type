@@ -86,19 +86,26 @@ The wire format (header, every packet, data types, error handling) is specified 
 
 ## Lobby
 
-Up to 16 clients can be connected; a room holds up to 4 players. The engine has a single
-registry, so the server hosts **one room at a time** (`Lobby::MAX_HOSTED_ROOMS`).
+Up to 16 clients can be connected; a room holds up to 4 players, and the server hosts up
+to 8 rooms (`Lobby::MAX_HOSTED_ROOMS`) that all play **at the same time**. Each room owns a
+`World`: a separate `rengine::Engine` with its own registry, `SceneManager`,
+`ScriptManager` (one Lua state per room), `PlayerControlSystem` and `SnapshotSystem`. The
+main engine only runs the network and the lobby; its `LobbySystem` steps every room's
+world once per tick (`Engine::step()`).
 
-1. With no room, the client asks for the list. It joins the first waiting room that has a
-   free slot, or creates one if there is none.
+1. With no room, the client shows the main menu (client scene `menu`): the room list,
+   refreshed every 500 ms, plus a "Create a room" entry. **Up/Down** choose,
+   **Enter** joins or creates, **Esc** quits.
 2. In the room, **Enter** toggles ready. When every member is ready, the server spawns one
    ship per slot and the room goes `InGame`; each member's `shipNetId` tells the client
    which ship is its own.
 3. When every ship is destroyed, the room goes back to `Waiting` with nobody ready, and
    the world is cleared.
 
+**Esc** in a room (waiting or in game) sends `RoomLeave` and goes back to the main menu.
 The owner is the lowest remaining `clientId` when the owner leaves. A member leaving
-mid-game loses its ship; the game goes on for the others.
+mid-game loses its ship; the game goes on for the others. An empty room is deleted with
+its world.
 
 **No reliability layer.** Lobby packets can be lost like any other, so both sides
 *repeat state* instead of resending messages: the client repeats the request of its

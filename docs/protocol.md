@@ -91,7 +91,7 @@ The following named values are carried by the integer types above:
 |---|---|---|
 | Client ID | `u32` | Assigned by the server, unique while the client is connected. Starts at 1; 0 is never assigned. |
 | Room ID | `u16` | Assigned by the server. Starts at 1; 0 is never assigned. |
-| Net ID | `u32` | Identifies one entity, the same on the server and every client. Starts at 1; 0 means "no entity". |
+| Net ID | `u32` | Identifies one entity of a room's game, the same on the server and every member of that room. Each room has its own net IDs, so two rooms can use the same value. Starts at 1; 0 means "no entity". |
 | Room phase | `u8` | `0` Waiting (lobby), `1` InGame. Any other value is invalid. |
 | Entity type | `u8` | `1` Player ship, `2` Enemy, `3` Player missile, `4` Enemy missile, `5` Boss, `6` Boss missile. |
 | Position | `f32` × 2 | World coordinates of the entity: x grows to the right, y grows downwards, origin at the top-left corner. The world is 800 × 450 units. |
@@ -210,12 +210,13 @@ Each Entity is 13 octets:
 | 5 | x | `f32` | Horizontal position. |
 | 9 | y | `f32` | Vertical position. |
 
-A snapshot describes the **whole** replicated world: an entity that was in the previous
-snapshot and is missing from this one has been destroyed. Because a packet is limited to
+A snapshot describes the **whole** replicated world of the receiver's room: an entity that
+was in the previous snapshot and is missing from this one has been destroyed. Because a packet is limited to
 1400 octets, a snapshot holds at most **106** entities.
 
-The server sends one snapshot per tick to every client whose room is InGame, and to no
-other client.
+Every room runs its own game. The server sends one snapshot per tick to every member of
+each InGame room, built from that room's world only, and to no other client. The `tick`
+counters of two rooms are unrelated.
 
 ### 5.5. Disconnect (5) — C → S
 
@@ -277,7 +278,9 @@ member of another room leaves it first.
 Body: empty.
 
 Leaves the current room. If the room was InGame, the client's ship is destroyed. There is
-no answer; the other members receive a new `RoomState`.
+no answer; the other members receive a new `RoomState`. If the client receives a
+`RoomState` of the room it left, its `RoomLeave` was lost: it MUST send `RoomLeave` again
+and ignore that `RoomState`.
 
 ### 5.12. Ready (12) — C → S
 
@@ -329,7 +332,8 @@ Each Member is 10 octets:
      |-- RoomListRequest ----------------------------------->  |  repeated every 500 ms
      |  <------------------------------------------ RoomList --|  while in no room
      |                                                         |
-     |-- RoomJoin(roomId) or RoomCreate(maxPlayers) -------->  |
+     |              [ the user picks a room in the list ]      |
+     |-- RoomJoin(roomId) or RoomCreate(maxPlayers) -------->  |  repeated every 500 ms
      |  <------------------------------ RoomState / RoomError -|
      |                                                         |
      |-- Ready(1) ------------------------------------------>  |  repeated every 500 ms
@@ -343,6 +347,7 @@ Each Member is 10 octets:
      |              [ every ship destroyed: phase = Waiting ]  |
      |  <----------------------------------------- RoomState --|
      |                                                         |
+     |-- RoomLeave ----------------------------------------->  |  back to the room list
      |-- Disconnect ---------------------------------------->  |  on quit, best effort
 ```
 
@@ -351,19 +356,22 @@ Each Member is 10 octets:
 | State | Enters when | Sends |
 |---|---|---|
 | Connecting | Start, or after a server timeout. | `Connect` every 500 ms. |
-| Looking for a room | `Welcome` received. | `RoomListRequest` every 500 ms; then `RoomJoin` (first Waiting room with a free slot) or `RoomCreate` (no room at all). |
+| Main menu | `Welcome` received, or the client left its room. | `RoomListRequest` every 500 ms. When the user picks a room, `RoomJoin`; when the user asks for a new room, `RoomCreate`. The chosen request is repeated every 500 ms until a `RoomState` or a `RoomError` answers it. |
 | In room (Waiting) | `RoomState` containing its own client ID with phase Waiting. | `Ready` with the current choice every 500 ms. |
 | In game | `RoomState` with phase InGame and a non-zero `shipNetId` for itself. | `Input` every tick. |
 
-A client returns to *In room* when it receives a `RoomState` with phase Waiting, and to
-*Connecting* on timeout. A client SHOULD send `Disconnect` before closing.
+A client returns to *In room* when it receives a `RoomState` with phase Waiting, to
+*Main menu* when the user leaves the room (`RoomLeave`, from *In room* or *In game*), and
+to *Connecting* on timeout. A client SHOULD send `Disconnect` before closing.
 
 ### 6.3. Lobby rules (server side)
 
 - A server accepts at most **16** clients at the same time.
 - A room holds at most **4** players. Each member gets the lowest free slot (0 to 3).
-- The server MAY limit the number of rooms it hosts at the same time. The reference server
-  hosts **one** room.
+- The server hosts several rooms at the same time, and every room runs its own game
+  independently: its own entities, level and net IDs. A client only sees the world of its
+  own room. The server MAY limit the number of rooms; the reference server hosts at most
+  **8**.
 - `RoomCreate` from a client that is already in a room, or `RoomJoin` of the room the
   client is already in, MUST be answered with the current `RoomState` (no error).
 - When the owner leaves, the member with the lowest client ID becomes the owner.
@@ -425,6 +433,7 @@ silently ignored:
 | `Ready` from a client that is in no room, or whose room is InGame. | Dropped. |
 | `Ready` with the value the member already has. | Dropped, no `RoomState` is sent for it. |
 | `RoomLeave` from a client that is in no room. | Dropped. |
+| `Input` from a client whose room is not InGame. | Dropped. |
 | `Snapshot` received by a client that is not in game. | Dropped. |
 | `RoomState` that does not list the receiving client. | Dropped. |
 
@@ -464,6 +473,7 @@ on **repeated state** instead:
 | `RoomState` | The server sends it again within 500 ms. | It carries the whole room state; the latest one received wins. |
 | `Input` | The next input (one tick later) carries the current keys. A short Shoot press can be missed. | The server keeps the last `sequence` received and drops any input that is not newer. |
 | `Snapshot` | The next snapshot (one tick later) carries the whole world. | The client keeps the last `tick` received and drops any snapshot that is not newer. |
+| `RoomLeave` | The client receives a `RoomState` of the room it left and sends `RoomLeave` again (5.11). | Dropped, the client is already in no room. |
 | `Disconnect` | The server removes the client after the timeout (7.5). | Dropped, the client is already gone. |
 
 "Newer" is computed modulo 2³², so that it keeps working when a counter wraps: value
@@ -499,7 +509,8 @@ authentication, encryption or integrity protection.
   packet may be used as a size, index or count without first checking it against the
   bytes actually received and against the limits of section 9.
 - **Resource exhaustion.** The server bounds every resource a client can create: 16
-  clients, 4 players per room, a limited number of rooms, 4 queued inputs per player.
+  clients, 4 players per room, 8 rooms (each with its own game world), 4 queued inputs
+  per player.
   Unregistered endpoints get no answer except to `Connect`.
 - **Amplification.** Answers to unauthenticated packets are small (`Welcome` is 8 octets
   for a 4-octet `Connect`; `ServerFull` is 4 octets), which limits the use of a server as
@@ -520,6 +531,7 @@ its address, and SHOULD rate-limit `Connect`.
 | Header size | 4 octets |
 | Maximum connected clients | 16 |
 | Maximum players per room | 4 |
+| Maximum rooms (reference server) | 8 |
 | Maximum entities per snapshot | 106 |
 | Maximum scene name length | 255 octets |
 | World size | 800 × 450 units |
