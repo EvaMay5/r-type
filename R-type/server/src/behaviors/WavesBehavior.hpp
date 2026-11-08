@@ -109,9 +109,8 @@ namespace rtype {
             auto const &hitboxes = r.getComponents<rengine::HitBox>();
             auto const &ids = r.getComponents<rengine::NetworkIdentity>();
             rengine::Vector2f const world = engine.getConfig().worldSize;
-            float const height = *entity < hitboxes.size() && hitboxes[*entity]
-                                     ? hitboxes[*entity]->size.y
-                                     : 0.f;
+            float const height =
+                *entity < hitboxes.size() && hitboxes[*entity] ? hitboxes[*entity]->size.y : 0.f;
 
             if (*entity >= transforms.size() || !transforms[*entity])
                 r.addComponent(*entity, rengine::Transform());
@@ -152,10 +151,9 @@ namespace rtype {
 
         void armAfterClear(std::uint64_t tick)
         {
-            bool const cleared =
-                _alive.empty() && std::all_of(_waves.begin(), _waves.end(), [](Wave const &w) {
-                    return !w.armed || w.left == 0;
-                });
+            bool const cleared = _alive.empty() &&
+                                 std::all_of(_waves.begin(), _waves.end(),
+                                             [](Wave const &w) { return !w.armed || w.left == 0; });
             if (!cleared)
                 return;
             for (auto &wave : _waves) {

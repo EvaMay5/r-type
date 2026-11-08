@@ -40,9 +40,8 @@ void rengine::registerCoreSceneBindings(SceneManager &scenes)
             t.scale = readVector2(p.at("scale"), {1.f, 1.f});
         return t;
     });
-    scenes.registerComponent<Velocity>("Velocity", [](json const &p) {
-        return Velocity(p.value("x", 0.f), p.value("y", 0.f));
-    });
+    scenes.registerComponent<Velocity>(
+        "Velocity", [](json const &p) { return Velocity(p.value("x", 0.f), p.value("y", 0.f)); });
     scenes.registerComponent<Life>("Life", [](json const &p) {
         return Life(p.is_number() ? p.get<int>() : p.at("max").get<int>());
     });

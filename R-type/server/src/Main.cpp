@@ -44,8 +44,8 @@ int main(int ac, char **av)
     });
     auto &network = engine.addModule<rengine::NetworkManager>();
     auto &scripts = engine.addModule<rengine::ScriptManager>("assets/scripts");
-    auto &scenes = engine.addModule<rengine::SceneManager>("assets/scenes/server",
-                                                           "assets/prefabs/server");
+    auto &scenes =
+        engine.addModule<rengine::SceneManager>("assets/scenes/server", "assets/prefabs/server");
 
     if (!network.host(port))
         return 84;
