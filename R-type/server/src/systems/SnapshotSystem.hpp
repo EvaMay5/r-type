@@ -21,13 +21,14 @@
 #include "Protocol.hpp"
 #include "SceneManager.hpp"
 #include "Transform.hpp"
+#include "World.hpp"
 
 namespace rtype {
     class SnapshotSystem : public rengine::ISystem
     {
     public:
-        SnapshotSystem(GameServer &server) :
-            _server(server)
+        SnapshotSystem(World &world) :
+            _world(world)
         {}
         ~SnapshotSystem() = default;
 
@@ -41,10 +42,10 @@ namespace rtype {
             net::SnapshotPacket snapshot{
                 .tick = _tick++, .ackInput = 0, .shipSpeed = SHIP_SPEED, .entities = {}};
 
-            if (!_server.isPlaying() || e.getModule<rengine::SceneManager>().pending())
+            if (!_world.isPlaying() || e.getModule<rengine::SceneManager>().pending())
                 return;
             std::size_t const count =
-                _server.isWorldHidden() ? 0 : std::min(ids.size(), transforms.size());
+                _world.isWorldHidden() ? 0 : std::min(ids.size(), transforms.size());
             for (std::size_t i = 0; i < count; ++i) {
                 if (!ids[i] || !transforms[i])
                     continue;
@@ -62,19 +63,20 @@ namespace rtype {
                           << " entities" << std::endl;
                 _warned = true;
             }
-            for (auto const &client : _server.clients()) {
-                if (!client.inGame)
+            for (auto const &player : _world.players()) {
+                auto const client = _world.server().findClient(player.clientId);
+                if (!client)
                     continue;
-                auto const ship = client.ship;
+                auto const ship = player.ship;
                 bool const hasShip = ship && *ship < inputs.size() && inputs[*ship];
                 snapshot.ackInput = hasShip ? inputs[*ship]->lastApplied : 0;
                 snapshot.shipSpeed = hasShip ? inputs[*ship]->speed : SHIP_SPEED;
-                _server.sendTo(client.endpoint, net::encode(snapshot));
+                _world.server().sendTo(client->get().endpoint, net::encode(snapshot));
             }
         }
 
     private:
-        GameServer &_server;
+        World &_world;
 
         static std::uint8_t healthPercent(std::optional<rengine::Life> const &life)
         {

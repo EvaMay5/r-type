@@ -8,28 +8,28 @@
 #ifndef HIDEWORLDBEHAVIOR_HPP_
 #define HIDEWORLDBEHAVIOR_HPP_
 
-#include "GameServer.hpp"
 #include "ISceneBehavior.hpp"
+#include "World.hpp"
 
 namespace rtype {
     class HideWorldBehavior : public rengine::ISceneBehavior
     {
     public:
-        explicit HideWorldBehavior(GameServer &server) :
-            _server(server)
+        explicit HideWorldBehavior(World &world) :
+            _world(world)
         {}
 
         void onEnter(rengine::SceneManager &, rengine::Engine &) override
         {
-            _server.setWorldHidden(true);
+            _world.setWorldHidden(true);
         }
         void onExit(rengine::SceneManager &, rengine::Engine &) override
         {
-            _server.setWorldHidden(false);
+            _world.setWorldHidden(false);
         }
 
     private:
-        GameServer &_server;
+        World &_world;
     };
 }
 

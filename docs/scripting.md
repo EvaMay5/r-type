@@ -111,6 +111,10 @@ The server loads every `*.lua` of `assets/scripts` under its file name without e
 (`bioBoss.lua` → `"bioBoss"`), so a script can be attached as `"Script": "bioBoss"` or
 called with `RunScript("bioBoss", ...)`.
 
+Every room has its own `World` and so its own Lua state: the scripts are loaded once per
+room, the functions below act on that room's game only, and globals (such as a script's
+state tables) are never shared between rooms.
+
 | Function | |
 |---|---|
 | `SpawnEnemyMissile(x, y, vx, vy)` | Enemy missile, `(x, y)` is its top-left corner |

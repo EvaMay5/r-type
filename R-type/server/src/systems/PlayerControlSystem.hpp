@@ -13,13 +13,13 @@
 #include "ISystem.hpp"
 #include "Charge.hpp"
 #include "Engine.hpp"
-#include "GameServer.hpp"
 #include "NetState.hpp"
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
 #include "ShipUpgrades.hpp"
 #include "Transform.hpp"
 #include "Velocity.hpp"
+#include "World.hpp"
 
 namespace rtype {
     class PlayerControlSystem : public rengine::ISystem
@@ -30,8 +30,8 @@ namespace rtype {
         static constexpr float BEAM_CENTER_Y = 9.f;
         static constexpr float MISSILE_SPACING = 8.f;
 
-        PlayerControlSystem(GameServer &server) :
-            _server(server)
+        PlayerControlSystem(World &world) :
+            _world(world)
         {}
         ~PlayerControlSystem() = default;
 
@@ -51,7 +51,7 @@ namespace rtype {
                 auto &velocity = velocities[i];
                 if (!input || !velocity)
                     continue;
-                if (_server.isWorldHidden()) {
+                if (_world.isWorldHidden()) {
                     input->queue.clear();
                     input->keys = 0;
                     input->shootPressed = false;
@@ -100,9 +100,9 @@ namespace rtype {
             for (auto const &shot : shots)
                 fireMissiles(shot);
             for (auto const &shot : chargedShots)
-                _server.spawnChargedMissile(shot.position.x + MISSILE_OFFSET_X,
-                                            shot.position.y + BEAM_CENTER_Y, shot.level,
-                                            shot.upgrades.bonusDamage);
+                _world.spawnChargedMissile(shot.position.x + MISSILE_OFFSET_X,
+                                           shot.position.y + BEAM_CENTER_Y, shot.level,
+                                           shot.upgrades.bonusDamage);
         }
 
     private:
@@ -113,7 +113,7 @@ namespace rtype {
             std::uint8_t level = 0;
         };
 
-        GameServer &_server;
+        World &_world;
 
         void fireMissiles(Shot const &shot)
         {
@@ -121,9 +121,9 @@ namespace rtype {
 
             for (int n = 0; n < count; ++n) {
                 float const offset = (n - (count - 1) / 2.f) * MISSILE_SPACING;
-                _server.spawnMissile(shot.position.x + MISSILE_OFFSET_X,
-                                     shot.position.y + MISSILE_OFFSET_Y + offset,
-                                     1 + shot.upgrades.bonusDamage);
+                _world.spawnMissile(shot.position.x + MISSILE_OFFSET_X,
+                                    shot.position.y + MISSILE_OFFSET_Y + offset,
+                                    1 + shot.upgrades.bonusDamage);
             }
         }
 

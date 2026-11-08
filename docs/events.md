@@ -11,7 +11,7 @@ kills the entity.
 flowchart LR
     IM[InputManager] -- OnKeyPressed --> Client[GameClient]
     CS[CollisionSystem] -- CollisionEvent --> LS[LifeSystem]
-    LS -- DeathEvent --> Server[GameServer]
+    LS -- DeathEvent --> Server[World]
     AS[AnimationSystem] -- AnimationFinished --> Any[anyone]
     E[Engine] -- EngineStopping --> Main[client Main.cpp]
 ```
@@ -50,6 +50,6 @@ engine.getEventBus().publish(rengine::DeathEvent{.entity = someEntity});
 > valid inside the callback: copy what you need, don't keep the event.
 
 > The engine does **not** delete dead entities by itself. The game decides what to do
-> with a `DeathEvent`. The server's `GameServer` destroys the entity (a second
+> with a `DeathEvent`. On the server, the room's `World` destroys the entity (a second
 > `DeathEvent` for the same entity in a tick is ignored); clients remove it when it is
 > missing from the next snapshot.

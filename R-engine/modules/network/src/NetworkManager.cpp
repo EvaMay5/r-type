@@ -9,6 +9,7 @@
 #include "Engine.hpp"
 #include <iostream>
 #include <memory>
+#include <string>
 
 rengine::NetworkManager::~NetworkManager()
 {
@@ -93,14 +94,19 @@ void rengine::NetworkManager::send(std::span<const std::uint8_t> data)
 void rengine::NetworkManager::sendTo(std::span<const std::uint8_t> data,
                                      const udp::endpoint &target)
 {
-    if (!_socket.is_open() || data.size() > MAX_SEND_SIZE)
+    if (!_socket.is_open())
         return;
+    if (data.size() > MAX_SEND_SIZE) {
+        warn(Warning::SendTooBig, "dropped a " + std::to_string(data.size()) +
+                                      "-byte packet (limit " + std::to_string(MAX_SEND_SIZE) + ")");
+        return;
+    }
     auto payload = std::make_shared<std::vector<std::uint8_t>>(data.begin(), data.end());
-    _socket.async_send_to(
-        asio::buffer(*payload), target, [payload](const asio::error_code &error, std::size_t) {
-            if (error && error != asio::error::operation_aborted)
-                std::cerr << "[Network] send failed: " << error.message() << std::endl;
-        });
+    _socket.async_send_to(asio::buffer(*payload), target,
+                          [this, payload](const asio::error_code &error, std::size_t) {
+                              if (error && error != asio::error::operation_aborted)
+                                  warn(Warning::SendFailed, "send failed: " + error.message());
+                          });
 }
 
 std::optional<rengine::Packet> rengine::NetworkManager::pollPacket()
@@ -125,13 +131,36 @@ void rengine::NetworkManager::handleReceive(const asio::error_code &error,
 {
     if (error == asio::error::operation_aborted)
         return;
-    if (!error && _incoming.size() < MAX_QUEUED_PACKETS) {
+    bool const unreachable =
+        error == asio::error::connection_reset || error == asio::error::connection_refused;
+
+    if (error) {
+        if (!unreachable)
+            warn(Warning::ReceiveFailed, "receive error: " + error.message());
+    } else if (_incoming.size() >= MAX_QUEUED_PACKETS) {
+        warn(Warning::QueueFull, "incoming queue full, packet dropped");
+    } else {
         _incoming.push_back(
             Packet{_remote_endpoint,
                    std::vector<std::uint8_t>(_buffer.begin(), _buffer.begin() + bytesTransferred)});
-    } else if (error) {
-        std::cerr << "[Network] receive error: " << error.message() << std::endl;
     }
     if (_socket.is_open())
         startReceive();
+}
+
+void rengine::NetworkManager::warn(Warning kind, std::string const &message)
+{
+    auto &state = _warnings[static_cast<std::size_t>(kind)];
+    auto const now = std::chrono::steady_clock::now();
+
+    if (now < state.next) {
+        ++state.suppressed;
+        return;
+    }
+    std::cerr << "[Network] " << message;
+    if (state.suppressed > 0)
+        std::cerr << " (" << state.suppressed << " similar messages hidden)";
+    std::cerr << std::endl;
+    state.suppressed = 0;
+    state.next = now + WARNING_INTERVAL;
 }

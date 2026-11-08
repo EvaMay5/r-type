@@ -39,7 +39,7 @@ sequenceDiagram
 | `R-engine/modules/graphics/src/components/Interpolation.hpp` + `systems/InterpolationSystem.hpp` | Moves a `Transform` towards the last received position. |
 | `R-type/common/src/Protocol.*` | The R-Type packets: ids, constants, `encode()` / `decode*()`. |
 | `R-type/common/src/Movement.hpp` | `applyMove()`: ship movement, shared by the server and the client's prediction. |
-| `R-type/server/src/` | `GameServer` (clients, spawning), `Lobby` (rooms) and the server systems. |
+| `R-type/server/src/` | `GameServer` (clients), `Lobby` (rooms), `World` (one game per room: spawning, effects, scripts) and the server systems. |
 | `R-type/client/src/` | `GameClient` (connection, room, netId → entity, assets) and the client systems. |
 
 ## Tick order
@@ -90,19 +90,26 @@ The wire format (header, every packet, data types, error handling) is specified 
 
 ## Lobby
 
-Up to 16 clients can be connected; a room holds up to 4 players. The engine has a single
-registry, so the server hosts **one room at a time** (`Lobby::MAX_HOSTED_ROOMS`).
+Up to 16 clients can be connected; a room holds up to 4 players, and the server hosts up
+to 8 rooms (`Lobby::MAX_HOSTED_ROOMS`) that all play **at the same time**. Each room owns a
+`World`: a separate `rengine::Engine` with its own registry, `SceneManager`,
+`ScriptManager` (one Lua state per room), `PlayerControlSystem` and `SnapshotSystem`. The
+main engine only runs the network and the lobby; its `LobbySystem` steps every room's
+world once per tick (`Engine::step()`).
 
-1. With no room, the client asks for the list. It joins the first waiting room that has a
-   free slot, or creates one if there is none.
+1. With no room, the client shows the main menu (client scene `menu`): the room list,
+   refreshed every 500 ms, plus a "Create a room" entry. **Up/Down** choose,
+   **Enter** joins or creates, **Esc** quits.
 2. In the room, **Enter** toggles ready. When every member is ready, the server spawns one
    ship per slot and the room goes `InGame`; each member's `shipNetId` tells the client
    which ship is its own.
 3. When every ship is destroyed, the room goes back to `Waiting` with nobody ready, and
    the world is cleared.
 
+**Esc** in a room (waiting or in game) sends `RoomLeave` and goes back to the main menu.
 The owner is the lowest remaining `clientId` when the owner leaves. A member leaving
-mid-game loses its ship; the game goes on for the others.
+mid-game loses its ship; the game goes on for the others. An empty room is deleted with
+its world.
 
 **No reliability layer.** Lobby packets can be lost like any other, so both sides
 *repeat state* instead of resending messages: the client repeats the request of its
@@ -119,6 +126,9 @@ repeats also keep the client from timing out while it waits.
 | Reordered packets | `Input.sequence` and `Snapshot.tick` only go up: anything older than the last applied one is dropped (comparison is wrap-safe). |
 | Late or bunched inputs | The server queues them (`PlayerInput::queue`, at most 4) and applies one per tick, like the client predicted them. With nothing queued, the previous keys are kept. |
 | Silent peer | The server drops a client after 5 s without packets (its ship is destroyed, it leaves its room). The client goes back to "connecting" after 5 s without packets. |
+| Server never answers | After 5 s without a `Welcome`, the client shows "no answer from <address>" and prints in the console what to check: the address, the server's firewall, and that both builds use the same protocol version. |
+| Packets from a stranger | The client drops every datagram whose source is not the server's endpoint, so nobody else can inject a `Snapshot`, `RoomState` or `ServerFull`. |
+| Socket errors | `NetworkManager` logs send errors, receive errors, oversized sends (more than 1400 bytes) and a full incoming queue, at most once per second per kind with a count of the hidden repeats. "Port unreachable" (`connection_reset` / `connection_refused`, reported by Windows when the server is down) is ignored: the `Connect` retries and the timeout already cover it. |
 
 ## Lag
 

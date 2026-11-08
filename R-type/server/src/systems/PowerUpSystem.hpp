@@ -13,7 +13,6 @@
 #include <random>
 #include <vector>
 #include "Engine.hpp"
-#include "GameServer.hpp"
 #include "HitBox.hpp"
 #include "ISystem.hpp"
 #include "PlayerInput.hpp"
@@ -21,6 +20,7 @@
 #include "Protocol.hpp"
 #include "ShipUpgrades.hpp"
 #include "Transform.hpp"
+#include "World.hpp"
 
 namespace rtype {
     class PowerUpSystem : public rengine::ISystem
@@ -32,8 +32,8 @@ namespace rtype {
         static constexpr float SPEED_STEP = 0.75f;
         static constexpr float MAX_SHIP_SPEED = SHIP_SPEED + 3 * SPEED_STEP;
 
-        explicit PowerUpSystem(GameServer &server) :
-            _server(server)
+        explicit PowerUpSystem(World &world) :
+            _world(world)
         {}
 
         void operator()(rengine::Engine &e) override
@@ -43,7 +43,7 @@ namespace rtype {
         }
 
     private:
-        GameServer &_server;
+        World &_world;
         std::mt19937 _rng{std::random_device{}()};
 
         void dropPowerUps()
@@ -51,9 +51,9 @@ namespace rtype {
             std::bernoulli_distribution drops(DROP_CHANCE);
             std::uniform_int_distribution<int> kinds(0, net::POWER_UP_KINDS - 1);
 
-            for (auto const &site : _server.takeEnemyKillSites())
+            for (auto const &site : _world.takeEnemyKillSites())
                 if (drops(_rng))
-                    _server.spawnPowerUp(static_cast<net::PowerUpKind>(kinds(_rng)), site);
+                    _world.spawnPowerUp(static_cast<net::PowerUpKind>(kinds(_rng)), site);
         }
 
         void collectPowerUps(rengine::Registry &r)
@@ -71,7 +71,7 @@ namespace rtype {
                 collected.push_back(i);
             }
             for (auto entity : collected)
-                _server.destroy(entity);
+                _world.destroy(entity);
         }
 
         static std::optional<rengine::FloatRect> boundsOf(rengine::Registry &r, std::size_t entity)

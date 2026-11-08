@@ -32,7 +32,7 @@
           "prefab": "boss-1",
           "afterClear": true,
           "x": 595,
-          "y": 172
+          "y": 450
         }
       ]
     },

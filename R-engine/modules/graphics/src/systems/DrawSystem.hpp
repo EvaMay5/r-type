@@ -49,6 +49,8 @@ namespace rengine {
                     TextDrawCommand cmd(text->font, text->str,
                                         {transform->position.x, transform->position.y}, text->size);
                     cmd.zIndex = text->zIndex;
+                    cmd.centered = text->centered;
+                    cmd.color = text->color;
                     graphics.draw(cmd);
                 }
             }

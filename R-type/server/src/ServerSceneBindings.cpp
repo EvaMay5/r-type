@@ -8,7 +8,6 @@
 #include <stdexcept>
 #include <string>
 #include "ServerSceneBindings.hpp"
-#include "GameServer.hpp"
 #include "HideWorldBehavior.hpp"
 #include "Lobby.hpp"
 #include "LoseWhenNoPlayersBehavior.hpp"
@@ -19,6 +18,7 @@
 #include "ReturnToLobbyBehavior.hpp"
 #include "Script.hpp"
 #include "WavesBehavior.hpp"
+#include "World.hpp"
 
 using json = nlohmann::json;
 
@@ -54,16 +54,18 @@ namespace {
             return rtype::net::EntityType::Hopper;
         if (name == "Gunship")
             return rtype::net::EntityType::Gunship;
+        if (name == "Warship")
+            return rtype::net::EntityType::Warship;
         throw std::invalid_argument("unknown entity type \"" + name + "\"");
     }
 }
 
-void rtype::registerServerSceneBindings(rengine::SceneManager &scenes, GameServer &server,
-                                        Lobby &lobby)
+void rtype::registerServerSceneBindings(rengine::SceneManager &scenes, World &world, Lobby &lobby,
+                                        std::uint16_t roomId)
 {
-    scenes.registerComponent<rengine::NetworkIdentity>("NetworkIdentity", [&server](json const &p) {
+    scenes.registerComponent<rengine::NetworkIdentity>("NetworkIdentity", [&world](json const &p) {
         return rengine::NetworkIdentity(
-            server.allocateNetId(),
+            world.allocateNetId(),
             static_cast<std::uint8_t>(entityType(p.is_object() ? p.at("type") : p)));
     });
     scenes.registerComponent<rengine::Script>("Script", [](json const &p) {
@@ -86,10 +88,9 @@ void rtype::registerServerSceneBindings(rengine::SceneManager &scenes, GameServe
     scenes.registerBehavior("loseWhenNoPlayers", [](json const &p) {
         return std::make_unique<LoseWhenNoPlayersBehavior>(p);
     });
-    scenes.registerBehavior("hideWorld", [&server](json const &) {
-        return std::make_unique<HideWorldBehavior>(server);
-    });
-    scenes.registerBehavior("returnToLobby", [&lobby](json const &) {
-        return std::make_unique<ReturnToLobbyBehavior>(lobby);
+    scenes.registerBehavior(
+        "hideWorld", [&world](json const &) { return std::make_unique<HideWorldBehavior>(world); });
+    scenes.registerBehavior("returnToLobby", [&lobby, roomId](json const &) {
+        return std::make_unique<ReturnToLobbyBehavior>(lobby, roomId);
     });
 }
