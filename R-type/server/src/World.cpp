@@ -84,7 +84,8 @@ void rtype::World::step()
     _engine.step();
 }
 
-void rtype::World::start(std::vector<std::pair<std::uint32_t, std::uint8_t>> const &members)
+void rtype::World::start(std::vector<std::pair<std::uint32_t, std::uint8_t>> const &members,
+                         std::uint8_t level)
 {
     auto const &ids = _engine.getRegistry().getComponents<rengine::NetworkIdentity>();
 
@@ -99,7 +100,7 @@ void rtype::World::start(std::vector<std::pair<std::uint32_t, std::uint8_t>> con
         _players.push_back(player);
     }
     _playing = true;
-    scenes().emit(START_OUTCOME);
+    scenes().emit(START_OUTCOME_PREFIX + std::to_string(level));
 }
 
 void rtype::World::stop()

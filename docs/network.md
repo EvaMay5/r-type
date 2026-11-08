@@ -100,8 +100,10 @@ world once per tick (`Engine::step()`).
 1. With no room, the client shows the main menu (client scene `menu`): the room list,
    refreshed every 500 ms, plus a "Create a room" entry. **Up/Down** choose,
    **Enter** joins or creates, **Esc** quits.
-2. In the room, **Enter** toggles ready. When every member is ready, the server spawns one
-   ship per slot and the room goes `InGame`; each member's `shipNetId` tells the client
+2. In the room, **Enter** toggles ready. The owner chooses the starting level with
+   **Left/Right** (`SelectLevel`); every member sees it as "level N", carried by
+   `RoomState`. When every member is ready, the server spawns one ship per slot, starts the
+   chosen level and the room goes `InGame`; each member's `shipNetId` tells the client
    which ship is its own.
 3. When every ship is destroyed, the room goes back to `Waiting` with nobody ready, and
    the world is cleared.

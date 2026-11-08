@@ -25,6 +25,7 @@ namespace rtype::net {
     constexpr float WORLD_HEIGHT = 450.f;
     constexpr std::size_t MAX_PACKET = 1400;
     constexpr std::size_t MAX_SCENE_NAME = 255;
+    constexpr std::uint8_t LEVEL_COUNT = 4;
 
     enum class PacketType : std::uint8_t
     {
@@ -42,6 +43,7 @@ namespace rtype::net {
         Ready = 12,
         RoomState = 13,
         RoomError = 14,
+        SelectLevel = 15,
     };
 
     enum class RoomPhase : std::uint8_t
@@ -227,6 +229,11 @@ namespace rtype::net {
         bool ready;
     };
 
+    struct SelectLevelPacket
+    {
+        std::uint8_t level;
+    };
+
     struct RoomMember
     {
         std::uint32_t clientId;
@@ -243,6 +250,7 @@ namespace rtype::net {
         std::uint32_t ownerClientId;
         std::uint8_t maxPlayers;
         RoomPhase phase;
+        std::uint8_t level;
         std::vector<RoomMember> members;
         std::string scene;
     };
@@ -260,6 +268,7 @@ namespace rtype::net {
     std::vector<std::uint8_t> encode(RoomCreatePacket const &packet);
     std::vector<std::uint8_t> encode(RoomJoinPacket const &packet);
     std::vector<std::uint8_t> encode(ReadyPacket const &packet);
+    std::vector<std::uint8_t> encode(SelectLevelPacket const &packet);
     std::vector<std::uint8_t> encode(RoomStatePacket const &packet);
     std::vector<std::uint8_t> encode(RoomErrorPacket const &packet);
 
@@ -271,6 +280,7 @@ namespace rtype::net {
     std::optional<RoomCreatePacket> decodeRoomCreate(std::span<const std::uint8_t> data);
     std::optional<RoomJoinPacket> decodeRoomJoin(std::span<const std::uint8_t> data);
     std::optional<ReadyPacket> decodeReady(std::span<const std::uint8_t> data);
+    std::optional<SelectLevelPacket> decodeSelectLevel(std::span<const std::uint8_t> data);
     std::optional<RoomStatePacket> decodeRoomState(std::span<const std::uint8_t> data);
     std::optional<RoomErrorPacket> decodeRoomError(std::span<const std::uint8_t> data);
 }

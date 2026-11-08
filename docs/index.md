@@ -22,6 +22,10 @@ read the pages in this order:
 - [Scripting](scripting.md): game logic written in Lua scripts.
 - [Accessibility](accessibility.md): the colorblind filter, and how the game stays playable without sound.
 
+**Second game**
+
+- [Block Break](block-break.md): a local brick breaker built on the engine without changing it.
+
 **Network**
 
 - [Networking](network.md): how the client and the server talk (lobby, lag, tick order), and the tests.

@@ -173,13 +173,18 @@ assets/prefabs/client/  background
 
 ```mermaid
 flowchart LR
-    lobby -- start --> level1 -- won --> level2 -- won --> level3 -- won --> level4 -- won --> gameover
-    level1 & level2 & level3 & level4 -- lost --> gameover -- "done (3 s)" --> lobby
+    lobby -- "levelN (chosen by the owner)" --> startLvlN -- done --> levelN
+    level1 -- won --> startLvl2
+    level2 -- won --> startLvl3
+    level3 -- won --> startLvl4
+    level4 -- won --> gamewon -- done --> lobby
+    level1 & level2 & level3 & level4 -- lost --> gameover -- done --> lobby
 ```
 
 - The server drives the game. Every room has its own `SceneManager` (in its `World`), so
   each room is in its own scene. When every member of a room is ready, its world emits
-  `start`.
+  `levelN`, N being the level the owner chose (1 to 4); `lobby.json` maps each of these
+  outcomes to the matching `startLvlN` scene, so the game then goes on level after level.
 - The client shows its `menu` scene while it is in no room. It has no server counterpart.
 - Each `RoomState` packet carries the server's scene name: it is sent on every scene change
   and every 500 ms. The client then loads its own file with the same name.

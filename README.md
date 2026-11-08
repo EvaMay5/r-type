@@ -34,6 +34,7 @@ our own binary protocol, specified in the [protocol RFC](docs/protocol.md).
 |---|---|
 | [`R-engine/`](R-engine) | Our game engine: a core (ECS, events, fixed-tick loop) plus optional modules: network, resources, graphics, input, audio, scene, scripting. |
 | [`R-type/`](R-type) | The game: `server/`, `client/` and `common/` (the protocol, shared by both). |
+| [`Block-break/`](Block-break) | A second, local game on the same engine: a brick breaker ([docs](docs/block-break.md)). |
 | [`assets/`](assets) | Images, sounds, scenes, prefabs and Lua scripts. |
 | [`docs/`](docs/index.md) | Developer documentation. |
 
@@ -93,7 +94,8 @@ cmake -B build --preset release       # or --preset debug
 cmake --build build
 ```
 
-This creates `build/R-type/r-type_server` and `build/R-type/r-type_client`.
+This creates `build/R-type/r-type_server` and `build/R-type/r-type_client`, plus
+`build/Block-break/block_break`, our second game (see [Block Break](docs/block-break.md)).
 
 > [!TIP]
 > **Server only** (for example on a machine without a screen): add
@@ -179,6 +181,7 @@ The developer documentation is in [`docs/`](docs/index.md):
 | [Scripting](docs/scripting.md) | Lua scripts |
 | [Networking](docs/network.md) | Lobby, lag compensation, tick order |
 | [**Protocol specification**](docs/protocol.md) | The RTNP wire protocol, in RFC format: types, packets, error handling |
+| [Block Break](docs/block-break.md) | The second game: a local brick breaker on the same engine |
 | [How-to guides](docs/how-to.md) | Step-by-step tutorials (new component, new system, sounds, ...) |
 | [Contributing](docs/contributing.md) | Branches, commits and pull requests |
 | [Coding style](docs/coding-style.md) | clang-format: run `./scripts/format.sh` before each commit |
