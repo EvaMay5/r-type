@@ -3,7 +3,30 @@
     {
       "type": "waves",
       "waves": [
-
+        {
+          "at": 0,
+          "prefab": "enemy",
+          "count": 12,
+          "interval": 60
+        },
+        {
+          "at": 240,
+          "prefab": "mine",
+          "count": 5,
+          "interval": 130
+        },
+        {
+          "at": 420,
+          "prefab": "walker",
+          "count": 3,
+          "interval": 240
+        },
+        {
+          "at": 1000,
+          "prefab": "zigzag",
+          "count": 8,
+          "interval": 30
+        },
         {
           "at": 90,
           "prefab": "boss-1",
