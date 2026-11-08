@@ -114,8 +114,8 @@ on the packet type.
 | Offset | Field | Type | Value |
 |---|---|---|---|
 | 0 | Magic | `u16` | `0x5254`. On the wire: octet `0x54` then octet `0x52`. |
-| 2 | Version | `u8` | `5` for this document. |
-| 3 | Type | `u8` | One of the packet types of [section 5](#5-packet-definitions) (1 to 14). |
+| 2 | Version | `u8` | `7` for this document. |
+| 3 | Type | `u8` | One of the packet types of [section 5](#5-packet-definitions) (1 to 15). |
 
 ### Packet types
 
@@ -133,8 +133,9 @@ on the packet type.
 | 10 | RoomJoin | C → S | 6 |
 | 11 | RoomLeave | C → S | 4 |
 | 12 | Ready | C → S | 5 |
-| 13 | RoomState | S → C | 14 + 10 × count + length |
+| 13 | RoomState | S → C | 15 + 10 × count + length |
 | 14 | RoomError | S → C | 5 |
+| 15 | SelectLevel | C → S | 5 |
 
 ## 5. Packet Definitions
 
@@ -302,9 +303,10 @@ starts the game.
 | 2 | ownerClientId | `u32` | Client ID of the room owner. |
 | 6 | maxPlayers | `u8` | Capacity of the room (1 to 4). |
 | 7 | phase | `u8` | Room phase. |
-| 8 | count | `u8` | Number of members that follow. MUST be at most 4. |
-| 9 | members | Member[count] | See below. |
-| 9 + 10 × count | scene | `string8` | Name of the scene the server is running (for example `lobby`, `level1`, `gameover`). The client SHOULD display the matching scene. Empty if none. |
+| 8 | level | `u8` | Level the game starts at, 1 to 4. Chosen by the owner (see 5.15). |
+| 9 | count | `u8` | Number of members that follow. MUST be at most 4. |
+| 10 | members | Member[count] | See below. |
+| 10 + 10 × count | scene | `string8` | Name of the scene the server is running (for example `lobby`, `level1`, `gameover`). The client SHOULD display the matching scene. Empty if none. |
 
 Each Member is 10 octets:
 
@@ -320,6 +322,17 @@ Each Member is 10 octets:
 | Offset | Field | Type | Description |
 |---|---|---|---|
 | 0 | code | `u8` | Error code, see [section 7.3](#73-error-packets). |
+
+### 5.15. SelectLevel (15) — C → S
+
+| Offset | Field | Type | Description |
+|---|---|---|---|
+| 0 | level | `u8` | Level the game will start at, 1 to 4. |
+
+Sets the starting level of the sender's room. Only the room **owner** can choose, and only
+while the room is Waiting. Like `Ready`, it *sets* a value, so it can be repeated safely.
+The new level is announced to every member in the next `RoomState`. A new room starts at
+level 1, and the level stays the same when the owner changes or a game ends.
 
 ## 6. Protocol Operation
 
@@ -338,6 +351,9 @@ Each Member is 10 octets:
      |-- RoomJoin(roomId) or RoomCreate(maxPlayers) -------->  |  repeated every 500 ms
      |  <------------------------------ RoomState / RoomError -|
      |                                                         |
+     |-- SelectLevel(level) -------------------------------->  |  owner only, repeated
+     |                                                         |  every 500 ms until the
+     |                                                         |  RoomState shows it
      |-- Ready(1) ------------------------------------------>  |  repeated every 500 ms
      |  <----------------------------------------- RoomState --|  every change + every 500 ms
      |                                                         |
@@ -359,7 +375,7 @@ Each Member is 10 octets:
 |---|---|---|
 | Connecting | Start, or after a server timeout. | `Connect` every 500 ms. |
 | Main menu | `Welcome` received, or the client left its room. | `RoomListRequest` every 500 ms. When the user picks a room, `RoomJoin`; when the user asks for a new room, `RoomCreate`. The chosen request is repeated every 500 ms until a `RoomState` or a `RoomError` answers it. |
-| In room (Waiting) | `RoomState` containing its own client ID with phase Waiting. | `Ready` with the current choice every 500 ms. |
+| In room (Waiting) | `RoomState` containing its own client ID with phase Waiting. | `Ready` with the current choice every 500 ms. The owner also sends `SelectLevel` with its choice every 500 ms until a `RoomState` carries it, and before `Ready` so that the game cannot start at the previous level. |
 | In game | `RoomState` with phase InGame and a non-zero `shipNetId` for itself. | `Input` every tick. |
 
 A client returns to *In room* when it receives a `RoomState` with phase Waiting, to
@@ -378,7 +394,7 @@ to *Connecting* on timeout. A client SHOULD send `Disconnect` before closing.
   client is already in, MUST be answered with the current `RoomState` (no error).
 - When the owner leaves, the member with the lowest client ID becomes the owner.
 - When every member of a Waiting room is ready, the server spawns one ship per member,
-  sets the phase to InGame, and sends `RoomState`.
+  sets the phase to InGame, starts the game at the room's `level`, and sends `RoomState`.
 - When every ship is destroyed, the room goes back to Waiting, every ready flag is
   cleared, and the server sends `RoomState`.
 - A room with no member left is deleted.
@@ -410,12 +426,13 @@ state, when:
 1. it is shorter than the 4-octet header;
 2. the magic is not `0x5254`;
 3. the version is not the receiver's version (see 7.6);
-4. the type is not between 1 and 14;
+4. the type is not between 1 and 15;
 5. its body is shorter than the fixed part of its type;
 6. a `count` (or `string8` length) announces more data than the datagram actually
    contains. Receivers MUST check this **before** reading the elements, so that a forged
    count can never cause a read past the end of the datagram or a large allocation;
-7. a room `phase` is not 0 or 1 (`RoomList`, `RoomState`);
+7. a room `phase` is not 0 or 1 (`RoomList`, `RoomState`), or the `level` of a `RoomState`
+   is not between 1 and 4;
 8. the member `count` of a `RoomState` is greater than 4.
 
 Octets after the end of the body are ignored. An unknown entity type in a `Snapshot` does
@@ -433,6 +450,7 @@ silently ignored:
 | `Input` with a `sequence` that is not newer than the last one received (see 7.4). | Dropped. |
 | `Input` from a client that has no ship (not in game, or ship destroyed). | Dropped. |
 | `Ready` from a client that is in no room, or whose room is InGame. | Dropped. |
+| `SelectLevel` from a client that is not the owner of a Waiting room, or with a level outside 1 to 4. | Dropped. |
 | `Ready` with the value the member already has. | Dropped, no `RoomState` is sent for it. |
 | `RoomLeave` from a client that is in no room. | Dropped. |
 | `Input` from a client whose room is not InGame. | Dropped. |
@@ -471,7 +489,7 @@ on **repeated state** instead:
 | Packet | Lost | Duplicated or reordered |
 |---|---|---|
 | `Connect` / `Welcome` | `Connect` is repeated every 500 ms until answered. | A repeated `Connect` gets the same client ID. |
-| `RoomListRequest`, `RoomCreate`, `RoomJoin`, `Ready` | The client repeats the request of its current step every 500 ms. | Every lobby request is idempotent (see 6.3 and 5.12). |
+| `RoomListRequest`, `RoomCreate`, `RoomJoin`, `Ready`, `SelectLevel` | The client repeats the request of its current step every 500 ms. | Every lobby request is idempotent (see 6.3, 5.12 and 5.15). |
 | `RoomState` | The server sends it again within 500 ms. | It carries the whole room state; the latest one received wins. |
 | `Input` | The next input (one tick later) carries the current keys. A short Shoot press can be missed. | The server keeps the last `sequence` received and drops any input that is not newer. |
 | `Snapshot` | The next snapshot (one tick later) carries the whole world. | The client keeps the last `tick` received and drops any snapshot that is not newer. |
@@ -527,7 +545,8 @@ its address, and SHOULD rate-limit `Connect`.
 | Name | Value |
 |---|---|
 | Magic | `0x5254` |
-| Protocol version | `5` |
+| Protocol version | `7` |
+| Levels | 4 |
 | Default UDP port | `4242` |
 | Tick rate | 60 ticks per second |
 | Maximum packet size | 1400 octets |
@@ -550,34 +569,34 @@ All octets in hexadecimal.
 **Connect**
 
 ```text
-54 52 05 01
+54 52 07 01
 └─┬─┘ │  └─ type 1 (Connect)
-  │   └──── version 4
+  │   └──── version 7
   └──────── magic 0x5254, little-endian
 ```
 
 **Welcome**, client ID 3:
 
 ```text
-54 52 05 02  03 00 00 00
+54 52 07 02  03 00 00 00
 ```
 
 **Input**, sequence 258, Right + Shoot held (`0x08 | 0x10 = 0x18`):
 
 ```text
-54 52 05 03  02 01 00 00  18
+54 52 07 03  02 01 00 00  18
 ```
 
 **RoomError**, code 2 (RoomFull):
 
 ```text
-54 52 05 0E  02
+54 52 07 0E  02
 ```
 
 **Snapshot**, tick 600, ackInput 590, one Player ship (net ID 1) at x = 10.0, y = 80.0:
 
 ```text
-54 52 05 04                 header
+54 52 07 04                 header
 58 02 00 00                 tick      = 600
 4E 02 00 00                 ackInput  = 590
 01 00                       count     = 1

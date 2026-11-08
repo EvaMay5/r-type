@@ -80,6 +80,10 @@ namespace rtype {
                 if (auto request = net::decodeReady(data))
                     _lobby.setReady(client, request->ready);
                 break;
+            case net::PacketType::SelectLevel:
+                if (auto request = net::decodeSelectLevel(data))
+                    _lobby.selectLevel(client, request->level);
+                break;
             default:
                 break;
             }

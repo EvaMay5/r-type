@@ -32,6 +32,7 @@ namespace rtype {
         void joinRoom(GameServer::Client &client, net::RoomJoinPacket const &request);
         void leaveRoom(GameServer::Client &client);
         void setReady(GameServer::Client &client, bool ready);
+        void selectLevel(GameServer::Client &client, std::uint8_t level);
         void pushInput(GameServer::Client const &client, net::InputPacket const &input);
         void update();
         void endGame(std::uint16_t roomId);
@@ -53,6 +54,7 @@ namespace rtype {
             std::vector<Member> members;
             net::RoomPhase phase = net::RoomPhase::Waiting;
             std::unique_ptr<World> world;
+            std::uint8_t level = 1;
         };
 
         GameServer &_server;
