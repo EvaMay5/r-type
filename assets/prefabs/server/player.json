@@ -15,6 +15,7 @@
     "Life": 3,
     "Team": 1,
     "KeepInWindow": {},
-    "PlayerInput": {}
+    "PlayerInput": {},
+    "NetState": 0
   }
 }

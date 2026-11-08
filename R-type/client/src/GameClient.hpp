@@ -62,6 +62,12 @@ namespace rtype {
         void predict(std::uint32_t sequence, std::uint8_t keys);
         void updateRemotes(float dt);
 
+        rengine::TextureId chargeTexture() const { return _chargeTexture; }
+        std::shared_ptr<const rengine::AnimationSet> chargeGlowAnimations() const
+        {
+            return _chargeGlowAnimations;
+        }
+
     private:
         void cycleColorblindMode();
         void printColorblindMode();
@@ -111,6 +117,7 @@ namespace rtype {
         std::optional<std::size_t> _localShip;
         rengine::Vector2f _predicted;
         std::deque<std::pair<std::uint32_t, std::uint8_t>> _pendingInputs;
+        unsigned int _localChargeTicks = 0;
 
         std::unordered_map<std::uint32_t, Remote> _remotes;
         std::optional<double> _renderTime;
@@ -124,6 +131,7 @@ namespace rtype {
         rengine::TextureId _bioBossTexture;
         rengine::TextureId _explosionTexture;
         rengine::TextureId _effectsTexture;
+        rengine::TextureId _chargeTexture;
         rengine::SoundId _shootSound;
         rengine::FontId _font;
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
@@ -135,6 +143,8 @@ namespace rtype {
         std::shared_ptr<const rengine::AnimationSet> _spinnerAnimations;
         std::shared_ptr<const rengine::AnimationSet> _explosionAnimations;
         std::shared_ptr<const rengine::AnimationSet> _bigExplosionAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _chargeGlowAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _beamAnimations;
         std::unordered_map<net::EntityType, Visual> _visuals;
         std::optional<std::size_t> _bossBar;
 
@@ -145,6 +155,7 @@ namespace rtype {
         void moveEntity(std::size_t entity, rengine::Vector2f position);
         void killEntity(std::size_t entity);
         void applyState(std::size_t entity, Sample const &sample);
+        void setChargeLevel(std::size_t entity, std::uint8_t level);
         void updateBossBar(std::optional<std::uint8_t> health);
         void loadEnemyVisuals();
         std::size_t spawn(std::uint32_t netId, net::EntityType type, rengine::Vector2f position);

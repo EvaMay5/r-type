@@ -21,6 +21,8 @@
 #include "PlayerShip.hpp"
 #include "BossVisual.hpp"
 #include "HitFlash.hpp"
+#include "ChargeVisual.hpp"
+#include "ChargeVisualSystem.hpp"
 #include "Protocol.hpp"
 #include "InputSendSystem.hpp"
 #include "NetworkReceiveSystem.hpp"
@@ -58,6 +60,8 @@ int main(int ac, char **av)
     r.registerComponent<rtype::PlayerShip>();
     r.registerComponent<rtype::BossVisual>();
     r.registerComponent<rtype::HitFlash>();
+    r.registerComponent<rtype::ChargeLevel>();
+    r.registerComponent<rtype::ChargeGlow>();
     r.registerComponent<rtype::StateAnimation>();
 
     if (!network.connect(host, port))
@@ -77,6 +81,8 @@ int main(int ac, char **av)
     engine.registerSystem(std::make_unique<rtype::BossAnimationSystem>());
     engine.registerSystem(std::make_unique<rtype::StateAnimationSystem>());
     engine.registerSystem(std::make_unique<rtype::HitFlashSystem>());
+    engine.registerSystem(std::make_unique<rtype::ChargeVisualSystem>(
+        client.chargeTexture(), client.chargeGlowAnimations()));
 
     engine.getEventBus().subscribe<rengine::EngineStopping>([&](rengine::EngineStopping const &) {
         if (client.isConnected()) {

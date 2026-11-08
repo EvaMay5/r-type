@@ -16,7 +16,7 @@
 
 namespace rtype::net {
     constexpr std::uint16_t MAGIC = 0x5254;
-    constexpr std::uint8_t VERSION = 5;
+    constexpr std::uint8_t VERSION = 6;
     constexpr std::uint16_t DEFAULT_PORT = 4242;
     constexpr unsigned int TICK_RATE = 60;
     constexpr std::size_t MAX_PLAYERS = 4;
@@ -82,6 +82,7 @@ namespace rtype::net {
         BioBossSpinner = 10,
         Explosion = 11,
         BigExplosion = 12,
+        ChargedMissile = 13,
         Zigzag = 13,
         Seeker = 14,
         Walker = 15,
@@ -137,6 +138,9 @@ namespace rtype::net {
         BossAnimationMask = 0x0F,
         BossHurt = 1 << 7,
     };
+
+    // EntityState::state of a Player (current charge) and a ChargedMissile (its level):
+    // the charge level, 0 when not charging. See Charge.hpp.
 
     constexpr std::size_t HEADER_SIZE = 4;
 
