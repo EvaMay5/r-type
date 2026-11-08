@@ -90,7 +90,8 @@ from `getComponents`).
 
    A system that needs a module gets it with `e.getModule<rengine::GraphicsManager>()`.
 
-Systems run in registration order (see [Architecture](architecture.md#system-order)).
+Systems run stage by stage, then in registration order inside a stage (see
+[Architecture](architecture.md#systems)).
 
 ## Load assets (and the path rule)
 
@@ -244,7 +245,7 @@ Only override the hooks you need (see [Architecture](architecture.md#engine-and-
 Example: a new enemy that both sides must know.
 
 1. **Protocol.** Add the id to `rtype::net::EntityType` (`R-type/common/src/Protocol.hpp`)
-   and to the table in [Networking](network.md#packets).
+   and to the table in [Protocol specification](protocol.md).
 2. **Server.** Add a `GameServer::spawnXxx()` that calls `spawnReplicated(type)` and adds
    the gameplay components (`Transform`, `Velocity`, `HitBox`, `Life`, `Team`...). Destroy
    it with `GameServer::destroy()` (or a `DeathEvent`).

@@ -16,3 +16,6 @@ vcpkg_installed
 
 # Tools installed by scripts/format.sh and scripts/format.ps1
 .tools/
+
+__pycache__/
+site/
