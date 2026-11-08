@@ -1,0 +1,49 @@
+{
+  "entities": [
+    {
+      "prefab": "background",
+      "components": {
+        "ScrollingBackground": {
+          "frameDuration": 60
+        }
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 400,
+          "y": 70
+        },
+        "Text": {
+          "text": "R Type",
+          "font": "fonts/r-type.otf",
+          "size": 64,
+          "centered": true,
+          "z": 10
+        }
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 304,
+          "y": 95
+        },
+        "Text": {
+          "text": "_",
+          "font": "fonts/r-type.otf",
+          "size": 44,
+          "centered": true,
+          "z": 10
+        }
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "music",
+      "file": "music.wav",
+      "volume": 50
+    }
+  ]
+}
