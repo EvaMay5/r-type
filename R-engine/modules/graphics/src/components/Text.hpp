@@ -6,19 +6,26 @@
 */
 
 #ifndef TEXT_HPP_
-    #define TEXT_HPP_
+#define TEXT_HPP_
 
-    #include <SFML/Graphics.hpp>
+#include <string>
+#include <utility>
+#include "ResourceId.hpp"
 
 namespace rengine {
-    struct Text {
+    struct Text
+    {
         std::string str;
-        std::reference_wrapper<const sf::Font> font;
+        FontId font;
         int zIndex = 0;
         int size;
         bool visible = true;
 
-        Text(std::string str, const sf::Font &font, int size) : str(str), font(font), size(size) {};
+        Text(std::string str, FontId font, int size) :
+            str(std::move(str)),
+            font(font),
+            size(size)
+        {}
     };
 }
 

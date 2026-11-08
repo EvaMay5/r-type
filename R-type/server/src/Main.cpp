@@ -10,14 +10,12 @@
 #include <string>
 #include "Engine.hpp"
 #include "NetworkManager.hpp"
+#include "ScriptManager.hpp"
 #include "GameServer.hpp"
 #include "Lobby.hpp"
 #include "Protocol.hpp"
-#include "NetworkReceiveSystem.hpp"
-#include "PlayerControlSystem.hpp"
-#include "EnemySpawnSystem.hpp"
-#include "SnapshotSystem.hpp"
-#include "LevelLossSystem.hpp"
+#include "SceneManager.hpp"
+#include "ServerSceneBindings.hpp"
 #include "ServerSystems.hpp"
 
 int main(int ac, char **av)
@@ -44,20 +42,25 @@ int main(int ac, char **av)
         .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
     });
     auto &network = engine.addModule<rengine::NetworkManager>();
+    auto &scripts = engine.addModule<rengine::ScriptManager>("assets/scripts");
+    auto &scenes =
+        engine.addModule<rengine::SceneManager>("assets/scenes/server", "assets/prefabs/server");
 
     if (!network.host(port))
         return 84;
     std::cout << "[Server] listening on UDP port " << port << std::endl;
 
     rtype::GameServer server(engine);
+    scripts.lua().set_function("SpawnEnemyMissile",
+                               [&server](float x, float y, float vx, float vy) {
+                                   return server.spawnEnemyMissile(x, y, vx, vy);
+                               });
+    if (!scripts.loadScript("enemy", "enemy.lua"))
+        return 84;
     rtype::Lobby lobby(server);
     rtype::registerServerSystems(engine, server, lobby);
-
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 1 - 3 enemies
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 2 - 5 enemies
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 3 - 7 enemies - mini boss
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 4 - 9 enemies
-    engine.getRegistry().registerLevel([](rengine::Engine &engine){}); // level 5 - 11 enemies - boss
+    rtype::registerServerSceneBindings(scenes, server, lobby);
+    scenes.changeScene(rtype::Lobby::LOBBY_SCENE);
     engine.run();
     return 0;
 }

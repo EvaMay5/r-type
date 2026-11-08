@@ -2,7 +2,10 @@
   "name": "rtype",
   "version-string": "0.1.0",
   "dependencies": [
-    "asio"
+    "asio",
+    "lua",
+    "nlohmann-json",
+    "sol2"
   ],
   "default-features": [
     "client"

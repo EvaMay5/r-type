@@ -11,12 +11,12 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
-namespace rtype::net
-{
+namespace rtype::net {
     constexpr std::uint16_t MAGIC = 0x5254;
-    constexpr std::uint8_t VERSION = 3;
+    constexpr std::uint8_t VERSION = 4;
     constexpr std::uint16_t DEFAULT_PORT = 4242;
     constexpr unsigned int TICK_RATE = 60;
     constexpr std::size_t MAX_PLAYERS = 4;
@@ -24,8 +24,10 @@ namespace rtype::net
     constexpr float WORLD_WIDTH = 800.f;
     constexpr float WORLD_HEIGHT = 450.f;
     constexpr std::size_t MAX_PACKET = 1400;
+    constexpr std::size_t MAX_SCENE_NAME = 255;
 
-    enum class PacketType : std::uint8_t {
+    enum class PacketType : std::uint8_t
+    {
         Connect = 1,
         Welcome = 2,
         Input = 3,
@@ -42,12 +44,14 @@ namespace rtype::net
         RoomError = 14,
     };
 
-    enum class RoomPhase : std::uint8_t {
+    enum class RoomPhase : std::uint8_t
+    {
         Waiting = 0,
         InGame = 1,
     };
 
-    enum class RoomErrorCode : std::uint8_t {
+    enum class RoomErrorCode : std::uint8_t
+    {
         RoomNotFound = 1,
         RoomFull = 2,
         GameInProgress = 3,
@@ -55,7 +59,8 @@ namespace rtype::net
         InvalidParams = 5,
     };
 
-    enum InputFlags : std::uint8_t {
+    enum InputFlags : std::uint8_t
+    {
         Up = 1 << 0,
         Down = 1 << 1,
         Left = 1 << 2,
@@ -63,24 +68,29 @@ namespace rtype::net
         Shoot = 1 << 4,
     };
 
-    enum class EntityType : std::uint8_t {
+    enum class EntityType : std::uint8_t
+    {
         Player = 1,
         Enemy = 2,
         PlayerMissile = 3,
+        EnemyMissile = 4,
     };
 
     constexpr std::size_t HEADER_SIZE = 4;
 
-    struct WelcomePacket {
+    struct WelcomePacket
+    {
         std::uint32_t clientId;
     };
 
-    struct InputPacket {
+    struct InputPacket
+    {
         std::uint32_t sequence;
         std::uint8_t keys;
     };
 
-    struct EntityState {
+    struct EntityState
+    {
         std::uint32_t netId;
         EntityType type;
         float x;
@@ -89,15 +99,18 @@ namespace rtype::net
 
     constexpr std::size_t ENTITY_STATE_SIZE = 13;
 
-    struct SnapshotPacket {
+    struct SnapshotPacket
+    {
         std::uint32_t tick;
         std::uint32_t ackInput;
         std::vector<EntityState> entities;
     };
     constexpr std::size_t SNAPSHOT_FIXED_SIZE = HEADER_SIZE + 4 + 4 + 2;
-    constexpr std::size_t MAX_SNAPSHOT_ENTITIES = (MAX_PACKET - SNAPSHOT_FIXED_SIZE) / ENTITY_STATE_SIZE;
+    constexpr std::size_t MAX_SNAPSHOT_ENTITIES =
+        (MAX_PACKET - SNAPSHOT_FIXED_SIZE) / ENTITY_STATE_SIZE;
 
-    struct RoomInfo {
+    struct RoomInfo
+    {
         std::uint16_t roomId;
         std::uint8_t players;
         std::uint8_t maxPlayers;
@@ -106,23 +119,28 @@ namespace rtype::net
 
     constexpr std::size_t ROOM_INFO_SIZE = 5;
 
-    struct RoomListPacket {
+    struct RoomListPacket
+    {
         std::vector<RoomInfo> rooms;
     };
 
-    struct RoomCreatePacket {
+    struct RoomCreatePacket
+    {
         std::uint8_t maxPlayers;
     };
 
-    struct RoomJoinPacket {
+    struct RoomJoinPacket
+    {
         std::uint16_t roomId;
     };
 
-    struct ReadyPacket {
+    struct ReadyPacket
+    {
         bool ready;
     };
 
-    struct RoomMember {
+    struct RoomMember
+    {
         std::uint32_t clientId;
         std::uint8_t slot;
         bool ready;
@@ -131,15 +149,18 @@ namespace rtype::net
 
     constexpr std::size_t ROOM_MEMBER_SIZE = 10;
 
-    struct RoomStatePacket {
+    struct RoomStatePacket
+    {
         std::uint16_t roomId;
         std::uint32_t ownerClientId;
         std::uint8_t maxPlayers;
         RoomPhase phase;
         std::vector<RoomMember> members;
+        std::string scene;
     };
 
-    struct RoomErrorPacket {
+    struct RoomErrorPacket
+    {
         RoomErrorCode code;
     };
 

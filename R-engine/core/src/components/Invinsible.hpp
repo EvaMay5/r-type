@@ -9,8 +9,9 @@
 #define INVINSIBLE_HPP_
 
 namespace rengine {
-    struct Invinsible {
-        Invinsible(){};
+    struct Invinsible
+    {
+        Invinsible() {}
     };
 }
 

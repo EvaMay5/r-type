@@ -18,12 +18,13 @@
 #include "InputManager.hpp"
 #include "NetworkManager.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class InputSendSystem : public rengine::ISystem
     {
     public:
-        InputSendSystem(GameClient &client) : _client(client) {}
+        InputSendSystem(GameClient &client) :
+            _client(client)
+        {}
         ~InputSendSystem() = default;
 
         void operator()(rengine::Engine &e) override
@@ -45,11 +46,16 @@ namespace rtype
                 return;
             }
             std::uint8_t keys = 0;
-            if (input.isKeyDown(Key::Up)) keys |= net::Up;
-            if (input.isKeyDown(Key::Down)) keys |= net::Down;
-            if (input.isKeyDown(Key::Left)) keys |= net::Left;
-            if (input.isKeyDown(Key::Right)) keys |= net::Right;
-            if (input.isKeyDown(Key::Space)) keys |= net::Shoot;
+            if (input.isKeyDown(Key::Up))
+                keys |= net::Up;
+            if (input.isKeyDown(Key::Down))
+                keys |= net::Down;
+            if (input.isKeyDown(Key::Left))
+                keys |= net::Left;
+            if (input.isKeyDown(Key::Right))
+                keys |= net::Right;
+            if (input.isKeyDown(Key::Space))
+                keys |= net::Shoot;
             _accumulator = std::min(_accumulator + elapsed, MAX_CATCH_UP);
             while (_accumulator >= TICK) {
                 _accumulator -= TICK;

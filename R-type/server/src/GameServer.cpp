@@ -19,39 +19,30 @@
 #include "Team.hpp"
 #include "KeepInWindow.hpp"
 #include "KillWhenOutOfWindow.hpp"
+#include "Projectile.hpp"
 #include "DeathEvent.hpp"
-#include "LevelLost.hpp"
-#include "LevelWon.hpp"
 #include "NetworkManager.hpp"
+#include "SceneManager.hpp"
 
-rtype::GameServer::GameServer(rengine::Engine &engine) : _engine(engine)
+rtype::GameServer::GameServer(rengine::Engine &engine) :
+    _engine(engine)
 {
     _engine.getRegistry().registerComponent<PlayerInput>();
-    _engine.getEventBus().subscribe<rengine::DeathEvent>([this](rengine::DeathEvent const &e) {
-        destroy(e.entity);
-    });
-    _engine.getEventBus().subscribe<rengine::LevelLost>([this](rengine::LevelLost const &e) {
-        std::cout << "level lost" << std::endl;
-        _engine.getRegistry().clearLevel();
-        _engine.getRegistry().startLevel();
-    });
-    _engine.getEventBus().subscribe<rengine::LevelWon>([this](rengine::LevelWon const &e) {
-        std::cout << "level won" << std::endl;
-        _engine.getRegistry().increaseLevel();
-        _engine.getRegistry().startLevel();
-    });
+    _engine.getEventBus().subscribe<rengine::DeathEvent>(
+        [this](rengine::DeathEvent const &e) { destroy(e.entity); });
 }
 
 rtype::GameServer::Client *rtype::GameServer::findClient(Endpoint const &endpoint)
 {
     auto it = std::find_if(_clients.begin(), _clients.end(),
-        [&endpoint](Client const &c) { return c.endpoint == endpoint; });
+                           [&endpoint](Client const &c) { return c.endpoint == endpoint; });
     return it == _clients.end() ? nullptr : &*it;
 }
 
 rtype::GameServer::Client *rtype::GameServer::findClient(std::uint32_t id)
 {
-    auto it = std::find_if(_clients.begin(), _clients.end(), [id](Client const &c) { return c.id == id; });
+    auto it = std::find_if(_clients.begin(), _clients.end(),
+                           [id](Client const &c) { return c.id == id; });
     return it == _clients.end() ? nullptr : &*it;
 }
 
@@ -65,21 +56,22 @@ rtype::GameServer::Client *rtype::GameServer::addClient(Endpoint const &endpoint
         .lastSequence = std::nullopt,
         .lastSeen = Clock::now(),
     });
-    std::cout << "[Server] " << endpoint << " connected as client " << _clients.back().id
-              << " (" << _clients.size() << "/" << net::MAX_CLIENTS << ")" << std::endl;
+    std::cout << "[Server] " << endpoint << " connected as client " << _clients.back().id << " ("
+              << _clients.size() << "/" << net::MAX_CLIENTS << ")" << std::endl;
     return &_clients.back();
 }
 
 void rtype::GameServer::removeClient(Endpoint const &endpoint)
 {
     auto it = std::find_if(_clients.begin(), _clients.end(),
-        [&endpoint](Client const &c) { return c.endpoint == endpoint; });
+                           [&endpoint](Client const &c) { return c.endpoint == endpoint; });
     if (it == _clients.end())
         return;
     if (it->ship)
         destroy(*it->ship);
     _clients.erase(it);
-    std::cout << "[Server] " << endpoint << " left (" << _clients.size() << "/" << net::MAX_CLIENTS << ")" << std::endl;
+    std::cout << "[Server] " << endpoint << " left (" << _clients.size() << "/" << net::MAX_CLIENTS
+              << ")" << std::endl;
 }
 
 void rtype::GameServer::removeTimedOutClients()
@@ -107,11 +99,16 @@ void rtype::GameServer::broadcast(std::span<const std::uint8_t> data)
 
 void rtype::GameServer::startPlaying(Client &client, std::size_t slot)
 {
-    std::size_t ship = spawnShip(slot);
+    std::optional<std::size_t> ship = spawnShip(slot);
 
+    if (!ship) {
+        std::cerr << "[Server] cannot spawn the ship of client " << client.id << std::endl;
+        return;
+    }
     client.inGame = true;
     client.ship = ship;
-    client.shipNetId = _engine.getRegistry().getComponents<rengine::NetworkIdentity>()[ship]->netId;
+    client.shipNetId =
+        _engine.getRegistry().getComponents<rengine::NetworkIdentity>()[*ship]->netId;
     client.lastSequence.reset();
     _playing = true;
 }
@@ -141,40 +138,21 @@ rengine::entity_t rtype::GameServer::spawnReplicated(std::uint8_t type)
     return e;
 }
 
-std::size_t rtype::GameServer::spawnShip(std::size_t slot)
+std::optional<std::size_t> rtype::GameServer::spawnShip(std::size_t slot)
 {
-    auto &r = _engine.getRegistry();
-    rengine::entity_t ship = spawnReplicated(static_cast<std::uint8_t>(net::EntityType::Player));
+    auto const ship = _engine.getModule<rengine::SceneManager>().instantiate(
+        "player", {{"Transform", {{"x", 10.f}, {"y", 80.f + slot * 80.f}}}}, false);
 
-    r.addComponent(ship, rengine::Transform(10, 80 + slot * 80.f));
-    r.addComponent(ship, rengine::Velocity());
-    r.addComponent(ship, rengine::HitBox(SHIP_HITBOX_W, SHIP_HITBOX_H));
-    r.addComponent(ship, rengine::Life(3));
-    r.addComponent(ship, rengine::Team(PLAYER_TEAM));
-    r.addComponent(ship, rengine::KeepInWindow());
-    r.addComponent(ship, PlayerInput{});
-    return ship;
-}
-
-std::size_t rtype::GameServer::spawnEnemy(float x, float y)
-{
-    auto &r = _engine.getRegistry();
-    rengine::entity_t enemy = spawnReplicated(static_cast<std::uint8_t>(net::EntityType::Enemy));
-
-    r.addComponent(enemy, rengine::Transform(x, y));
-    r.addComponent(enemy, rengine::Velocity(-2, 0));
-    r.addComponent(enemy, rengine::HitBox(36, 36));
-    r.addComponent(enemy, rengine::Damages(3));
-    r.addComponent(enemy, rengine::Life(3));
-    r.addComponent(enemy, rengine::Team(ENEMY_TEAM));
-    r.registerEntityToLevel(enemy);
-    return enemy;
+    if (!ship)
+        return std::nullopt;
+    return *ship;
 }
 
 std::size_t rtype::GameServer::spawnMissile(float x, float y)
 {
     auto &r = _engine.getRegistry();
-    rengine::entity_t missile = spawnReplicated(static_cast<std::uint8_t>(net::EntityType::PlayerMissile));
+    rengine::entity_t missile =
+        spawnReplicated(static_cast<std::uint8_t>(net::EntityType::PlayerMissile));
 
     r.addComponent(missile, rengine::Transform(x, y));
     r.addComponent(missile, rengine::Velocity(7, 0));
@@ -183,7 +161,26 @@ std::size_t rtype::GameServer::spawnMissile(float x, float y)
     r.addComponent(missile, rengine::Life(1));
     r.addComponent(missile, rengine::Team(PLAYER_TEAM));
     r.addComponent(missile, rengine::KillWhenOutOfWindow());
-    r.registerEntityToLevel(missile);
+    r.addComponent(missile, rengine::Projectile());
+    _engine.getModule<rengine::SceneManager>().track(missile);
+    return missile;
+}
+
+std::size_t rtype::GameServer::spawnEnemyMissile(float x, float y, float vx, float vy)
+{
+    auto &r = _engine.getRegistry();
+    rengine::entity_t missile =
+        spawnReplicated(static_cast<std::uint8_t>(net::EntityType::EnemyMissile));
+
+    r.addComponent(missile, rengine::Transform(x, y));
+    r.addComponent(missile, rengine::Velocity(vx, vy));
+    r.addComponent(missile, rengine::HitBox(16, 4));
+    r.addComponent(missile, rengine::Damages(3));
+    r.addComponent(missile, rengine::Life(1));
+    r.addComponent(missile, rengine::Team(ENEMY_TEAM));
+    r.addComponent(missile, rengine::KillWhenOutOfWindow());
+    r.addComponent(missile, rengine::Projectile());
+    _engine.getModule<rengine::SceneManager>().track(missile);
     return missile;
 }
 

@@ -12,7 +12,8 @@
 #include "Entity.hpp"
 
 namespace rengine {
-    struct AnimationFinished {
+    struct AnimationFinished
+    {
         entity_t entity;
         std::string clip;
     };

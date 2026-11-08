@@ -1,0 +1,20 @@
+{
+  "components": {
+    "NetworkIdentity": {
+      "type": "Enemy"
+    },
+    "Transform": {},
+    "Velocity": {
+      "x": -1,
+      "y": 0
+    },
+    "HitBox": [
+      36,
+      36
+    ],
+    "Damages": 3,
+    "Life": 15,
+    "Team": 2,
+    "Script": "enemy"
+  }
+}

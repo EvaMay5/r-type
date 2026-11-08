@@ -15,15 +15,17 @@ target_link_libraries(r-type-common PUBLIC r-engine-core r-engine-network)
 add_library(r-type-server-core STATIC
     server/src/GameServer.cpp
     server/src/Lobby.cpp
+    server/src/ServerSceneBindings.cpp
 )
 
 target_include_directories(r-type-server-core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/server/src
     ${CMAKE_CURRENT_SOURCE_DIR}/server/src/components
     ${CMAKE_CURRENT_SOURCE_DIR}/server/src/systems
+    ${CMAKE_CURRENT_SOURCE_DIR}/server/src/behaviors
 )
 
-target_link_libraries(r-type-server-core PUBLIC r-type-common)
+target_link_libraries(r-type-server-core PUBLIC r-type-common r-engine-scripting r-engine-scene)
 
 add_executable(r-type_server server/src/Main.cpp)
 target_link_libraries(r-type_server PRIVATE r-type-server-core)
@@ -43,5 +45,11 @@ if(RTYPE_BUILD_CLIENT)
     )
 
     target_link_libraries(r-type_client PRIVATE
-        r-engine-graphics r-engine-input r-engine-audio r-type-common)
+        r-engine-graphics r-engine-input r-engine-audio r-engine-scene-client r-type-common)
+
+    add_custom_command(TARGET r-type_client POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/assets
+            $<TARGET_FILE_DIR:r-type_client>/assets
+    )
 endif()

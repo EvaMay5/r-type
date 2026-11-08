@@ -14,8 +14,7 @@
 #include <span>
 #include <vector>
 
-namespace rengine
-{
+namespace rengine {
     template <typename T>
     concept Serializable = std::unsigned_integral<T> || std::same_as<T, float>;
 
@@ -45,7 +44,9 @@ namespace rengine
     class ByteReader
     {
     public:
-        explicit ByteReader(std::span<const std::uint8_t> data) : _data(data) {}
+        explicit ByteReader(std::span<const std::uint8_t> data) :
+            _data(data)
+        {}
 
         template <Serializable T>
         bool read(T &out)

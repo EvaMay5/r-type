@@ -20,13 +20,14 @@
 #include "Team.hpp"
 #include "KillWhenOutOfWindow.hpp"
 #include "Invinsible.hpp"
+#include "Projectile.hpp"
 #include "NetworkIdentity.hpp"
 #include "PositionSystem.hpp"
 #include "CollisionSystem.hpp"
 #include "LifeSystem.hpp"
 
 rengine::Engine::Engine(EngineConfig config) :
-    _config(std::move(config)), _registry(*this, _eventBus)
+    _config(std::move(config))
 {
     registerDefaultComponents();
     registerDefaultSystems();
@@ -34,7 +35,6 @@ rengine::Engine::Engine(EngineConfig config) :
 
 rengine::Engine::~Engine()
 {
-    // Reverse order of addition: a module may use the ones added before it.
     while (!_modules.empty())
         _modules.pop_back();
 }
@@ -69,7 +69,6 @@ void rengine::Engine::run(UpdateCallback const &update)
             for (auto &module : _modules)
                 module->endFrame();
         }
-        // Sleep until the next tick is due instead of spinning.
         if (_running && lag < tickDuration)
             std::this_thread::sleep_for(tickDuration - lag);
     }
@@ -113,6 +112,7 @@ void rengine::Engine::registerDefaultComponents()
     _registry.registerComponent<KeepInWindow>();
     _registry.registerComponent<Team>();
     _registry.registerComponent<Invinsible>();
+    _registry.registerComponent<Projectile>();
     _registry.registerComponent<KillWhenOutOfWindow>();
     _registry.registerComponent<NetworkIdentity>();
 }

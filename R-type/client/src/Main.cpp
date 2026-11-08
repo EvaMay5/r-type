@@ -15,10 +15,8 @@
 #include "GraphicsManager.hpp"
 #include "InputManager.hpp"
 #include "SoundManager.hpp"
-#include "Sprite.hpp"
-#include "Text.hpp"
-#include "Transform.hpp"
-#include "ScrollingBackground.hpp"
+#include "SceneManager.hpp"
+#include "ClientSceneBindings.hpp"
 #include "GameClient.hpp"
 #include "PlayerShip.hpp"
 #include "Protocol.hpp"
@@ -42,10 +40,14 @@ int main(int ac, char **av)
         .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
     });
     auto &network = engine.addModule<rengine::NetworkManager>();
-    auto &res = engine.addModule<rengine::ResourceManager>("assets");
-    engine.addModule<rengine::GraphicsManager>(rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
+    engine.addModule<rengine::ResourceManager>("assets");
+    engine.addModule<rengine::GraphicsManager>(
+        rengine::WindowConfig{.title = "R-Type", .width = 1600, .height = 900});
     engine.addModule<rengine::InputManager>();
-    auto &sound = engine.addModule<rengine::SoundManager>();
+    engine.addModule<rengine::SoundManager>();
+    auto &scenes =
+        engine.addModule<rengine::SceneManager>("assets/scenes/client", "assets/prefabs/client");
+    rengine::registerClientSceneBindings(scenes, engine);
     rengine::Registry &r = engine.getRegistry();
 
     r.registerComponent<rtype::PlayerShip>();
@@ -58,20 +60,12 @@ int main(int ac, char **av)
 
     using rengine::SystemStage;
     engine.registerSystem(std::make_unique<rtype::InputSendSystem>(client), SystemStage::PreUpdate);
-    engine.registerSystem(std::make_unique<rtype::NetworkReceiveSystem>(client), SystemStage::PreUpdate);
-    engine.registerSystem(std::make_unique<rtype::RemoteInterpolationSystem>(client), SystemStage::PreUpdate);
+    engine.registerSystem(std::make_unique<rtype::NetworkReceiveSystem>(client),
+                          SystemStage::PreUpdate);
+    engine.registerSystem(std::make_unique<rtype::RemoteInterpolationSystem>(client),
+                          SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::LobbySystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
-
-    auto &bgTexture = res.getTexture("background.png");
-    bgTexture.setRepeated(true);
-    float bgScale = rtype::net::WORLD_HEIGHT / bgTexture.getSize().y;
-    rengine::entity_t background = r.spawnEntity();
-    r.addComponent(background, rengine::Sprite(bgTexture, -10));
-    r.addComponent(background, rengine::Transform(0, 0, 0, bgScale));
-    r.addComponent(background, rengine::ScrollingBackground(50));
-
-    sound.playMusic("music.wav");
 
     engine.getEventBus().subscribe<rengine::EngineStopping>([&](rengine::EngineStopping const &) {
         if (client.isConnected()) {

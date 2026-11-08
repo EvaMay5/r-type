@@ -9,10 +9,13 @@
 #define DAMAGES_HPP_
 
 namespace rengine {
-    struct Damages {
+    struct Damages
+    {
         int amount;
 
-        Damages(int amount) : amount(amount) {};
+        Damages(int amount) :
+            amount(amount)
+        {}
     };
 }
 

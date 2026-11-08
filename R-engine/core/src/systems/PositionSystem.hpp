@@ -17,10 +17,7 @@
 #include "KillWhenOutOfWindow.hpp"
 #include "DeathEvent.hpp"
 
-namespace rengine
-{
-    // Moves entities by their velocity, then applies the world bounds
-    // (EngineConfig::worldSize) to KeepInWindow / KillWhenOutOfWindow entities.
+namespace rengine {
     class PositionSystem : public ISystem
     {
     public:
@@ -37,8 +34,7 @@ namespace rengine
             auto const &hitboxes = r.getComponents<HitBox>();
             Vector2f const world = e.getConfig().worldSize;
 
-            for (std::size_t i = 0; i < transforms.size(); ++i)
-            {
+            for (std::size_t i = 0; i < transforms.size(); ++i) {
                 auto &transform = transforms[i];
                 if (!transform)
                     continue;
@@ -71,8 +67,8 @@ namespace rengine
 
         static bool isOutside(FloatRect const &bounds, Vector2f world, float margin)
         {
-            return bounds.right() < -margin || bounds.left() > world.x + margin
-                || bounds.bottom() < -margin || bounds.top() > world.y + margin;
+            return bounds.right() < -margin || bounds.left() > world.x + margin ||
+                   bounds.bottom() < -margin || bounds.top() > world.y + margin;
         }
     };
 }

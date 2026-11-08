@@ -19,13 +19,10 @@
 #include "Engine.hpp"
 #include "Animation.hpp"
 #include "Vector2.hpp"
-#include <SFML/Audio/SoundBuffer.hpp>
-#include <SFML/Graphics/Texture.hpp>
-#include <SFML/Graphics/Font.hpp>
+#include "ResourceId.hpp"
 #include "Protocol.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class GameClient
     {
     public:
@@ -35,6 +32,7 @@ namespace rtype
         static constexpr auto LOBBY_RETRY = std::chrono::milliseconds(500);
         static constexpr double INTERPOLATION_DELAY = 0.1;
         static constexpr double RENDER_RESYNC = 0.25;
+        static constexpr auto LOBBY_SCENE = "lobby";
 
         explicit GameClient(rengine::Engine &engine);
 
@@ -43,6 +41,7 @@ namespace rtype
         std::optional<std::uint32_t> localNetId() const { return _localNetId; }
         void onWelcome(std::uint32_t clientId);
         void resetConnection();
+        void requestScene(std::string const &name);
 
         void onRoomList(net::RoomListPacket const &list);
         void onRoomState(net::RoomStatePacket const &state);
@@ -53,19 +52,24 @@ namespace rtype
         bool shouldSendConnect();
         std::uint32_t nextInputSequence() { return ++_inputSequence; }
         void touch() { _lastPacket = Clock::now(); }
-        bool hasTimedOut() const { return isConnected() && Clock::now() - _lastPacket > SERVER_TIMEOUT; }
+        bool hasTimedOut() const
+        {
+            return isConnected() && Clock::now() - _lastPacket > SERVER_TIMEOUT;
+        }
 
         void applySnapshot(net::SnapshotPacket const &snapshot);
         void predict(std::uint32_t sequence, std::uint8_t keys);
         void updateRemotes(float dt);
 
     private:
-        struct Sample {
+        struct Sample
+        {
             double time;
             rengine::Vector2f position;
         };
 
-        struct Remote {
+        struct Remote
+        {
             net::EntityType type;
             std::deque<Sample> samples;
             std::optional<std::size_t> entity;
@@ -79,6 +83,7 @@ namespace rtype
         Clock::time_point _nextLobbyRequest{};
         std::string _banner;
         std::string _title;
+        std::string _scene;
         std::optional<std::uint32_t> _localNetId;
         std::optional<std::uint32_t> _lastSnapshotTick;
         std::uint32_t _inputSequence = 0;
@@ -93,11 +98,11 @@ namespace rtype
         std::optional<double> _renderTime;
         double _latestServerTime = 0;
 
-        sf::Texture const &_playerTexture;
-        sf::Texture const &_enemyTexture;
-        sf::Texture const &_missileTexture;
-        sf::SoundBuffer const &_shootSound;
-        sf::Font const &_font;
+        rengine::TextureId _playerTexture;
+        rengine::TextureId _enemyTexture;
+        rengine::TextureId _missileTexture;
+        rengine::SoundId _shootSound;
+        rengine::FontId _font;
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
 

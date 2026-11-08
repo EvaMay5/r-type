@@ -9,8 +9,7 @@
 #include "Protocol.hpp"
 #include "Serializer.hpp"
 
-namespace
-{
+namespace {
     using namespace rtype::net;
 
     rengine::ByteWriter header(PacketType type)
@@ -68,7 +67,10 @@ std::vector<std::uint8_t> rtype::net::encode(RoomListPacket const &packet)
     w.write(static_cast<std::uint8_t>(count));
     for (std::size_t i = 0; i < count; ++i) {
         auto const &room = packet.rooms[i];
-        w.write(room.roomId).write(room.players).write(room.maxPlayers).write(static_cast<std::uint8_t>(room.phase));
+        w.write(room.roomId)
+            .write(room.players)
+            .write(room.maxPlayers)
+            .write(static_cast<std::uint8_t>(room.phase));
     }
     return w.take();
 }
@@ -99,12 +101,22 @@ std::vector<std::uint8_t> rtype::net::encode(RoomStatePacket const &packet)
     auto w = header(PacketType::RoomState);
     auto count = std::min(packet.members.size(), MAX_PLAYERS);
 
-    w.write(packet.roomId).write(packet.ownerClientId).write(packet.maxPlayers)
-        .write(static_cast<std::uint8_t>(packet.phase)).write(static_cast<std::uint8_t>(count));
+    w.write(packet.roomId)
+        .write(packet.ownerClientId)
+        .write(packet.maxPlayers)
+        .write(static_cast<std::uint8_t>(packet.phase))
+        .write(static_cast<std::uint8_t>(count));
     for (std::size_t i = 0; i < count; ++i) {
         auto const &m = packet.members[i];
-        w.write(m.clientId).write(m.slot).write(static_cast<std::uint8_t>(m.ready)).write(m.shipNetId);
+        w.write(m.clientId)
+            .write(m.slot)
+            .write(static_cast<std::uint8_t>(m.ready))
+            .write(m.shipNetId);
     }
+    auto const sceneSize = std::min(packet.scene.size(), MAX_SCENE_NAME);
+    w.write(static_cast<std::uint8_t>(sceneSize));
+    for (std::size_t i = 0; i < sceneSize; ++i)
+        w.write(static_cast<std::uint8_t>(packet.scene[i]));
     return w.take();
 }
 
@@ -126,12 +138,14 @@ std::optional<rtype::net::PacketType> rtype::net::decodeType(std::span<const std
         return std::nullopt;
     if (magic != MAGIC || version != VERSION)
         return std::nullopt;
-    if (type < static_cast<std::uint8_t>(PacketType::Connect) || type > static_cast<std::uint8_t>(PacketType::RoomError))
+    if (type < static_cast<std::uint8_t>(PacketType::Connect) ||
+        type > static_cast<std::uint8_t>(PacketType::RoomError))
         return std::nullopt;
     return static_cast<PacketType>(type);
 }
 
-std::optional<rtype::net::WelcomePacket> rtype::net::decodeWelcome(std::span<const std::uint8_t> data)
+std::optional<rtype::net::WelcomePacket>
+rtype::net::decodeWelcome(std::span<const std::uint8_t> data)
 {
     auto r = body(data, PacketType::Welcome);
     WelcomePacket packet{};
@@ -151,7 +165,8 @@ std::optional<rtype::net::InputPacket> rtype::net::decodeInput(std::span<const s
     return packet;
 }
 
-std::optional<rtype::net::SnapshotPacket> rtype::net::decodeSnapshot(std::span<const std::uint8_t> data)
+std::optional<rtype::net::SnapshotPacket>
+rtype::net::decodeSnapshot(std::span<const std::uint8_t> data)
 {
     auto r = body(data, PacketType::Snapshot);
     SnapshotPacket packet{};
@@ -175,7 +190,8 @@ std::optional<rtype::net::SnapshotPacket> rtype::net::decodeSnapshot(std::span<c
     return packet;
 }
 
-std::optional<rtype::net::RoomListPacket> rtype::net::decodeRoomList(std::span<const std::uint8_t> data)
+std::optional<rtype::net::RoomListPacket>
+rtype::net::decodeRoomList(std::span<const std::uint8_t> data)
 {
     auto r = body(data, PacketType::RoomList);
     RoomListPacket packet{};
@@ -199,7 +215,8 @@ std::optional<rtype::net::RoomListPacket> rtype::net::decodeRoomList(std::span<c
     return packet;
 }
 
-std::optional<rtype::net::RoomCreatePacket> rtype::net::decodeRoomCreate(std::span<const std::uint8_t> data)
+std::optional<rtype::net::RoomCreatePacket>
+rtype::net::decodeRoomCreate(std::span<const std::uint8_t> data)
 {
     auto r = body(data, PacketType::RoomCreate);
     RoomCreatePacket packet{};
@@ -209,7 +226,8 @@ std::optional<rtype::net::RoomCreatePacket> rtype::net::decodeRoomCreate(std::sp
     return packet;
 }
 
-std::optional<rtype::net::RoomJoinPacket> rtype::net::decodeRoomJoin(std::span<const std::uint8_t> data)
+std::optional<rtype::net::RoomJoinPacket>
+rtype::net::decodeRoomJoin(std::span<const std::uint8_t> data)
 {
     auto r = body(data, PacketType::RoomJoin);
     RoomJoinPacket packet{};
@@ -229,18 +247,19 @@ std::optional<rtype::net::ReadyPacket> rtype::net::decodeReady(std::span<const s
     return ReadyPacket{ready != 0};
 }
 
-std::optional<rtype::net::RoomStatePacket> rtype::net::decodeRoomState(std::span<const std::uint8_t> data)
+std::optional<rtype::net::RoomStatePacket>
+rtype::net::decodeRoomState(std::span<const std::uint8_t> data)
 {
     auto r = body(data, PacketType::RoomState);
     RoomStatePacket packet{};
     std::uint8_t phase = 0;
     std::uint8_t count = 0;
 
-    if (!r || !r->read(packet.roomId) || !r->read(packet.ownerClientId) || !r->read(packet.maxPlayers)
-        || !r->read(phase) || !r->read(count))
+    if (!r || !r->read(packet.roomId) || !r->read(packet.ownerClientId) ||
+        !r->read(packet.maxPlayers) || !r->read(phase) || !r->read(count))
         return std::nullopt;
-    if (phase > static_cast<std::uint8_t>(RoomPhase::InGame) || count > MAX_PLAYERS
-        || r->remaining() < count * ROOM_MEMBER_SIZE)
+    if (phase > static_cast<std::uint8_t>(RoomPhase::InGame) || count > MAX_PLAYERS ||
+        r->remaining() < count * ROOM_MEMBER_SIZE)
         return std::nullopt;
     packet.phase = static_cast<RoomPhase>(phase);
     packet.members.reserve(count);
@@ -254,10 +273,20 @@ std::optional<rtype::net::RoomStatePacket> rtype::net::decodeRoomState(std::span
         m.ready = ready != 0;
         packet.members.push_back(m);
     }
+    std::uint8_t sceneSize = 0;
+    if (!r->read(sceneSize) || r->remaining() < sceneSize)
+        return std::nullopt;
+    packet.scene.reserve(sceneSize);
+    for (std::uint8_t i = 0; i < sceneSize; ++i) {
+        std::uint8_t c = 0;
+        r->read(c);
+        packet.scene.push_back(static_cast<char>(c));
+    }
     return packet;
 }
 
-std::optional<rtype::net::RoomErrorPacket> rtype::net::decodeRoomError(std::span<const std::uint8_t> data)
+std::optional<rtype::net::RoomErrorPacket>
+rtype::net::decodeRoomError(std::span<const std::uint8_t> data)
 {
     auto r = body(data, PacketType::RoomError);
     std::uint8_t code = 0;

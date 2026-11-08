@@ -8,6 +8,22 @@
 #include <algorithm>
 #include <iostream>
 #include "Lobby.hpp"
+#include "SceneChanged.hpp"
+
+rtype::Lobby::Lobby(GameServer &server) :
+    _server(server)
+{
+    _server.getEngine().getEventBus().subscribe<rengine::SceneChanged>(
+        [this](rengine::SceneChanged const &) {
+            for (auto const &room : _rooms)
+                sendState(room);
+        });
+}
+
+rengine::SceneManager &rtype::Lobby::scenes()
+{
+    return _server.getEngine().getModule<rengine::SceneManager>();
+}
 
 void rtype::Lobby::sendRoomList(GameServer::Client const &client)
 {
@@ -26,7 +42,6 @@ void rtype::Lobby::sendRoomList(GameServer::Client const &client)
 
 void rtype::Lobby::createRoom(GameServer::Client &client, net::RoomCreatePacket const &request)
 {
-    // Clients repeat their request until they see a RoomState: answer again.
     if (Room *current = roomOf(client.id))
         return sendState(*current);
     if (request.maxPlayers < 1 || request.maxPlayers > net::MAX_PLAYERS)
@@ -34,8 +49,10 @@ void rtype::Lobby::createRoom(GameServer::Client &client, net::RoomCreatePacket 
     if (_rooms.size() >= MAX_HOSTED_ROOMS)
         return sendError(client, net::RoomErrorCode::TooManyRooms);
 
-    Room &room = _rooms.emplace_back(Room{
-        .id = _nextRoomId++, .maxPlayers = request.maxPlayers, .ownerClientId = client.id, .members = {}});
+    Room &room = _rooms.emplace_back(Room{.id = _nextRoomId++,
+                                          .maxPlayers = request.maxPlayers,
+                                          .ownerClientId = client.id,
+                                          .members = {}});
     if (_nextRoomId == 0)
         _nextRoomId = 1;
     std::cout << "[Lobby] client " << client.id << " created room " << room.id << std::endl;
@@ -72,7 +89,7 @@ void rtype::Lobby::setReady(GameServer::Client &client, bool ready)
     if (!room || room->phase != net::RoomPhase::Waiting)
         return;
     auto member = std::find_if(room->members.begin(), room->members.end(),
-        [&client](Member const &m) { return m.clientId == client.id; });
+                               [&client](Member const &m) { return m.clientId == client.id; });
     if (member->ready == ready)
         return;
     member->ready = ready;
@@ -92,16 +109,6 @@ void rtype::Lobby::update()
         for (auto id : gone)
             removeMember(room, id);
     }
-    for (auto &room : _rooms) {
-        if (room.phase != net::RoomPhase::InGame)
-            continue;
-        bool const anyShip = std::any_of(room.members.begin(), room.members.end(), [this](Member const &m) {
-            auto const *client = _server.findClient(m.clientId);
-            return client && client->ship;
-        });
-        if (!anyShip)
-            endGame(room);
-    }
     std::erase_if(_rooms, [](Room const &room) {
         if (room.members.empty())
             std::cout << "[Lobby] room " << room.id << " deleted (empty)" << std::endl;
@@ -118,14 +125,16 @@ void rtype::Lobby::update()
 
 rtype::Lobby::Room *rtype::Lobby::findRoom(std::uint16_t id)
 {
-    auto it = std::find_if(_rooms.begin(), _rooms.end(), [id](Room const &r) { return r.id == id; });
+    auto it =
+        std::find_if(_rooms.begin(), _rooms.end(), [id](Room const &r) { return r.id == id; });
     return it == _rooms.end() ? nullptr : &*it;
 }
 
 rtype::Lobby::Room *rtype::Lobby::roomOf(std::uint32_t clientId)
 {
     auto it = std::find_if(_rooms.begin(), _rooms.end(), [clientId](Room const &r) {
-        return std::any_of(r.members.begin(), r.members.end(), [clientId](Member const &m) { return m.clientId == clientId; });
+        return std::any_of(r.members.begin(), r.members.end(),
+                           [clientId](Member const &m) { return m.clientId == clientId; });
     });
     return it == _rooms.end() ? nullptr : &*it;
 }
@@ -137,14 +146,15 @@ void rtype::Lobby::addMember(Room &room, GameServer::Client &client)
     if (!slot)
         return sendError(client, net::RoomErrorCode::RoomFull);
     room.members.push_back(Member{.clientId = client.id, .slot = *slot});
-    std::cout << "[Lobby] client " << client.id << " joined room " << room.id << " (slot " << int(*slot) << ")" << std::endl;
+    std::cout << "[Lobby] client " << client.id << " joined room " << room.id << " (slot "
+              << int(*slot) << ")" << std::endl;
     sendState(room);
 }
 
 void rtype::Lobby::removeMember(Room &room, std::uint32_t clientId)
 {
     auto it = std::find_if(room.members.begin(), room.members.end(),
-        [clientId](Member const &m) { return m.clientId == clientId; });
+                           [clientId](Member const &m) { return m.clientId == clientId; });
 
     if (it == room.members.end())
         return;
@@ -157,13 +167,18 @@ void rtype::Lobby::removeMember(Room &room, std::uint32_t clientId)
     }
     std::cout << "[Lobby] client " << clientId << " left room " << room.id << std::endl;
     if (room.members.empty()) {
-        if (room.phase == net::RoomPhase::InGame)
+        if (room.phase == net::RoomPhase::InGame) {
             _server.stopPlaying();
+            scenes().changeScene(LOBBY_SCENE);
+        }
         return;
     }
     if (room.ownerClientId == clientId) {
         room.ownerClientId = std::min_element(room.members.begin(), room.members.end(),
-            [](Member const &a, Member const &b) { return a.clientId < b.clientId; })->clientId;
+                                              [](Member const &a, Member const &b) {
+                                                  return a.clientId < b.clientId;
+                                              })
+                                 ->clientId;
     }
     if (room.phase == net::RoomPhase::Waiting && allReady(room))
         startGame(room);
@@ -178,8 +193,15 @@ void rtype::Lobby::startGame(Room &room)
             _server.startPlaying(*client, m.slot);
     room.phase = net::RoomPhase::InGame;
     std::cout << "[Lobby] room " << room.id << ": game started" << std::endl;
-    _server.getEngine().getRegistry().startLevel();
+    scenes().emit(START_OUTCOME);
     sendState(room);
+}
+
+void rtype::Lobby::endAllGames()
+{
+    for (auto &room : _rooms)
+        if (room.phase == net::RoomPhase::InGame)
+            endGame(room);
 }
 
 void rtype::Lobby::endGame(Room &room)
@@ -194,13 +216,19 @@ void rtype::Lobby::endGame(Room &room)
 
 void rtype::Lobby::sendState(Room const &room)
 {
-    net::RoomStatePacket state{
-        .roomId = room.id, .ownerClientId = room.ownerClientId, .maxPlayers = room.maxPlayers, .phase = room.phase, .members = {}};
+    net::RoomStatePacket state{.roomId = room.id,
+                               .ownerClientId = room.ownerClientId,
+                               .maxPlayers = room.maxPlayers,
+                               .phase = room.phase,
+                               .members = {},
+                               .scene = scenes().current().value_or("")};
 
     for (auto const &m : room.members) {
         auto const *client = _server.findClient(m.clientId);
-        state.members.push_back({
-            .clientId = m.clientId, .slot = m.slot, .ready = m.ready, .shipNetId = client ? client->shipNetId : 0});
+        state.members.push_back({.clientId = m.clientId,
+                                 .slot = m.slot,
+                                 .ready = m.ready,
+                                 .shipNetId = client ? client->shipNetId : 0});
     }
     auto const data = net::encode(state);
     for (auto const &m : room.members)
@@ -217,7 +245,7 @@ std::optional<std::uint8_t> rtype::Lobby::freeSlot(Room const &room)
 {
     for (std::uint8_t slot = 0; slot < net::MAX_PLAYERS; ++slot) {
         bool const taken = std::any_of(room.members.begin(), room.members.end(),
-            [slot](Member const &m) { return m.slot == slot; });
+                                       [slot](Member const &m) { return m.slot == slot; });
         if (!taken)
             return slot;
     }
@@ -226,6 +254,6 @@ std::optional<std::uint8_t> rtype::Lobby::freeSlot(Room const &room)
 
 bool rtype::Lobby::allReady(Room const &room)
 {
-    return !room.members.empty()
-        && std::all_of(room.members.begin(), room.members.end(), [](Member const &m) { return m.ready; });
+    return !room.members.empty() && std::all_of(room.members.begin(), room.members.end(),
+                                                [](Member const &m) { return m.ready; });
 }

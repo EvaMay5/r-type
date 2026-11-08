@@ -8,7 +8,11 @@ nav:
   - ECS: ecs.md
   - Events: events.md
   - Networking: network.md
+  - Scripting: scripting.md
+  - Scenes: scenes.md
   - How-to guides: how-to.md
+  - Building on Windows: windows.md
+  - Coding style: coding-style.md
   - Contributing: contributing.md
 
 markdown_extensions:

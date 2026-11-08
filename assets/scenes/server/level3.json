@@ -1,0 +1,27 @@
+{
+  "behaviors": [
+    {
+      "type": "waves",
+      "waves": [
+        {
+          "at": 0,
+          "prefab": "enemy",
+          "count": 7,
+          "interval": 60
+        },
+        {
+          "at": 600,
+          "prefab": "miniboss",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "type": "loseWhenNoPlayers"
+    }
+  ],
+  "transitions": {
+    "won": "gameover",
+    "lost": "gameover"
+  }
+}

@@ -25,7 +25,7 @@ sequenceDiagram
         C->>S: Input(sequence, keys)
         S->>C: Snapshot(tick, ackInput, [netId, type, x, y]...)
     end
-    Note over S: every ship destroyed:<br/>RoomState phase = Waiting
+    Note over S: every ship destroyed: scene gameover,<br/>then scene lobby: RoomState phase = Waiting
     C->>S: Disconnect (on quit, best effort)
 ```
 
@@ -81,7 +81,7 @@ Every packet starts with a 4-byte header:
 | Offset | Type | Value |
 |---|---|---|
 | 0 | `u16` | magic `0x5254` ("RT") |
-| 2 | `u8` | protocol version (`3`) |
+| 2 | `u8` | protocol version (`4`) |
 | 3 | `u8` | packet type |
 
 A packet with a wrong magic, version or type, or one that is too short, is ignored. A
@@ -101,11 +101,11 @@ count is checked against the bytes left before anything is read.
 | `RoomJoin` | 10 | C → S | `u16 roomId` |
 | `RoomLeave` | 11 | C → S | none |
 | `Ready` | 12 | C → S | `u8 ready` (0 or 1) |
-| `RoomState` | 13 | S → C | `u16 roomId`, `u32 ownerClientId`, `u8 maxPlayers`, `u8 phase`, `u8 count`, then `count` × (`u32 clientId`, `u8 slot`, `u8 ready`, `u32 shipNetId`) |
+| `RoomState` | 13 | S → C | `u16 roomId`, `u32 ownerClientId`, `u8 maxPlayers`, `u8 phase`, `u8 count`, then `count` × (`u32 clientId`, `u8 slot`, `u8 ready`, `u32 shipNetId`), then `u8 length` + `length` bytes: the server's current [scene](scenes.md) name |
 | `RoomError` | 14 | S → C | `u8 code`: 1 room not found, 2 room full, 3 game in progress, 4 too many rooms, 5 invalid parameters |
 
 Room phase: `0` waiting, `1` in game. Entity types (`NetworkIdentity::type`): `1` Player,
-`2` Enemy, `3` PlayerMissile.
+`2` Enemy, `3` PlayerMissile, `4` EnemyMissile.
 
 A snapshot is limited to one 1400-byte datagram, so at most `MAX_SNAPSHOT_ENTITIES` (106)
 entities. The server logs a warning if the world is bigger; past that, clients would

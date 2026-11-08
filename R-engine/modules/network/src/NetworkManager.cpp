@@ -47,7 +47,7 @@ bool rengine::NetworkManager::connect(const std::string &host, const std::string
 bool rengine::NetworkManager::host(std::uint16_t port)
 {
     asio::error_code ec;
-    
+
     if (_socket.is_open())
         disconnect();
     _socket.open(udp::v4(), ec);
@@ -57,8 +57,7 @@ bool rengine::NetworkManager::host(std::uint16_t port)
     }
     _socket.bind(udp::endpoint(udp::v4(), port), ec);
     if (ec) {
-        std::cerr << "[Network] bind on port " << port
-                    << " failed: " << ec.message() << std::endl;
+        std::cerr << "[Network] bind on port " << port << " failed: " << ec.message() << std::endl;
         _socket.close();
         return false;
     }
@@ -91,15 +90,14 @@ void rengine::NetworkManager::send(std::span<const std::uint8_t> data)
     sendTo(data, _endpoint);
 }
 
-void rengine::NetworkManager::sendTo(std::span<const std::uint8_t> data, const udp::endpoint &target)
+void rengine::NetworkManager::sendTo(std::span<const std::uint8_t> data,
+                                     const udp::endpoint &target)
 {
     if (!_socket.is_open() || data.size() > MAX_SEND_SIZE)
         return;
     auto payload = std::make_shared<std::vector<std::uint8_t>>(data.begin(), data.end());
     _socket.async_send_to(
-        asio::buffer(*payload),
-        target,
-        [payload](const asio::error_code &error, std::size_t) {
+        asio::buffer(*payload), target, [payload](const asio::error_code &error, std::size_t) {
             if (error && error != asio::error::operation_aborted)
                 std::cerr << "[Network] send failed: " << error.message() << std::endl;
         });
@@ -116,22 +114,21 @@ std::optional<rengine::Packet> rengine::NetworkManager::pollPacket()
 
 void rengine::NetworkManager::startReceive()
 {
-    _socket.async_receive_from(
-        asio::buffer(_buffer),
-        _remote_endpoint,
-        [this](const asio::error_code &error, std::size_t bytesTransferred) {
-            handleReceive(error, bytesTransferred);
-        });
+    _socket.async_receive_from(asio::buffer(_buffer), _remote_endpoint,
+                               [this](const asio::error_code &error, std::size_t bytesTransferred) {
+                                   handleReceive(error, bytesTransferred);
+                               });
 }
 
-void rengine::NetworkManager::handleReceive(const asio::error_code &error, std::size_t bytesTransferred)
+void rengine::NetworkManager::handleReceive(const asio::error_code &error,
+                                            std::size_t bytesTransferred)
 {
     if (error == asio::error::operation_aborted)
         return;
     if (!error && _incoming.size() < MAX_QUEUED_PACKETS) {
-        _incoming.push_back(Packet{
-            _remote_endpoint,
-            std::vector<std::uint8_t>(_buffer.begin(), _buffer.begin() + bytesTransferred)});
+        _incoming.push_back(
+            Packet{_remote_endpoint,
+                   std::vector<std::uint8_t>(_buffer.begin(), _buffer.begin() + bytesTransferred)});
     } else if (error) {
         std::cerr << "[Network] receive error: " << error.message() << std::endl;
     }

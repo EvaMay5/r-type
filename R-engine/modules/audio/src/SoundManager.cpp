@@ -52,8 +52,9 @@ void rengine::SoundManager::update()
         else
             ++it;
     }
+    auto &resources = _engine.getModule<ResourceManager>();
     for (const auto &cmd : _commandsQueue) {
-        sf::Sound &sound = _playing.emplace_back(cmd.buffer.get());
+        sf::Sound &sound = _playing.emplace_back(resources.getSound(cmd.sound));
         sound.setVolume(cmd.volume);
         sound.setPitch(cmd.pitch);
         sound.setPan(cmd.pan);

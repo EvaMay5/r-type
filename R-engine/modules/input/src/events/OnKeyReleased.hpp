@@ -11,7 +11,8 @@
 #include <SFML/Graphics.hpp>
 
 namespace rengine {
-    struct OnKeyReleased {
+    struct OnKeyReleased
+    {
         const sf::Event::KeyReleased &event;
     };
 }

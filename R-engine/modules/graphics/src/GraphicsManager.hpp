@@ -11,38 +11,53 @@
 #include <string>
 #include <SFML/Graphics.hpp>
 #include "IModule.hpp"
+#include "ResourceId.hpp"
 
-namespace rengine
-{
+namespace rengine {
     class Engine;
 
-    struct WindowConfig {
+    struct WindowConfig
+    {
         std::string title = "R-Engine";
         unsigned int width = 1280;
         unsigned int height = 720;
         bool vsync = false;
     };
 
-    struct DrawCommand {
+    struct DrawCommand
+    {
         virtual ~DrawCommand() = default;
         int zIndex = 0;
     };
-    struct SpriteDrawCommand : public DrawCommand {
-        SpriteDrawCommand(std::reference_wrapper<const sf::Texture> texture, std::optional<sf::IntRect> rect,
-            sf::Vector2f pos, sf::Angle rotation, sf::Vector2f scale) : texture(texture),
-            textureRect(rect), position(pos), rotation(rotation), scale(scale) {};
 
-        std::reference_wrapper<const sf::Texture> texture;
+    struct SpriteDrawCommand : public DrawCommand
+    {
+        SpriteDrawCommand(TextureId texture, std::optional<sf::IntRect> rect, sf::Vector2f pos,
+                          sf::Angle rotation, sf::Vector2f scale) :
+            texture(texture),
+            textureRect(rect),
+            position(pos),
+            rotation(rotation),
+            scale(scale)
+        {}
+
+        TextureId texture;
         std::optional<sf::IntRect> textureRect;
         sf::Vector2f position;
         sf::Angle rotation = sf::radians(0.f);
         sf::Vector2f scale{1.f, 1.f};
     };
 
-    struct TextDrawCommand : public DrawCommand {
-        TextDrawCommand(std::reference_wrapper<const sf::Font> font, std::string str, sf::Vector2f pos, int size) :
-            font(font), str(str), position(pos), size(size) {};
-        std::reference_wrapper<const sf::Font> font;
+    struct TextDrawCommand : public DrawCommand
+    {
+        TextDrawCommand(FontId font, std::string str, sf::Vector2f pos, int size) :
+            font(font),
+            str(std::move(str)),
+            position(pos),
+            size(size)
+        {}
+
+        FontId font;
         std::string str;
         sf::Vector2f position;
         int size;

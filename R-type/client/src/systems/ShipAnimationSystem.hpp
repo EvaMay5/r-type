@@ -15,8 +15,7 @@
 #include "Interpolation.hpp"
 #include "PlayerShip.hpp"
 
-namespace rtype
-{
+namespace rtype {
     class ShipAnimationSystem : public rengine::ISystem
     {
     public:
@@ -30,8 +29,8 @@ namespace rtype
             auto const &moves = r.getComponents<rengine::Interpolation>();
             auto &animations = r.getComponents<rengine::Animation>();
 
-            for (std::size_t i = 0; i < ships.size() && i < moves.size() && i < animations.size(); ++i)
-            {
+            for (std::size_t i = 0; i < ships.size() && i < moves.size() && i < animations.size();
+                 ++i) {
                 if (!ships[i] || !moves[i] || !animations[i])
                     continue;
                 float dy = moves[i]->to.y - moves[i]->from.y;
