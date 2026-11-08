@@ -1,12 +1,21 @@
 # Accessibility
 
+What R-Engine and R-Type do for players with a disability:
+
+| Players | What we do |
+|---|---|
+| Colorblind | A [colorblind filter](#colorblind-filter) in the engine, for every game |
+| Deaf and hard of hearing | [No information is given by sound only](#deaf-and-hard-of-hearing-players) |
+
+## Colorblind filter
+
 R-Engine has a **colorblind filter** in the graphics module. It changes the colors of the
 whole frame, so every game made with the engine gets it without writing any drawing code.
 
 About 8 % of men and 0.5 % of women are colorblind. Most of them confuse red and green
 (protanopia, deuteranopia); a few confuse blue and yellow (tritanopia).
 
-## For players
+### For players
 
 In R-Type, press <kbd>F10</kbd> to go to the next mode. It works in the room and in game.
 
@@ -20,7 +29,7 @@ In R-Type, press <kbd>F10</kbd> to go to the next mode. It works in the room and
 The client prints the active mode in the console, for example
 `Colorblind filter: deuteranopia`.
 
-## For game developers
+### For game developers
 
 The modes are in `rengine::ColorBlindMode` (`ColorBlindMode.hpp`):
 `None`, `PROTANOPIA`, `DEUTERANOPIA`, `TRITANOPIA`.
@@ -54,7 +63,7 @@ There are two ways to use a mode:
 !!! note
     The filter is not available from Lua scripts yet.
 
-## How it works
+### How it works
 
 Without the filter, `GraphicsManager::endFrame()` draws the sprites straight into the
 window. With a mode on, it draws them into an off-screen image first, then draws that image
@@ -99,7 +108,7 @@ Things to know:
 - **Window resize**: the off-screen image keeps its first size and is stretched, like the
   rest of the frame.
 
-## Testing
+### Testing
 
 1. **The off-screen path**: temporarily replace one matrix with the identity
    (`1 0 0 / 0 1 0 / 0 0 1`). In correction mode, the frame must look exactly like with no
@@ -110,9 +119,41 @@ Things to know:
    colorblindness on the whole screen. Turn it on, then press <kbd>F10</kbd> to the same
    mode: colors that looked the same must become easy to tell apart.
 
-## Adding another filter
+### Adding another filter
 
 A new screen filter (high contrast, for example) can follow the same pattern: a class in
 `settings/` that owns its off-screen image and shader, with `target()` and `present()`,
 called from `GraphicsManager::endFrame()`. Add its `.cpp` to `SOURCES` of
 `rengine_add_module(graphics ...)` in `R-engine/CMakeLists.txt`.
+
+## Deaf and hard of hearing players
+
+A player who cannot hear must not miss anything. The rule is simple: **every piece of
+information given by a sound must also be shown on screen.**
+
+### What R-Type plays
+
+We checked every sound of the game:
+
+| Sound | Where | When | What the player sees at the same time |
+|---|---|---|---|
+| Shot | `GameClient::spawn` (`PlayerMissile`) | a player missile appears | the missile itself |
+| Music | the `music` behavior of each client scene | always, in the room and in game | nothing to see: it is only ambiance and carries no information |
+
+So today R-Type gives **no information by sound only**: a deaf player gets the same
+information as the others, and there is nothing to add.
+
+### Rule for new sounds
+
+Before adding a sound that tells the player something, check that the same thing is
+visible on screen. Examples:
+
+| New sound | Needs a visual cue? |
+|---|---|
+| An explosion when an enemy dies | No: the enemy disappears |
+| An alarm when the boss is coming, before it is on screen | **Yes**: a warning on screen |
+| A sound when the player is hit | **Yes**, if nothing else shows it (flash, life bar...) |
+| An enemy heard before it enters the screen | **Yes**: an indicator on the edge of the screen |
+
+If a sound needs a visual cue, add it at the same place in the code where the sound is
+played, and add a line to the table above.

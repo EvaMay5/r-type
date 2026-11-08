@@ -20,7 +20,7 @@ read the pages in this order:
 - [Events](events.md): how systems and the game talk to each other without depending on each other.
 - [Scenes](scenes.md): JSON scenes, prefabs and scene behaviours (levels, waves, transitions).
 - [Scripting](scripting.md): game logic written in Lua scripts.
-- [Accessibility](accessibility.md): the colorblind filter, for players and game developers.
+- [Accessibility](accessibility.md): the colorblind filter, and how the game stays playable without sound.
 
 **Network**
 
