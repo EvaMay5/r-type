@@ -48,8 +48,6 @@ namespace rengine {
 
                 if (areOnSameTeam(teams, e1, e2) || areBothProjectiles(projectiles, e1, e2))
                     continue;
-                // Apply both sides before publishing any death: a DeathEvent handler may destroy
-                // the entity (and its Damages) right away, so the other side would take no damage.
                 bool const hit1 = isVulnerable(lives, invinsibles, e1);
                 bool const hit2 = isVulnerable(lives, invinsibles, e2);
                 if (hit1)

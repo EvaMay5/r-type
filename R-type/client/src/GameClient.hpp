@@ -107,6 +107,7 @@ namespace rtype {
         rengine::TextureId _bossTexture;
         rengine::TextureId _bossMissileTexture;
         rengine::SoundId _shootSound;
+        rengine::FontId _font;
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
         std::shared_ptr<const rengine::AnimationSet> _bossAnimations;

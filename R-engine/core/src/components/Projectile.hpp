@@ -9,7 +9,6 @@
 #define PROJECTILE_HPP_
 
 namespace rengine {
-    // Tag: two projectiles never damage each other (missiles pass through missiles).
     struct Projectile
     {
         Projectile() {}

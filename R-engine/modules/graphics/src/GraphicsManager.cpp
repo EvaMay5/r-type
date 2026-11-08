@@ -23,13 +23,15 @@
 rengine::GraphicsManager::GraphicsManager(Engine &engine, WindowConfig config) :
     _engine(engine),
     _config(std::move(config)),
-    _sprite(engine.getModule<ResourceManager>().getTexture(ResourceManager::DEFAULT_TEXTURE))
+    _sprite(engine.getModule<ResourceManager>().getTexture(ResourceManager::DEFAULT_TEXTURE)),
+    _text(_font)
 {
     auto &r = _engine.getRegistry();
 
     _colorblind.setMode(_config.colorblind);
 
     r.registerComponent<Sprite>();
+    r.registerComponent<Text>();
     r.registerComponent<Animation>();
     r.registerComponent<ScrollingBackground>();
     r.registerComponent<Interpolation>();
@@ -75,9 +77,14 @@ void rengine::GraphicsManager::shutdown()
     _window.close();
 }
 
-void rengine::GraphicsManager::draw(const DrawCommand &command)
+void rengine::GraphicsManager::draw(const SpriteDrawCommand &command)
 {
-    _commandsQueue.push_back(command);
+    _commandsQueue.push_back(std::make_unique<SpriteDrawCommand>(command));
+}
+
+void rengine::GraphicsManager::draw(const TextDrawCommand &command)
+{
+    _commandsQueue.push_back(std::make_unique<TextDrawCommand>(command));
 }
 
 void rengine::GraphicsManager::endFrame()
@@ -89,19 +96,33 @@ void rengine::GraphicsManager::endFrame()
 
     target.clear();
     std::sort(_commandsQueue.begin(), _commandsQueue.end(),
-              [](const DrawCommand &a, const DrawCommand &b) { return a.zIndex < b.zIndex; });
+              [](const std::unique_ptr<DrawCommand> &a, const std::unique_ptr<DrawCommand> &b) {
+                  return a->zIndex < b->zIndex;
+              });
 
     auto &resources = _engine.getModule<ResourceManager>();
     for (const auto &cmd : _commandsQueue) {
-        _sprite.setTexture(resources.getTexture(cmd.texture), true);
-        if (cmd.textureRect.has_value()) {
-            _sprite.setTextureRect(*cmd.textureRect);
-        }
-        _sprite.setPosition(cmd.position);
-        _sprite.setRotation(cmd.rotation);
-        _sprite.setScale(cmd.scale);
+        auto const *spriteCmd = dynamic_cast<SpriteDrawCommand *>(cmd.get());
+        auto const *textCmd = dynamic_cast<TextDrawCommand *>(cmd.get());
 
-        target.draw(_sprite);
+        if (spriteCmd) {
+            _sprite.setTexture(resources.getTexture(spriteCmd->texture), true);
+            if (spriteCmd->textureRect.has_value()) {
+                _sprite.setTextureRect(*spriteCmd->textureRect);
+            }
+            _sprite.setPosition(spriteCmd->position);
+            _sprite.setRotation(spriteCmd->rotation);
+            _sprite.setScale(spriteCmd->scale);
+            _window.draw(_sprite);
+            target.draw(_sprite);
+        } else if (textCmd) {
+            _text.setFont(resources.getFont(textCmd->font));
+            _text.setPosition(textCmd->position);
+            _text.setString(textCmd->str);
+            _text.setCharacterSize(textCmd->size);
+            _window.draw(_text);
+            target.draw(_text);
+        }
     }
     if (_colorblind.isActive())
         _colorblind.present(_window);

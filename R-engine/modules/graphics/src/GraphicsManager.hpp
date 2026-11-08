@@ -29,12 +29,41 @@ namespace rengine {
 
     struct DrawCommand
     {
+        virtual ~DrawCommand() = default;
+        int zIndex = 0;
+    };
+
+    struct SpriteDrawCommand : public DrawCommand
+    {
+        SpriteDrawCommand(TextureId texture, std::optional<sf::IntRect> rect, sf::Vector2f pos,
+                          sf::Angle rotation, sf::Vector2f scale) :
+            texture(texture),
+            textureRect(rect),
+            position(pos),
+            rotation(rotation),
+            scale(scale)
+        {}
+
         TextureId texture;
         std::optional<sf::IntRect> textureRect;
         sf::Vector2f position;
         sf::Angle rotation = sf::radians(0.f);
         sf::Vector2f scale{1.f, 1.f};
-        int zIndex = 0;
+    };
+
+    struct TextDrawCommand : public DrawCommand
+    {
+        TextDrawCommand(FontId font, std::string str, sf::Vector2f pos, int size) :
+            font(font),
+            str(std::move(str)),
+            position(pos),
+            size(size)
+        {}
+
+        FontId font;
+        std::string str;
+        sf::Vector2f position;
+        int size;
     };
 
     class GraphicsManager : public IModule
@@ -47,7 +76,8 @@ namespace rengine {
         void shutdown() override;
         void endFrame() override;
 
-        void draw(const DrawCommand &command);
+        void draw(const SpriteDrawCommand &command);
+        void draw(const TextDrawCommand &command);
 
         void setTitle(std::string const &title);
         void setColorblindMode(ColorBlindMode mode, bool simulate = false);
@@ -58,8 +88,10 @@ namespace rengine {
         Engine &_engine;
         WindowConfig _config;
         sf::RenderWindow _window;
-        std::vector<DrawCommand> _commandsQueue;
+        std::vector<std::unique_ptr<DrawCommand>> _commandsQueue;
         sf::Sprite _sprite;
+        sf::Font _font;
+        sf::Text _text;
         ColorBlindFilter _colorblind;
     };
 }
