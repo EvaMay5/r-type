@@ -26,7 +26,7 @@ namespace rtype {
     class PowerUpSystem : public rengine::ISystem
     {
     public:
-        static constexpr float DROP_CHANCE = 0.2f;
+        static constexpr float DROP_CHANCE = 0.05f;
         static constexpr int MAX_EXTRA_SHOTS = 2;
         static constexpr int MAX_BONUS_DAMAGE = 2;
         static constexpr float SPEED_STEP = 0.75f;
