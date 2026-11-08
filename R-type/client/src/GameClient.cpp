@@ -19,6 +19,7 @@
 #include "Movement.hpp"
 #include "NetworkIdentity.hpp"
 #include "PlayerShip.hpp"
+#include "StateAnimation.hpp"
 #include "Sprite.hpp"
 #include "Text.hpp"
 #include "Transform.hpp"
@@ -132,6 +133,210 @@ namespace {
     }
 }
 
+namespace {
+    using Clips = std::vector<std::string>;
+
+    sf::IntRect rect(int x, int y, int w, int h)
+    {
+        return {{x, y}, {w, h}};
+    }
+
+    std::shared_ptr<const Clips> clips(Clips names)
+    {
+        return std::make_shared<const Clips>(std::move(names));
+    }
+
+    // zigzag.gif: a spinning bug, 2 rows of 8 frames of 33x34.
+    rengine::AnimationSet zigzagAnimations()
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (int row = 0; row < 2; ++row)
+            for (int i = 0; i < 8; ++i)
+                frames.push_back(rect(i * 33, row * 34, 33, 34));
+        return {{"spin", rengine::AnimationClip(std::move(frames), 55)}};
+    }
+
+    // seeker.gif: an armoured eye turning on itself, 7 frames per half turn.
+    rengine::AnimationSet seekerAnimations()
+    {
+        constexpr std::array<int, 7> CENTERS = {16, 49, 82, 115, 148, 181, 214};
+        std::vector<sf::IntRect> frames;
+
+        for (int x : CENTERS)
+            frames.push_back(rect(x - 16, 0, 32, 28));
+        for (auto it = CENTERS.rbegin(); it != CENTERS.rend(); ++it)
+            frames.push_back(rect(*it - 16, 37, 32, 28));
+        return {{"spin", rengine::AnimationClip(std::move(frames), 70)}};
+    }
+
+    // walker.gif: row 0 walks (6 frames left, 6 right), row 1 aims upwards.
+    rengine::AnimationSet walkerAnimations()
+    {
+        constexpr std::array<int, 12> WALK = {1, 34, 67, 100, 133, 166,
+                                              200, 234, 267, 299, 332, 366};
+        std::vector<sf::IntRect> left;
+        std::vector<sf::IntRect> right;
+
+        for (std::size_t i = 0; i < WALK.size(); ++i)
+            (i < 6 ? left : right).push_back(rect(WALK[i], 0, 32, 28));
+        auto pose = [](int x, int y = 0, int w = 32, int h = 28) {
+            return rengine::AnimationClip({rect(x, y, w, h)}, 0);
+        };
+        return {
+            {"walkLeft", rengine::AnimationClip(std::move(left), 110)},
+            {"walkRight", rengine::AnimationClip(std::move(right), 110)},
+            {"aimLeft", pose(1)},
+            {"aimRight", pose(366)},
+            {"aimDiagonalLeft", pose(164, 30, 32, 30)},
+            {"aimDiagonalRight", pose(201, 30, 32, 30)},
+            {"aimUpLeft", pose(100, 30, 32, 30)},
+            {"aimUpRight", pose(266, 30, 32, 30)},
+        };
+    }
+
+    // walker.gif, under the walker: rockets in 16 headings (see net::ROCKET_DIRECTIONS).
+    rengine::AnimationSet rocketAnimations()
+    {
+        constexpr std::array<std::array<int, 4>, rtype::net::ROCKET_DIRECTIONS> FRAMES = {{
+            {235, 78, 15, 6},
+            {235, 86, 14, 9},
+            {221, 86, 12, 12},
+            {209, 86, 10, 13},
+            {200, 86, 7, 13},
+            {179, 86, 10, 13},
+            {165, 86, 12, 12},
+            {149, 86, 14, 9},
+            {148, 78, 15, 6},
+            {149, 67, 14, 9},
+            {165, 64, 12, 12},
+            {179, 63, 10, 13},
+            {200, 63, 7, 13},
+            {209, 63, 10, 13},
+            {221, 64, 12, 12},
+            {235, 67, 14, 9},
+        }};
+        rengine::AnimationSet set;
+
+        for (std::size_t i = 0; i < FRAMES.size(); ++i) {
+            auto const &[x, y, w, h] = FRAMES[i];
+            set.emplace(std::to_string(i), rengine::AnimationClip({rect(x, y, w, h)}, 0));
+        }
+        return set;
+    }
+
+    std::shared_ptr<const Clips> rocketClips()
+    {
+        Clips names;
+
+        for (std::size_t i = 0; i < rtype::net::ROCKET_DIRECTIONS; ++i)
+            names.push_back(std::to_string(i));
+        return clips(std::move(names));
+    }
+
+    // mine.gif: a grey shell rolling (frames 8-11) that opens on a glowing core (0-3).
+    rengine::AnimationSet mineAnimations()
+    {
+        auto frames = [](std::vector<int> const &indices) {
+            std::vector<sf::IntRect> out;
+            for (int i : indices)
+                out.push_back(rect(1 + 17 * i, 2, 16, 14));
+            return out;
+        };
+        return {
+            {"closed", rengine::AnimationClip(frames({8, 9, 10, 11}), 120)},
+            {"armed", rengine::AnimationClip(frames({1, 2, 3, 2}), 70)},
+        };
+    }
+
+    // hopper.gif: a jumping robot, left-facing poses on the left half of the sheet.
+    rengine::AnimationSet hopperAnimations()
+    {
+        auto pose = [](int x, int y) { return rengine::AnimationClip({rect(x, y, 32, 32)}, 0); };
+        return {
+            {"standLeft", pose(1, 1)},     {"crouchLeft", pose(34, 1)},
+            {"jumpLeft", pose(34, 34)},    {"standRight", pose(167, 1)},
+            {"crouchRight", pose(134, 1)}, {"jumpRight", pose(134, 34)},
+        };
+    }
+
+    // gunship.gif (r-typesheet24 mirrored to face left): a heavy ship whose maw opens and
+    // closes, 5 frames of 48x48 from right to left.
+    rengine::AnimationSet gunshipAnimations()
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (int i : {0, 1, 2, 3, 4, 3, 2, 1})
+            frames.push_back(rect(269 - 65 * i, 9, 48, 48));
+        return {{"idle", rengine::AnimationClip(std::move(frames), 110)}};
+    }
+
+    // plasma.gif: a pulsing fire ball, 4 sizes.
+    rengine::AnimationSet plasmaAnimations()
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (int x : {189, 206, 223, 240, 223, 206})
+            frames.push_back(rect(x - 7, 139, 14, 14));
+        return {{"pulse", rengine::AnimationClip(std::move(frames), 60)}};
+    }
+}
+
+void rtype::GameClient::loadEnemyVisuals()
+{
+    using net::EntityType;
+    auto &resources = _engine.getModule<rengine::ResourceManager>();
+    auto set = [](rengine::AnimationSet animations) {
+        return std::make_shared<const rengine::AnimationSet>(std::move(animations));
+    };
+    auto const walker = resources.loadTexture("walker.gif");
+
+    _visuals.emplace(EntityType::Zigzag, Visual{.texture = resources.loadTexture("zigzag.gif"),
+                                                .animations = set(zigzagAnimations()),
+                                                .clip = "spin",
+                                                .hitFlash = true});
+    _visuals.emplace(EntityType::Seeker, Visual{.texture = resources.loadTexture("seeker.gif"),
+                                                .animations = set(seekerAnimations()),
+                                                .clip = "spin",
+                                                .hitFlash = true});
+    _visuals.emplace(EntityType::Walker,
+                     Visual{.texture = walker,
+                            .animations = set(walkerAnimations()),
+                            .clip = "walkLeft",
+                            .stateClips = clips({"walkLeft", "walkRight", "aimLeft", "aimRight",
+                                                 "aimDiagonalLeft", "aimDiagonalRight",
+                                                 "aimUpLeft", "aimUpRight"}),
+                            .hitFlash = true});
+    _visuals.emplace(EntityType::Mine, Visual{.texture = resources.loadTexture("mine.gif"),
+                                              .animations = set(mineAnimations()),
+                                              .clip = "closed",
+                                              .stateClips = clips({"closed", "armed"}),
+                                              .scale = 1.5f,
+                                              .hitFlash = true});
+    _visuals.emplace(EntityType::Hopper,
+                     Visual{.texture = resources.loadTexture("hopper.gif"),
+                            .animations = set(hopperAnimations()),
+                            .clip = "standLeft",
+                            .stateClips = clips({"standLeft", "crouchLeft", "jumpLeft",
+                                                 "standRight", "crouchRight", "jumpRight"}),
+                            .hitFlash = true});
+    _visuals.emplace(EntityType::Gunship, Visual{.texture = resources.loadTexture("gunship.gif"),
+                                                 .animations = set(gunshipAnimations()),
+                                                 .clip = "idle",
+                                                 .scale = 1.5f,
+                                                 .zIndex = 1,
+                                                 .hitFlash = true});
+    _visuals.emplace(EntityType::Rocket, Visual{.texture = walker,
+                                                .animations = set(rocketAnimations()),
+                                                .clip = "0",
+                                                .stateClips = rocketClips(),
+                                                .zIndex = 2});
+    _visuals.emplace(EntityType::Plasma, Visual{.texture = resources.loadTexture("plasma.gif"),
+                                                .animations = set(plasmaAnimations()),
+                                                .clip = "pulse",
+                                                .zIndex = 2});
+}
+
 rtype::GameClient::GameClient(rengine::Engine &engine) :
     _engine(engine),
     _playerTexture(engine.getModule<rengine::ResourceManager>().loadTexture("player.gif")),
@@ -176,6 +381,7 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
         else if (e.event.code == sf::Keyboard::Key::F10)
             cycleColorblindMode();
     });
+    loadEnemyVisuals();
     requestScene(LOBBY_SCENE);
 }
 
@@ -499,9 +705,12 @@ void rtype::GameClient::applyState(std::size_t entity, Sample const &sample)
     auto &r = _engine.getRegistry();
     auto &visuals = r.getComponents<BossVisual>();
     auto &flashes = r.getComponents<HitFlash>();
+    auto &stateAnimations = r.getComponents<StateAnimation>();
 
     if (entity < visuals.size() && visuals[entity])
         visuals[entity]->state = sample.state;
+    if (entity < stateAnimations.size() && stateAnimations[entity])
+        stateAnimations[entity]->state = sample.state;
     if (entity < flashes.size() && flashes[entity])
         flashes[entity]->onHealth(sample.health);
 }
@@ -614,9 +823,22 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
             {.sound = _shootSound, .volume = big ? 45.f : 30.f, .pitch = big ? 0.45f : 0.7f});
         break;
     }
-    default:
-        r.addComponent(e, rengine::Sprite(rengine::ResourceManager::DEFAULT_TEXTURE));
+    default: {
+        auto const visual = _visuals.find(type);
+        if (visual == _visuals.end()) {
+            r.addComponent(e, rengine::Sprite(rengine::ResourceManager::DEFAULT_TEXTURE));
+            break;
+        }
+        Visual const &v = visual->second;
+        r.getComponents<rengine::Transform>()[e]->scale = {v.scale, v.scale};
+        r.addComponent(e, rengine::Sprite(v.texture, v.zIndex));
+        r.addComponent(e, rengine::Animation(v.animations, v.clip));
+        if (v.stateClips)
+            r.addComponent(e, StateAnimation{.clips = v.stateClips});
+        if (v.hitFlash)
+            r.addComponent(e, HitFlash{});
         break;
+    }
     }
     return e;
 }

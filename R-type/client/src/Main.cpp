@@ -27,6 +27,7 @@
 #include "RemoteInterpolationSystem.hpp"
 #include "ShipAnimationSystem.hpp"
 #include "BossAnimationSystem.hpp"
+#include "StateAnimationSystem.hpp"
 #include "HitFlashSystem.hpp"
 #include "LobbySystem.hpp"
 
@@ -57,6 +58,7 @@ int main(int ac, char **av)
     r.registerComponent<rtype::PlayerShip>();
     r.registerComponent<rtype::BossVisual>();
     r.registerComponent<rtype::HitFlash>();
+    r.registerComponent<rtype::StateAnimation>();
 
     if (!network.connect(host, port))
         return 84;
@@ -73,6 +75,7 @@ int main(int ac, char **av)
     engine.registerSystem(std::make_unique<rtype::LobbySystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
     engine.registerSystem(std::make_unique<rtype::BossAnimationSystem>());
+    engine.registerSystem(std::make_unique<rtype::StateAnimationSystem>());
     engine.registerSystem(std::make_unique<rtype::HitFlashSystem>());
 
     engine.getEventBus().subscribe<rengine::EngineStopping>([&](rengine::EngineStopping const &) {

@@ -1,0 +1,23 @@
+{
+  "components": {
+    "NetworkIdentity": {
+      "type": "Hopper"
+    },
+    "Transform": {},
+    "Velocity": {},
+    "HitBox": {
+      "size": [
+        22,
+        24
+      ],
+      "offset": [
+        5,
+        6
+      ]
+    },
+    "Damages": 3,
+    "Life": 3,
+    "Team": 2,
+    "Script": "hopper"
+  }
+}
