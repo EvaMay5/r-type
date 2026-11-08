@@ -39,7 +39,8 @@ namespace rtype::charge {
 
     constexpr std::uint8_t levelFor(unsigned int ticks)
     {
-        return static_cast<std::uint8_t>(std::min<unsigned int>(ticks / TICKS_PER_LEVEL, MAX_LEVEL));
+        return static_cast<std::uint8_t>(
+            std::min<unsigned int>(ticks / TICKS_PER_LEVEL, MAX_LEVEL));
     }
 
     constexpr BeamSpec const &beam(std::uint8_t level)

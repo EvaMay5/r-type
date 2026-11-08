@@ -162,9 +162,9 @@ namespace {
             auto const &row = rows[level - 1];
             auto const &spec = rtype::charge::beam(level);
             sf::Vector2i const size{static_cast<int>(spec.width), static_cast<int>(spec.height)};
-            set.emplace(rtype::ChargeVisualSystem::beamClip(level),
-                        rengine::AnimationClip({{{row.x1, row.y}, size}, {{row.x2, row.y}, size}},
-                                               80));
+            set.emplace(
+                rtype::ChargeVisualSystem::beamClip(level),
+                rengine::AnimationClip({{{row.x1, row.y}, size}, {{row.x2, row.y}, size}}, 80));
         }
         return set;
     }
@@ -205,7 +205,8 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _orbAnimations(std::make_shared<const rengine::AnimationSet>(orbAnimations())),
     _spinnerAnimations(std::make_shared<const rengine::AnimationSet>(spinnerAnimations())),
     _explosionAnimations(std::make_shared<const rengine::AnimationSet>(explosionAnimations())),
-    _bigExplosionAnimations(std::make_shared<const rengine::AnimationSet>(bigExplosionAnimations())),
+    _bigExplosionAnimations(
+        std::make_shared<const rengine::AnimationSet>(bigExplosionAnimations())),
     _chargeGlowAnimations(std::make_shared<const rengine::AnimationSet>(chargeGlowClips())),
     _beamAnimations(std::make_shared<const rengine::AnimationSet>(beamAnimations()))
 {
@@ -477,7 +478,8 @@ void rtype::GameClient::predict(std::uint32_t sequence, std::uint8_t keys)
     _predicted = applyMove(_predicted, keys, area());
     moveEntity(*_localShip, _predicted);
     // Charge is shown from local input so the glow reacts without waiting for the server.
-    _localChargeTicks = (keys & net::Shoot) ? std::min(_localChargeTicks + 1, charge::FULL_TICKS) : 0;
+    _localChargeTicks =
+        (keys & net::Shoot) ? std::min(_localChargeTicks + 1, charge::FULL_TICKS) : 0;
     setChargeLevel(*_localShip, charge::levelFor(_localChargeTicks));
 }
 
