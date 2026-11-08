@@ -54,14 +54,18 @@ namespace rengine {
         void bindComponent(std::string const &name)
         {
             Registry &r = _engine.getRegistry();
-            _lua.set_function("Get" + name, [&r](std::size_t e) -> sol::optional<C &> {
+            // reference_wrapper, not C &: sol pushes an optional's value by copy, which would
+            // make every write from a script land on a temporary.
+            _lua.set_function("Get" + name,
+                              [&r](std::size_t e) -> sol::optional<std::reference_wrapper<C>> {
                 auto &array = r.getComponents<C>();
                 if (e < array.size() && array[e])
-                    return *array[e];
+                    return std::ref(*array[e]);
                 return sol::nullopt;
             });
-            _lua.set_function("Add" + name, [&r](std::size_t e, C const &component) -> C & {
-                return *r.addComponent(r.entityFromIndex(e), C(component));
+            _lua.set_function("Add" + name,
+                              [&r](std::size_t e, C const &component) -> std::reference_wrapper<C> {
+                return std::ref(*r.addComponent(r.entityFromIndex(e), C(component)));
             });
             _lua.set_function("Remove" + name,
                               [&r](std::size_t e) { r.removeComponent<C>(r.entityFromIndex(e)); });
