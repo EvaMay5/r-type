@@ -95,6 +95,7 @@ namespace rtype {
         void spawnExplosion(rengine::Vector2f center, bool big);
         void onDeath(std::size_t entity);
         void explodeBoss(std::size_t entity);
+        void explodeGunship(std::size_t entity);
     };
 }
 
