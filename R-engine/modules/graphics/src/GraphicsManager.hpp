@@ -12,6 +12,8 @@
 #include <SFML/Graphics.hpp>
 #include "IModule.hpp"
 #include "ResourceId.hpp"
+#include "ColorBlindMode.hpp"
+#include "ColorBlindFilter.hpp"
 
 namespace rengine {
     class Engine;
@@ -22,6 +24,7 @@ namespace rengine {
         unsigned int width = 1280;
         unsigned int height = 720;
         bool vsync = false;
+        ColorBlindMode colorblind = ColorBlindMode::None;
     };
 
     struct DrawCommand
@@ -47,6 +50,8 @@ namespace rengine {
         void draw(const DrawCommand &command);
 
         void setTitle(std::string const &title);
+        void setColorblindMode(ColorBlindMode mode, bool simulate = false);
+        ColorBlindMode getColorblindMode() const;
         sf::RenderWindow &window() { return _window; }
 
     private:
@@ -55,6 +60,7 @@ namespace rengine {
         sf::RenderWindow _window;
         std::vector<DrawCommand> _commandsQueue;
         sf::Sprite _sprite;
+        ColorBlindFilter _colorblind;
     };
 }
 
