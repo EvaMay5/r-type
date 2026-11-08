@@ -8,6 +8,7 @@
 #ifndef SNAPSHOTSYSTEM_HPP_
 #define SNAPSHOTSYSTEM_HPP_
 
+#include <algorithm>
 #include <iostream>
 #include "ISystem.hpp"
 #include "Engine.hpp"
@@ -15,6 +16,7 @@
 #include "NetworkIdentity.hpp"
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
+#include "SceneManager.hpp"
 #include "Transform.hpp"
 
 namespace rtype {
@@ -33,9 +35,11 @@ namespace rtype {
             auto const &inputs = e.getRegistry().getComponents<PlayerInput>();
             net::SnapshotPacket snapshot{.tick = _tick++, .ackInput = 0, .entities = {}};
 
-            if (!_server.isPlaying())
+            if (!_server.isPlaying() || e.getModule<rengine::SceneManager>().pending())
                 return;
-            for (std::size_t i = 0; i < ids.size() && i < transforms.size(); ++i) {
+            std::size_t const count =
+                _server.isWorldHidden() ? 0 : std::min(ids.size(), transforms.size());
+            for (std::size_t i = 0; i < count; ++i) {
                 if (!ids[i] || !transforms[i])
                     continue;
                 snapshot.entities.push_back(net::EntityState{
