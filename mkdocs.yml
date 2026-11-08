@@ -16,6 +16,7 @@ nav:
       - Scenes: scenes.md
       - Scripting: scripting.md
       - Accessibility: accessibility.md
+  - Block Break: block-break.md
   - Network:
       - Networking: network.md
       - Protocol (RFC): protocol.md

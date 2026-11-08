@@ -1,0 +1,65 @@
+{
+  "entities": [
+    {
+      "prefab": "background"
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 0,
+          "y": 200
+        },
+        "Text": {
+          "text": "BLOCK BREAK",
+          "font": "fonts/r-type.otf",
+          "size": 72,
+          "z": 10
+        },
+        "Centered": {}
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 0,
+          "y": 380
+        },
+        "Text": {
+          "text": "PRESS SPACE TO START",
+          "font": "fonts/r-type.otf",
+          "size": 32,
+          "z": 10
+        },
+        "Centered": {}
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 0,
+          "y": 560
+        },
+        "Text": {
+          "text": "ARROWS OR Q D  MOVE     SPACE  LAUNCH     ESC  QUIT",
+          "font": "fonts/r-type.otf",
+          "size": 20,
+          "z": 10
+        },
+        "Centered": {}
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "newGame"
+    },
+    {
+      "type": "waitKey",
+      "key": "Space",
+      "emit": "start"
+    }
+  ],
+  "transitions": {
+    "start": "level1"
+  }
+}

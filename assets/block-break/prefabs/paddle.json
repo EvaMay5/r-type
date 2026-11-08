@@ -1,0 +1,10 @@
+{
+  "components": {
+    "Transform": { "x": 560, "y": 650 },
+    "Velocity": {},
+    "Sprite": { "texture": "block-break/paddle.png", "z": 2 },
+    "HitBox": { "size": [160, 24] },
+    "KeepInWindow": {},
+    "Paddle": { "speed": 12 }
+  }
+}
