@@ -23,6 +23,7 @@
 #include "Projectile.hpp"
 #include "Lifetime.hpp"
 #include "NetState.hpp"
+#include "Charge.hpp"
 #include "DeathEvent.hpp"
 #include "NetworkManager.hpp"
 #include "SceneManager.hpp"
@@ -168,6 +169,26 @@ std::size_t rtype::GameServer::spawnMissile(float x, float y)
     r.addComponent(missile, rengine::Team(PLAYER_TEAM));
     r.addComponent(missile, rengine::KillWhenOutOfWindow());
     r.addComponent(missile, rengine::Projectile());
+    _engine.getModule<rengine::SceneManager>().track(missile);
+    return missile;
+}
+
+std::size_t rtype::GameServer::spawnChargedMissile(float x, float y, std::uint8_t level)
+{
+    auto &r = _engine.getRegistry();
+    auto const &spec = charge::beam(level);
+    rengine::entity_t missile =
+        spawnReplicated(static_cast<std::uint8_t>(net::EntityType::ChargedMissile));
+
+    r.addComponent(missile, rengine::Transform(x, y - spec.height / 2.f));
+    r.addComponent(missile, rengine::Velocity(charge::BEAM_SPEED, 0));
+    r.addComponent(missile, rengine::HitBox(spec.width, spec.height));
+    r.addComponent(missile, rengine::Damages(spec.damage));
+    r.addComponent(missile, rengine::Life(1));
+    r.addComponent(missile, rengine::Team(PLAYER_TEAM));
+    r.addComponent(missile, rengine::KillWhenOutOfWindow());
+    r.addComponent(missile, rengine::Projectile());
+    r.addComponent(missile, NetState{.value = level});
     _engine.getModule<rengine::SceneManager>().track(missile);
     return missile;
 }

@@ -19,3 +19,5 @@ vcpkg_installed
 
 __pycache__/
 site/
+
+assets/tmp

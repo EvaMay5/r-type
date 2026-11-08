@@ -20,6 +20,7 @@ namespace rtype {
 
         std::uint8_t keys = 0;
         bool shootPressed = false;
+        unsigned int chargeTicks = 0;
         float speed = SHIP_SPEED;
         std::deque<std::pair<std::uint32_t, std::uint8_t>> queue;
         std::uint32_t lastApplied = 0;

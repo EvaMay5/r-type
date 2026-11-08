@@ -14,6 +14,9 @@
 #include <unordered_set>
 #include "GameClient.hpp"
 #include "BossVisual.hpp"
+#include "Charge.hpp"
+#include "ChargeVisual.hpp"
+#include "ChargeVisualSystem.hpp"
 #include "HitFlash.hpp"
 #include "Interpolation.hpp"
 #include "Movement.hpp"
@@ -130,6 +133,41 @@ namespace {
             frames.emplace_back(sf::Vector2i{1 + 65 * i, 99}, sf::Vector2i{64, 64});
         return {{"blast", rengine::AnimationClip(std::move(frames), 55, false)}};
     }
+
+    // charge.gif: particles converging into the ship's nose, 8 frames of 33x32.
+    rengine::AnimationSet chargeGlowClips()
+    {
+        return {{"charge", rengine::AnimationClip(0, 51, 33, 32, 8, 50)}};
+    }
+
+    // charge.gif: one 2-frame right-facing beam per charge level, growing with the level.
+    rengine::AnimationSet beamAnimations()
+    {
+        struct Row
+        {
+            int y;
+            int x1;
+            int x2;
+        };
+        constexpr std::array<Row, rtype::charge::MAX_LEVEL> rows = {{
+            {103, 232, 249},
+            {120, 200, 233},
+            {136, 168, 217},
+            {154, 136, 201},
+            {170, 104, 185},
+        }};
+        rengine::AnimationSet set;
+
+        for (std::uint8_t level = 1; level <= rtype::charge::MAX_LEVEL; ++level) {
+            auto const &row = rows[level - 1];
+            auto const &spec = rtype::charge::beam(level);
+            sf::Vector2i const size{static_cast<int>(spec.width), static_cast<int>(spec.height)};
+            set.emplace(rtype::ChargeVisualSystem::beamClip(level),
+                        rengine::AnimationClip({{{row.x1, row.y}, size}, {{row.x2, row.y}, size}},
+                                               80));
+        }
+        return set;
+    }
 }
 
 rtype::GameClient::GameClient(rengine::Engine &engine) :
@@ -143,6 +181,7 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _bioBossTexture(engine.getModule<rengine::ResourceManager>().loadTexture("bio_boss.gif")),
     _explosionTexture(engine.getModule<rengine::ResourceManager>().loadTexture("explosions.gif")),
     _effectsTexture(engine.getModule<rengine::ResourceManager>().loadTexture("effects.gif")),
+    _chargeTexture(engine.getModule<rengine::ResourceManager>().loadTexture("charge.gif")),
     _shootSound(engine.getModule<rengine::ResourceManager>().loadSound("CMN.BD_00013.wav")),
     _font(engine.getModule<rengine::ResourceManager>().loadFont("fonts/r-type.otf")),
     _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
@@ -166,7 +205,9 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _orbAnimations(std::make_shared<const rengine::AnimationSet>(orbAnimations())),
     _spinnerAnimations(std::make_shared<const rengine::AnimationSet>(spinnerAnimations())),
     _explosionAnimations(std::make_shared<const rengine::AnimationSet>(explosionAnimations())),
-    _bigExplosionAnimations(std::make_shared<const rengine::AnimationSet>(bigExplosionAnimations()))
+    _bigExplosionAnimations(std::make_shared<const rengine::AnimationSet>(bigExplosionAnimations())),
+    _chargeGlowAnimations(std::make_shared<const rengine::AnimationSet>(chargeGlowClips())),
+    _beamAnimations(std::make_shared<const rengine::AnimationSet>(beamAnimations()))
 {
     _engine.getEventBus().subscribe<rengine::OnKeyPressed>([this](rengine::OnKeyPressed const &e) {
         if (e.event.code == sf::Keyboard::Key::Enter)
@@ -261,6 +302,7 @@ void rtype::GameClient::resetWorld()
     updateBossBar(std::nullopt);
     _localShip.reset();
     _pendingInputs.clear();
+    _localChargeTicks = 0;
     _remotes.clear();
     _renderTime.reset();
     _localNetId.reset();
@@ -434,6 +476,9 @@ void rtype::GameClient::predict(std::uint32_t sequence, std::uint8_t keys)
         _pendingInputs.pop_front();
     _predicted = applyMove(_predicted, keys, area());
     moveEntity(*_localShip, _predicted);
+    // Charge is shown from local input so the glow reacts without waiting for the server.
+    _localChargeTicks = (keys & net::Shoot) ? std::min(_localChargeTicks + 1, charge::FULL_TICKS) : 0;
+    setChargeLevel(*_localShip, charge::levelFor(_localChargeTicks));
 }
 
 void rtype::GameClient::reconcile(rengine::Vector2f server, std::uint32_t ackInput)
@@ -504,6 +549,15 @@ void rtype::GameClient::applyState(std::size_t entity, Sample const &sample)
         visuals[entity]->state = sample.state;
     if (entity < flashes.size() && flashes[entity])
         flashes[entity]->onHealth(sample.health);
+    setChargeLevel(entity, sample.state);
+}
+
+void rtype::GameClient::setChargeLevel(std::size_t entity, std::uint8_t level)
+{
+    auto &levels = _engine.getRegistry().getComponents<ChargeLevel>();
+
+    if (entity < levels.size() && levels[entity])
+        levels[entity]->level = level;
 }
 
 void rtype::GameClient::updateBossBar(std::optional<std::uint8_t> health)
@@ -563,6 +617,7 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
         r.addComponent(e, rengine::Sprite(_playerTexture));
         r.addComponent(e, rengine::Animation(_shipAnimations, "idle"));
         r.addComponent(e, PlayerShip{});
+        r.addComponent(e, ChargeLevel{});
         break;
     case net::EntityType::Enemy:
         r.addComponent(e, rengine::Sprite(_enemyTexture));
@@ -573,6 +628,13 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
         r.addComponent(e, rengine::Sprite(_missileTexture));
         _engine.getModule<rengine::SoundManager>().play(
             {.sound = _shootSound, .volume = 20.f, .pitch = 1.2f});
+        break;
+    case net::EntityType::ChargedMissile:
+        r.addComponent(e, rengine::Sprite(_chargeTexture, 3));
+        r.addComponent(e, rengine::Animation(_beamAnimations, ChargeVisualSystem::beamClip(1)));
+        r.addComponent(e, ChargeLevel{});
+        _engine.getModule<rengine::SoundManager>().play(
+            {.sound = _shootSound, .volume = 40.f, .pitch = 0.75f});
         break;
     case net::EntityType::EnemyMissile:
         r.addComponent(e, rengine::Sprite(_missileTexture));
