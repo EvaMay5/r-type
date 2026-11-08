@@ -23,16 +23,11 @@ namespace rtype {
         using Endpoint = asio::ip::udp::endpoint;
         using Clock = std::chrono::steady_clock;
         static constexpr auto CLIENT_TIMEOUT = std::chrono::seconds(5);
-        static constexpr std::size_t PLAYER_TEAM = 1;
-        static constexpr std::size_t ENEMY_TEAM = 2;
 
         struct Client
         {
             Endpoint endpoint;
             std::uint32_t id;
-            bool inGame = false;
-            std::uint32_t shipNetId = 0;
-            std::optional<std::size_t> ship;
             std::optional<std::uint32_t> lastSequence;
             Clock::time_point lastSeen;
         };
@@ -49,28 +44,13 @@ namespace rtype {
         void sendTo(Endpoint const &endpoint, std::span<const std::uint8_t> data);
         void broadcast(std::span<const std::uint8_t> data);
 
-        bool isPlaying() const { return _playing; }
-        void startPlaying(Client &client, std::size_t slot);
-        void stopPlaying();
-
-        std::optional<std::size_t> spawnShip(std::size_t slot);
-        std::size_t spawnMissile(float x, float y);
-        std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
-        std::vector<rengine::Vector2f> playerPositions();
-        void destroy(std::size_t entity);
-        std::uint32_t allocateNetId() { return _nextNetId++; }
-
         rengine::Engine const &getEngine() const { return _engine; };
         rengine::Engine &getEngine() { return _engine; };
 
     private:
         rengine::Engine &_engine;
         std::vector<Client> _clients;
-        std::uint32_t _nextNetId = 1;
         std::uint32_t _nextClientId = 1;
-        bool _playing = false;
-
-        rengine::entity_t spawnReplicated(std::uint8_t type);
     };
 }
 

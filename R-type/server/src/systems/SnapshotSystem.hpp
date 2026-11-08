@@ -16,13 +16,14 @@
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
 #include "Transform.hpp"
+#include "World.hpp"
 
 namespace rtype {
     class SnapshotSystem : public rengine::ISystem
     {
     public:
-        SnapshotSystem(GameServer &server) :
-            _server(server)
+        SnapshotSystem(World &world) :
+            _world(world)
         {}
         ~SnapshotSystem() = default;
 
@@ -33,7 +34,7 @@ namespace rtype {
             auto const &inputs = e.getRegistry().getComponents<PlayerInput>();
             net::SnapshotPacket snapshot{.tick = _tick++, .ackInput = 0, .entities = {}};
 
-            if (!_server.isPlaying())
+            if (!_world.isPlaying())
                 return;
             for (std::size_t i = 0; i < ids.size() && i < transforms.size(); ++i) {
                 if (!ids[i] || !transforms[i])
@@ -50,18 +51,19 @@ namespace rtype {
                           << " entities" << std::endl;
                 _warned = true;
             }
-            for (auto const &client : _server.clients()) {
-                if (!client.inGame)
+            for (auto const &player : _world.players()) {
+                auto const *client = _world.server().findClient(player.clientId);
+                if (!client)
                     continue;
-                auto const ship = client.ship;
+                auto const ship = player.ship;
                 snapshot.ackInput =
                     ship && *ship < inputs.size() && inputs[*ship] ? inputs[*ship]->lastApplied : 0;
-                _server.sendTo(client.endpoint, net::encode(snapshot));
+                _world.server().sendTo(client->endpoint, net::encode(snapshot));
             }
         }
 
     private:
-        GameServer &_server;
+        World &_world;
         std::uint32_t _tick = 0;
         bool _warned = false;
     };

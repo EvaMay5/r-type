@@ -11,7 +11,7 @@
 #include <vector>
 #include "ISystem.hpp"
 #include "Engine.hpp"
-#include "GameServer.hpp"
+#include "World.hpp"
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
 #include "Transform.hpp"
@@ -24,8 +24,8 @@ namespace rtype {
         static constexpr float MISSILE_OFFSET_X = 33.f;
         static constexpr float MISSILE_OFFSET_Y = 8.f;
 
-        PlayerControlSystem(GameServer &server) :
-            _server(server)
+        PlayerControlSystem(World &world) :
+            _world(world)
         {}
         ~PlayerControlSystem() = default;
 
@@ -66,11 +66,11 @@ namespace rtype {
                 input->shootPressed = false;
             }
             for (auto const &pos : shots)
-                _server.spawnMissile(pos.x + MISSILE_OFFSET_X, pos.y + MISSILE_OFFSET_Y);
+                _world.spawnMissile(pos.x + MISSILE_OFFSET_X, pos.y + MISSILE_OFFSET_Y);
         }
 
     private:
-        GameServer &_server;
+        World &_world;
     };
 }
 

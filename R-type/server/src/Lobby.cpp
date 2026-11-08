@@ -7,23 +7,12 @@
 
 #include <algorithm>
 #include <iostream>
+#include <exception>
 #include "Lobby.hpp"
-#include "SceneChanged.hpp"
 
 rtype::Lobby::Lobby(GameServer &server) :
     _server(server)
-{
-    _server.getEngine().getEventBus().subscribe<rengine::SceneChanged>(
-        [this](rengine::SceneChanged const &) {
-            for (auto const &room : _rooms)
-                sendState(room);
-        });
-}
-
-rengine::SceneManager &rtype::Lobby::scenes()
-{
-    return _server.getEngine().getModule<rengine::SceneManager>();
-}
+{}
 
 void rtype::Lobby::sendRoomList(GameServer::Client const &client)
 {
@@ -49,12 +38,19 @@ void rtype::Lobby::createRoom(GameServer::Client &client, net::RoomCreatePacket 
     if (_rooms.size() >= MAX_HOSTED_ROOMS)
         return sendError(client, net::RoomErrorCode::TooManyRooms);
 
-    Room &room = _rooms.emplace_back(Room{.id = _nextRoomId++,
+    std::uint16_t const id = allocateRoomId();
+    std::unique_ptr<World> world;
+    try {
+        world = std::make_unique<World>(_server, *this, id);
+    } catch (std::exception const &e) {
+        std::cerr << "[Lobby] cannot create room " << id << ": " << e.what() << std::endl;
+        return sendError(client, net::RoomErrorCode::TooManyRooms);
+    }
+    Room &room = _rooms.emplace_back(Room{.id = id,
                                           .maxPlayers = request.maxPlayers,
                                           .ownerClientId = client.id,
-                                          .members = {}});
-    if (_nextRoomId == 0)
-        _nextRoomId = 1;
+                                          .members = {},
+                                          .world = std::move(world)});
     std::cout << "[Lobby] client " << client.id << " created room " << room.id << std::endl;
     addMember(room, client);
 }
@@ -99,6 +95,12 @@ void rtype::Lobby::setReady(GameServer::Client &client, bool ready)
         sendState(*room);
 }
 
+void rtype::Lobby::pushInput(GameServer::Client const &client, net::InputPacket const &input)
+{
+    if (Room *room = roomOf(client.id); room && room->phase == net::RoomPhase::InGame)
+        room->world->pushInput(client.id, input);
+}
+
 void rtype::Lobby::update()
 {
     for (auto &room : _rooms) {
@@ -114,6 +116,8 @@ void rtype::Lobby::update()
             std::cout << "[Lobby] room " << room.id << " deleted (empty)" << std::endl;
         return room.members.empty();
     });
+    for (std::size_t i = 0; i < _rooms.size(); ++i)
+        _rooms[i].world->step();
 
     auto const now = GameServer::Clock::now();
     if (now < _nextBroadcast)
@@ -128,6 +132,13 @@ rtype::Lobby::Room *rtype::Lobby::findRoom(std::uint16_t id)
     auto it =
         std::find_if(_rooms.begin(), _rooms.end(), [id](Room const &r) { return r.id == id; });
     return it == _rooms.end() ? nullptr : &*it;
+}
+
+std::uint16_t rtype::Lobby::allocateRoomId()
+{
+    while (_nextRoomId == 0 || findRoom(_nextRoomId))
+        ++_nextRoomId;
+    return _nextRoomId++;
 }
 
 rtype::Lobby::Room *rtype::Lobby::roomOf(std::uint32_t clientId)
@@ -159,20 +170,10 @@ void rtype::Lobby::removeMember(Room &room, std::uint32_t clientId)
     if (it == room.members.end())
         return;
     room.members.erase(it);
-    if (auto *client = _server.findClient(clientId)) {
-        if (client->ship)
-            _server.destroy(*client->ship);
-        client->inGame = false;
-        client->shipNetId = 0;
-    }
+    room.world->removePlayer(clientId);
     std::cout << "[Lobby] client " << clientId << " left room " << room.id << std::endl;
-    if (room.members.empty()) {
-        if (room.phase == net::RoomPhase::InGame) {
-            _server.stopPlaying();
-            scenes().changeScene(LOBBY_SCENE);
-        }
+    if (room.members.empty())
         return;
-    }
     if (room.ownerClientId == clientId) {
         room.ownerClientId = std::min_element(room.members.begin(), room.members.end(),
                                               [](Member const &a, Member const &b) {
@@ -188,25 +189,30 @@ void rtype::Lobby::removeMember(Room &room, std::uint32_t clientId)
 
 void rtype::Lobby::startGame(Room &room)
 {
+    std::vector<std::pair<std::uint32_t, std::uint8_t>> players;
+
     for (auto const &m : room.members)
-        if (auto *client = _server.findClient(m.clientId))
-            _server.startPlaying(*client, m.slot);
+        players.emplace_back(m.clientId, m.slot);
+    room.world->start(players);
     room.phase = net::RoomPhase::InGame;
     std::cout << "[Lobby] room " << room.id << ": game started" << std::endl;
-    scenes().emit(START_OUTCOME);
     sendState(room);
 }
 
-void rtype::Lobby::endAllGames()
+void rtype::Lobby::onSceneChanged(std::uint16_t roomId)
 {
-    for (auto &room : _rooms)
-        if (room.phase == net::RoomPhase::InGame)
-            endGame(room);
+    if (Room *room = findRoom(roomId))
+        sendState(*room);
 }
 
-void rtype::Lobby::endGame(Room &room)
+void rtype::Lobby::endGame(std::uint16_t roomId)
 {
-    _server.stopPlaying();
+    Room *found = findRoom(roomId);
+
+    if (!found || found->phase != net::RoomPhase::InGame)
+        return;
+    Room &room = *found;
+    room.world->stop();
     room.phase = net::RoomPhase::Waiting;
     for (auto &m : room.members)
         m.ready = false;
@@ -221,14 +227,13 @@ void rtype::Lobby::sendState(Room const &room)
                                .maxPlayers = room.maxPlayers,
                                .phase = room.phase,
                                .members = {},
-                               .scene = scenes().current().value_or("")};
+                               .scene = room.world->scene()};
 
     for (auto const &m : room.members) {
-        auto const *client = _server.findClient(m.clientId);
         state.members.push_back({.clientId = m.clientId,
                                  .slot = m.slot,
                                  .ready = m.ready,
-                                 .shipNetId = client ? client->shipNetId : 0});
+                                 .shipNetId = room.world->shipNetId(m.clientId)});
     }
     auto const data = net::encode(state);
     for (auto const &m : room.members)

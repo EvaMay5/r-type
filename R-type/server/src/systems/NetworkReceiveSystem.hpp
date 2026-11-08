@@ -14,7 +14,6 @@
 #include "GameServer.hpp"
 #include "Lobby.hpp"
 #include "NetworkManager.hpp"
-#include "PlayerInput.hpp"
 #include "Protocol.hpp"
 
 namespace rtype {
@@ -43,7 +42,7 @@ namespace rtype {
                 if (!client)
                     continue;
                 client->lastSeen = GameServer::Clock::now();
-                onPacket(e, *client, *type, packet->data);
+                onPacket(*client, *type, packet->data);
             }
             _server.removeTimedOutClients();
         }
@@ -52,12 +51,12 @@ namespace rtype {
         GameServer &_server;
         Lobby &_lobby;
 
-        void onPacket(rengine::Engine &e, GameServer::Client &client, net::PacketType type,
+        void onPacket(GameServer::Client &client, net::PacketType type,
                       std::span<const std::uint8_t> data)
         {
             switch (type) {
             case net::PacketType::Input:
-                onInput(e, client.endpoint, data);
+                onInput(client, data);
                 break;
             case net::PacketType::Disconnect:
                 _lobby.leaveRoom(client);
@@ -99,27 +98,16 @@ namespace rtype {
             _server.sendTo(sender, net::encode(net::WelcomePacket{client->id}));
         }
 
-        void onInput(rengine::Engine &e, GameServer::Endpoint const &sender,
-                     std::span<const std::uint8_t> data)
+        void onInput(GameServer::Client &client, std::span<const std::uint8_t> data)
         {
-            auto *client = _server.findClient(sender);
             auto input = net::decodeInput(data);
-            if (!client || !input)
+            if (!input)
                 return;
-            if (client->lastSequence &&
-                static_cast<std::int32_t>(input->sequence - *client->lastSequence) <= 0)
+            if (client.lastSequence &&
+                static_cast<std::int32_t>(input->sequence - *client.lastSequence) <= 0)
                 return;
-            client->lastSequence = input->sequence;
-            client->lastSeen = GameServer::Clock::now();
-            if (!client->ship)
-                return;
-            auto &inputs = e.getRegistry().getComponents<PlayerInput>();
-            if (*client->ship >= inputs.size() || !inputs[*client->ship])
-                return;
-            auto &state = *inputs[*client->ship];
-            state.queue.emplace_back(input->sequence, input->keys);
-            while (state.queue.size() > PlayerInput::MAX_QUEUED)
-                state.queue.pop_front();
+            client.lastSequence = input->sequence;
+            _lobby.pushInput(client, *input);
         }
     };
 }

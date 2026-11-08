@@ -5,18 +5,17 @@
 ** main
 */
 
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
 #include "Engine.hpp"
 #include "NetworkManager.hpp"
-#include "ScriptManager.hpp"
 #include "GameServer.hpp"
 #include "Lobby.hpp"
 #include "Protocol.hpp"
-#include "SceneManager.hpp"
-#include "ServerSceneBindings.hpp"
 #include "ServerSystems.hpp"
+#include "World.hpp"
 
 int main(int ac, char **av)
 {
@@ -42,33 +41,20 @@ int main(int ac, char **av)
         .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
     });
     auto &network = engine.addModule<rengine::NetworkManager>();
-    auto &scripts = engine.addModule<rengine::ScriptManager>("assets/scripts");
-    auto &scenes =
-        engine.addModule<rengine::SceneManager>("assets/scenes/server", "assets/prefabs/server");
 
     if (!network.host(port))
         return 84;
     std::cout << "[Server] listening on UDP port " << port << std::endl;
 
     rtype::GameServer server(engine);
-    scripts.lua().set_function("SpawnEnemyMissile",
-                               [&server](float x, float y, float vx, float vy) {
-                                   return server.spawnEnemyMissile(x, y, vx, vy);
-                               });
-    scripts.lua().set_function(
-        "Instantiate", [&scenes](std::string const &prefab, float x, float y) {
-            auto const entity = scenes.instantiate(prefab, {{"Transform", {{"x", x}, {"y", y}}}});
-            return entity ? sol::optional<std::size_t>(*entity) : sol::nullopt;
-        });
-    scripts.lua().set_function("GetPlayerPositions",
-                               [&server] { return sol::as_table(server.playerPositions()); });
-    for (std::string const name : {"enemy", "boss"})
-        if (!scripts.loadScript(name, name + ".lua"))
-            return 84;
     rtype::Lobby lobby(server);
+    try {
+        rtype::World check(server, lobby, 0);
+    } catch (std::exception const &e) {
+        std::cerr << "[Server] " << e.what() << std::endl;
+        return 84;
+    }
     rtype::registerServerSystems(engine, server, lobby);
-    rtype::registerServerSceneBindings(scenes, server, lobby);
-    scenes.changeScene(rtype::Lobby::LOBBY_SCENE);
     engine.run();
     return 0;
 }
