@@ -41,6 +41,8 @@ namespace {
     constexpr float MENU_TOP = 170.f;
     constexpr float MENU_ROW_HEIGHT = 26.f;
     constexpr float STATUS_Y = 415.f;
+    constexpr float LEVEL_Y = 105.f;
+    constexpr float LEVEL_HINT_Y = 160.f;
     constexpr int BOSS_W = 260;
     constexpr int BOSS_H = 140;
     constexpr float BOSS_SCALE = 0.75f;
@@ -474,6 +476,8 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     for (std::size_t i = 0; i < MENU_ROWS; ++i)
         _menuRows.push_back(spawnText(MENU_TOP + i * MENU_ROW_HEIGHT, 18));
     _statusRow = spawnText(STATUS_Y, 12);
+    _levelRow = spawnText(LEVEL_Y, 40);
+    _levelHintRow = spawnText(LEVEL_HINT_Y, 14);
     loadEnemyVisuals();
     requestScene(MENU_SCENE);
 }
@@ -509,6 +513,19 @@ void rtype::GameClient::onKey(sf::Keyboard::Key key)
         moveSelection(-1);
     else if (key == Key::Down && inMenu())
         moveSelection(1);
+    else if (key == Key::Left && inWaitingRoom() && isOwner())
+        changeLevel(-1);
+    else if (key == Key::Right && inWaitingRoom() && isOwner())
+        changeLevel(1);
+}
+
+void rtype::GameClient::changeLevel(int delta)
+{
+    int const count = net::LEVEL_COUNT;
+    int const current = shownLevel() - 1;
+
+    _wantLevel = static_cast<std::uint8_t>((current + delta + count) % count + 1);
+    _nextLobbyRequest = {};
 }
 
 void rtype::GameClient::moveSelection(int delta)
@@ -538,6 +555,7 @@ void rtype::GameClient::leaveRoom()
     resetWorld();
     _room.reset();
     _wantReady = false;
+    _wantLevel.reset();
     _banner.clear();
     _nextLobbyRequest = {};
     requestScene(MENU_SCENE);
@@ -574,6 +592,16 @@ void rtype::GameClient::updateMenu()
         text.color = selected   ? sf::Color::Yellow
                      : joinable ? sf::Color::White
                                 : sf::Color(140, 140, 140);
+    }
+    auto &level = *texts[_levelRow];
+    auto &levelHint = *texts[_levelHintRow];
+    level.visible = inWaitingRoom();
+    levelHint.visible = inWaitingRoom();
+    if (inWaitingRoom()) {
+        level.str = "level " + std::to_string(shownLevel());
+        level.color = isOwner() ? sf::Color::Yellow : sf::Color::White;
+        levelHint.str =
+            isOwner() ? "left and right to change the level" : "the room owner chooses the level";
     }
     auto &status = *texts[_statusRow];
     status.visible = !isPlaying();
@@ -651,6 +679,7 @@ void rtype::GameClient::resetConnection()
     _clientId.reset();
     _room.reset();
     _wantReady = false;
+    _wantLevel.reset();
     _rooms.clear();
     _selected = 0;
     _request.reset();
@@ -700,6 +729,8 @@ void rtype::GameClient::onRoomState(net::RoomStatePacket const &state)
         _banner.clear();
     _room = state;
     _request.reset();
+    if (!isOwner() || _wantLevel == state.level)
+        _wantLevel.reset();
     requestScene(state.scene);
     if (state.phase == net::RoomPhase::InGame && me->shipNetId != 0 &&
         _localNetId != me->shipNetId) {
@@ -709,6 +740,7 @@ void rtype::GameClient::onRoomState(net::RoomStatePacket const &state)
         std::cout << "[Client] game over" << std::endl;
         resetWorld();
         _wantReady = false;
+        _wantLevel.reset();
     }
 }
 
@@ -763,6 +795,8 @@ void rtype::GameClient::updateLobby()
     auto &network = _engine.getModule<rengine::NetworkManager>();
     if (!_room && _request)
         network.send(*_request);
+    if (inWaitingRoom() && _wantLevel)
+        network.send(net::encode(net::SelectLevelPacket{*_wantLevel}));
     if (!_room)
         network.send(net::encode(net::PacketType::RoomListRequest));
     else if (_room->phase == net::RoomPhase::Waiting)

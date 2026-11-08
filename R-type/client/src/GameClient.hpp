@@ -109,6 +109,7 @@ namespace rtype {
         std::optional<std::uint32_t> _clientId;
         std::optional<net::RoomStatePacket> _room;
         bool _wantReady = false;
+        std::optional<std::uint8_t> _wantLevel;
         Clock::time_point _nextLobbyRequest{};
         std::vector<net::RoomInfo> _rooms;
         std::size_t _selected = 0;
@@ -116,6 +117,8 @@ namespace rtype {
         std::optional<std::uint16_t> _leftRoom;
         std::vector<std::size_t> _menuRows;
         std::size_t _statusRow = 0;
+        std::size_t _levelRow = 0;
+        std::size_t _levelHintRow = 0;
         std::string _banner;
         std::string _title;
         std::string _scene;
@@ -167,6 +170,10 @@ namespace rtype {
         void updateMenu();
         void onKey(sf::Keyboard::Key key);
         void moveSelection(int delta);
+        void changeLevel(int delta);
+        bool isOwner() const { return _room && _clientId == _room->ownerClientId; }
+        bool inWaitingRoom() const { return _room && _room->phase == net::RoomPhase::Waiting; }
+        std::uint8_t shownLevel() const { return _wantLevel.value_or(_room ? _room->level : 1); }
         void selectEntry();
         bool inMenu() const { return isConnected() && !_room; }
         std::string statusText() const;

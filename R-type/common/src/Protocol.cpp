@@ -101,6 +101,13 @@ std::vector<std::uint8_t> rtype::net::encode(ReadyPacket const &packet)
     return w.take();
 }
 
+std::vector<std::uint8_t> rtype::net::encode(SelectLevelPacket const &packet)
+{
+    auto w = header(PacketType::SelectLevel);
+    w.write(packet.level);
+    return w.take();
+}
+
 std::vector<std::uint8_t> rtype::net::encode(RoomStatePacket const &packet)
 {
     auto w = header(PacketType::RoomState);
@@ -110,6 +117,7 @@ std::vector<std::uint8_t> rtype::net::encode(RoomStatePacket const &packet)
         .write(packet.ownerClientId)
         .write(packet.maxPlayers)
         .write(static_cast<std::uint8_t>(packet.phase))
+        .write(packet.level)
         .write(static_cast<std::uint8_t>(count));
     for (std::size_t i = 0; i < count; ++i) {
         auto const &m = packet.members[i];
@@ -144,7 +152,7 @@ std::optional<rtype::net::PacketType> rtype::net::decodeType(std::span<const std
     if (magic != MAGIC || version != VERSION)
         return std::nullopt;
     if (type < static_cast<std::uint8_t>(PacketType::Connect) ||
-        type > static_cast<std::uint8_t>(PacketType::RoomError))
+        type > static_cast<std::uint8_t>(PacketType::SelectLevel))
         return std::nullopt;
     return static_cast<PacketType>(type);
 }
@@ -254,6 +262,17 @@ std::optional<rtype::net::ReadyPacket> rtype::net::decodeReady(std::span<const s
     return ReadyPacket{ready != 0};
 }
 
+std::optional<rtype::net::SelectLevelPacket>
+rtype::net::decodeSelectLevel(std::span<const std::uint8_t> data)
+{
+    auto r = body(data, PacketType::SelectLevel);
+    SelectLevelPacket packet{};
+
+    if (!r || !r->read(packet.level))
+        return std::nullopt;
+    return packet;
+}
+
 std::optional<rtype::net::RoomStatePacket>
 rtype::net::decodeRoomState(std::span<const std::uint8_t> data)
 {
@@ -263,9 +282,10 @@ rtype::net::decodeRoomState(std::span<const std::uint8_t> data)
     std::uint8_t count = 0;
 
     if (!r || !r->read(packet.roomId) || !r->read(packet.ownerClientId) ||
-        !r->read(packet.maxPlayers) || !r->read(phase) || !r->read(count))
+        !r->read(packet.maxPlayers) || !r->read(phase) || !r->read(packet.level) || !r->read(count))
         return std::nullopt;
-    if (phase > static_cast<std::uint8_t>(RoomPhase::InGame) || count > MAX_PLAYERS ||
+    if (phase > static_cast<std::uint8_t>(RoomPhase::InGame) || packet.level < 1 ||
+        packet.level > LEVEL_COUNT || count > MAX_PLAYERS ||
         r->remaining() < count * ROOM_MEMBER_SIZE)
         return std::nullopt;
     packet.phase = static_cast<RoomPhase>(phase);

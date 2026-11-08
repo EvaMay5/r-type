@@ -26,7 +26,7 @@ namespace rtype {
     {
     public:
         static constexpr auto LOBBY_SCENE = "lobby";
-        static constexpr auto START_OUTCOME = "start";
+        static constexpr auto START_OUTCOME_PREFIX = "level";
         static constexpr std::size_t PLAYER_TEAM = 1;
         static constexpr std::size_t ENEMY_TEAM = 2;
 
@@ -42,7 +42,8 @@ namespace rtype {
         World &operator=(World const &) = delete;
 
         void step();
-        void start(std::vector<std::pair<std::uint32_t, std::uint8_t>> const &members);
+        void start(std::vector<std::pair<std::uint32_t, std::uint8_t>> const &members,
+                   std::uint8_t level);
         void stop();
         void removePlayer(std::uint32_t clientId);
         void pushInput(std::uint32_t clientId, net::InputPacket const &input);

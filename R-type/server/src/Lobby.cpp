@@ -97,6 +97,21 @@ void rtype::Lobby::setReady(GameServer::Client &client, bool ready)
         sendState(room);
 }
 
+void rtype::Lobby::selectLevel(GameServer::Client &client, std::uint8_t level)
+{
+    auto found = roomOf(client.id);
+
+    if (!found || level < 1 || level > net::LEVEL_COUNT)
+        return;
+    Room &room = found->get();
+    if (room.ownerClientId != client.id || room.phase != net::RoomPhase::Waiting ||
+        room.level == level)
+        return;
+    room.level = level;
+    std::cout << "[Lobby] room " << room.id << ": level " << int(level) << " selected" << std::endl;
+    sendState(room);
+}
+
 void rtype::Lobby::pushInput(GameServer::Client const &client, net::InputPacket const &input)
 {
     if (auto room = roomOf(client.id); room && room->get().phase == net::RoomPhase::InGame)
@@ -202,9 +217,10 @@ void rtype::Lobby::startGame(Room &room)
         if (auto client = _server.findClient(m.clientId))
             client->get().lastSequence.reset();
     }
-    room.world->start(players);
+    room.world->start(players, room.level);
     room.phase = net::RoomPhase::InGame;
-    std::cout << "[Lobby] room " << room.id << ": game started" << std::endl;
+    std::cout << "[Lobby] room " << room.id << ": game started at level " << int(room.level)
+              << std::endl;
     sendState(room);
 }
 
@@ -235,6 +251,7 @@ void rtype::Lobby::sendState(Room const &room)
                                .ownerClientId = room.ownerClientId,
                                .maxPlayers = room.maxPlayers,
                                .phase = room.phase,
+                               .level = room.level,
                                .members = {},
                                .scene = room.world->scene()};
 
