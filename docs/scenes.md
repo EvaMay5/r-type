@@ -141,7 +141,7 @@ behavior can then end level 1 or level 5; only the scene files define the order.
 |---|---|---|---|
 | `timer` | `ticks`, `emit` (default `"done"`) | after `ticks` ticks | scene |
 | `music` | `file`, `volume` or `stop: true` | | scene-client |
-| `waves` | `waves: [{ at, prefab, count, interval, x?, y? }]`, `wrap`, `emit` (default `"won"`) | every wave spawned and dead | R-Type server |
+| `waves` | `waves: [{ at, prefab, count, interval, x?, y?, components?, afterClear? }]`, `wrap`, `delay` (ticks, default 0), `emit` (default `"won"`) | `delay` ticks after every wave is spawned and dead | R-Type server |
 | `loseWhenNoPlayers` | `emit` (default `"lost"`) | no player ship left | R-Type server |
 | `returnToLobby` | | | R-Type server |
 
@@ -164,7 +164,7 @@ Entities without `SceneOwned`, such as the player ships, survive scene changes.
 ```
 assets/scenes/server/   lobby, level1, level2, level3, level4, gameover   gameplay
 assets/scenes/client/   same names                                        visuals, music
-assets/prefabs/server/  player, enemy, boss
+assets/prefabs/server/  player, enemy, boss, bossMissile, bioBoss
 assets/prefabs/client/  background
 ```
 
@@ -178,3 +178,27 @@ flowchart LR
 - Each `RoomState` packet carries the server's scene name: it is sent on every scene change
   and every 500 ms. The client then loads its own file with the same name.
 - To add a level, write `levelN.json` on both sides and point a `transitions` entry at it.
+
+`waves` options:
+
+- `components`: overrides merged into the prefab, e.g. `{ "Life": 90, "Script": "bioBossNormal" }`.
+- `afterClear: true`: the wave waits until every other wave is spawned and dead, then starts
+  `at` ticks later. The regular enemies wrap around the screen until killed, so the boss only
+  arrives once the players have cleared them.
+- `delay`: the outcome is emitted `delay` ticks after the last kill (levels use 150 so the
+  boss explosion can play).
+
+### Bosses
+
+- **level4** keeps the original boss (`boss` prefab, `boss.lua`).
+- **level1–3** end with the bio-mechanical boss (`bioBoss` prefab, `bioBoss.lua`), with
+  60 / 90 / 120 life and difficulty 1 / 2 / 3 (`bioBossEasy`, `bioBossNormal`, `bioBossHard`).
+  Its life grows by 60% per extra player.
+  - It is `Invinsible` while its chest is closed. Every few seconds the chest opens, a
+    creature emerges, and only then can it be damaged.
+  - Three phases by remaining life (above 2/3, 2/3 to 1/3, below 1/3), each with a denser
+    attack cycle: aimed fireball fans, orbs from the open chest, weaving spinners (with
+    `bioBossSpinner.lua`), summoned enemies, and a charge across the screen. A phase change
+    waits for the chest to close and is announced by a 16-fireball burst.
+- When a boss is killed, it explodes in a chain and every enemy and enemy projectile on
+  screen is destroyed. Killed enemies and ships leave a small explosion.

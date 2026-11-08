@@ -56,7 +56,8 @@ frame. The engine's own systems are in `Update`; the graphics module's in `Rende
 | PreUpdate | `PlayerControlSystem` | Applies one queued input per tick: `PlayerInput` → `Velocity`; fires a missile on a Shoot press. |
 | Update | engine: `PositionSystem`, `CollisionSystem`, `LifeSystem` | Physics and damage. |
 | PostUpdate | `EnemySpawnSystem` | During a game: spawns enemies, destroys those that left the screen. |
-| PostUpdate | `SnapshotSystem` | Sends every `NetworkIdentity` + `Transform` to each in-game client, with the last input applied for it. |
+| PostUpdate | `EffectSystem` | Destroys expired `Lifetime` entities (explosions) and spawns the scheduled explosions. |
+| PostUpdate | `SnapshotSystem` | Sends every `NetworkIdentity` + `Transform` (+ `NetState` byte and `Life` percentage) to each in-game client, with the last input applied for it. |
 | PostUpdate | `LobbySystem` | Drops members that left, ends the game when every ship is destroyed, sends room states every 500 ms. |
 
 **Client** (every module):
@@ -68,6 +69,8 @@ frame. The engine's own systems are in `Update`; the graphics module's in `Rende
 | PreUpdate | `RemoteInterpolationSystem` | Spawns, moves and destroys the other entities on the render clock. |
 | PreUpdate | `LobbySystem` | Repeats the lobby request of the current step every 500 ms; window title. |
 | Update | `ShipAnimationSystem` | Ship tilt from its last vertical move. |
+| Update | `BossAnimationSystem` | Bio boss chest clip from the replicated `state`, blinks while it is hit. |
+| Update | `HitFlashSystem` | Blinks enemies and the boss for 160 ms when their replicated `health` drops. |
 | Render | graphics: `InterpolationSystem`, `AnimationSystem`, `DrawSystem`... | Puts each `Transform` on its `Interpolation` target, animations, draw. |
 
 ## Packets

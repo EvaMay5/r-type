@@ -10,7 +10,8 @@
           "x": 595,
           "y": 172
         }
-      ]
+      ],
+      "delay": 150
     },
     {
       "type": "loseWhenNoPlayers"

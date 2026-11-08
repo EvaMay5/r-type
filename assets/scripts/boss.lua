@@ -11,14 +11,13 @@ local ENRAGED_COOLDOWN = 100
 
 Bosses = Bosses or {}
 
-local transform = GetTransform(entity)
-local hitbox = GetHitBox(entity)
-local life = GetLife(entity)
 local netId = GetNetworkIdentity(entity).netId
 local state = Bosses[entity]
 
+-- Fetched again on every use: Instantiate can move the component arrays.
 local function center()
-    return transform.position.x + hitbox.size.x / 2, transform.position.y + hitbox.size.y / 2
+    local position, size = GetTransform(entity).position, GetHitBox(entity).size
+    return position.x + size.x / 2, position.y + size.y / 2
 end
 
 local function fire(angle, speed)
@@ -45,6 +44,7 @@ local function aimAngle()
 end
 
 local function enraged()
+    local life = GetLife(entity)
     return life.currentLife * 2 <= life.maxLife
 end
 

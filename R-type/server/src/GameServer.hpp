@@ -13,8 +13,10 @@
 #include <optional>
 #include <span>
 #include <vector>
+#include <random>
 #include <asio.hpp>
 #include "Engine.hpp"
+#include "Protocol.hpp"
 
 namespace rtype {
     class GameServer
@@ -56,21 +58,40 @@ namespace rtype {
         std::optional<std::size_t> spawnShip(std::size_t slot);
         std::size_t spawnMissile(float x, float y);
         std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
+        std::optional<std::size_t> spawnProjectile(net::EntityType type, float x, float y, float vx,
+                                                   float vy);
         std::vector<rengine::Vector2f> playerPositions();
+        std::vector<rengine::Vector2f> playerCenters();
+        rengine::Vector2f centerOf(std::size_t entity);
         void destroy(std::size_t entity);
+
+        void scheduleExplosion(rengine::Vector2f center, bool big, int delay = 0);
+        void updateScheduledEffects();
         std::uint32_t allocateNetId() { return _nextNetId++; }
 
         rengine::Engine const &getEngine() const { return _engine; };
         rengine::Engine &getEngine() { return _engine; };
 
     private:
+        struct ScheduledExplosion
+        {
+            rengine::Vector2f center;
+            bool big;
+            int delay;
+        };
+
         rengine::Engine &_engine;
+        std::vector<ScheduledExplosion> _explosions;
+        std::mt19937 _rng{std::random_device{}()};
         std::vector<Client> _clients;
         std::uint32_t _nextNetId = 1;
         std::uint32_t _nextClientId = 1;
         bool _playing = false;
 
         rengine::entity_t spawnReplicated(std::uint8_t type);
+        void spawnExplosion(rengine::Vector2f center, bool big);
+        void onDeath(std::size_t entity);
+        void explodeBoss(std::size_t entity);
     };
 }
 

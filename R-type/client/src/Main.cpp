@@ -19,11 +19,15 @@
 #include "ClientSceneBindings.hpp"
 #include "GameClient.hpp"
 #include "PlayerShip.hpp"
+#include "BossVisual.hpp"
+#include "HitFlash.hpp"
 #include "Protocol.hpp"
 #include "InputSendSystem.hpp"
 #include "NetworkReceiveSystem.hpp"
 #include "RemoteInterpolationSystem.hpp"
 #include "ShipAnimationSystem.hpp"
+#include "BossAnimationSystem.hpp"
+#include "HitFlashSystem.hpp"
 #include "LobbySystem.hpp"
 
 int main(int ac, char **av)
@@ -51,6 +55,8 @@ int main(int ac, char **av)
     rengine::Registry &r = engine.getRegistry();
 
     r.registerComponent<rtype::PlayerShip>();
+    r.registerComponent<rtype::BossVisual>();
+    r.registerComponent<rtype::HitFlash>();
 
     if (!network.connect(host, port))
         return 84;
@@ -66,6 +72,8 @@ int main(int ac, char **av)
                           SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::LobbySystem>(client), SystemStage::PreUpdate);
     engine.registerSystem(std::make_unique<rtype::ShipAnimationSystem>());
+    engine.registerSystem(std::make_unique<rtype::BossAnimationSystem>());
+    engine.registerSystem(std::make_unique<rtype::HitFlashSystem>());
 
     engine.getEventBus().subscribe<rengine::EngineStopping>([&](rengine::EngineStopping const &) {
         if (client.isConnected()) {
