@@ -318,7 +318,6 @@ namespace {
         return {{"idle", rengine::AnimationClip(std::move(frames), 110)}};
     }
 
-    // warship.gif (r-typesheet38): a mechanical warship facing left, its green core dim or lit.
     rengine::AnimationSet warshipAnimations()
     {
         return {
@@ -327,7 +326,6 @@ namespace {
         };
     }
 
-    // warship.gif: the homing pod, 5 headings from down-left through left to up-left.
     rengine::AnimationSet warshipPodAnimations()
     {
         constexpr std::array<std::array<int, 2>, rtype::net::WARSHIP_POD_DIRECTIONS> FRAMES = {{
@@ -340,7 +338,6 @@ namespace {
         rengine::AnimationSet set;
 
         for (std::size_t i = 0; i < FRAMES.size(); ++i) {
-            // Centered in a 27x24 box: the server spawns pods with that sprite size.
             auto const [x, w] = FRAMES[i];
             int const pad = (27 - w) / 2;
             set.emplace(std::to_string(i), rengine::AnimationClip({rect(x - pad, 363, 27, 24)}, 0));

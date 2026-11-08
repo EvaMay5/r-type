@@ -54,8 +54,6 @@ namespace rengine {
         void bindComponent(std::string const &name)
         {
             Registry &r = _engine.getRegistry();
-            // reference_wrapper, not C &: sol pushes an optional's value by copy, which would
-            // make every write from a script land on a temporary.
             _lua.set_function("Get" + name,
                               [&r](std::size_t e) -> sol::optional<std::reference_wrapper<C>> {
                                   auto &array = r.getComponents<C>();
