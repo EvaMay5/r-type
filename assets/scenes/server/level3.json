@@ -11,7 +11,7 @@
         },
         {
           "at": 90,
-          "prefab": "boss-2",
+          "prefab": "bioBoss",
           "afterClear": true,
           "x": 800,
           "y": 123
