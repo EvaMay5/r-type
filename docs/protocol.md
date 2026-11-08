@@ -93,7 +93,7 @@ The following named values are carried by the integer types above:
 | Room ID | `u16` | Assigned by the server. Starts at 1; 0 is never assigned. |
 | Net ID | `u32` | Identifies one entity, the same on the server and every client. Starts at 1; 0 means "no entity". |
 | Room phase | `u8` | `0` Waiting (lobby), `1` InGame. Any other value is invalid. |
-| Entity type | `u8` | `1` Player ship, `2` Enemy, `3` Player missile, `4` Enemy missile. |
+| Entity type | `u8` | `1` Player ship, `2` Enemy, `3` Player missile, `4` Enemy missile, `5` Boss, `6` Boss missile. |
 | Position | `f32` × 2 | World coordinates of the entity: x grows to the right, y grows downwards, origin at the top-left corner. The world is 800 × 450 units. |
 
 ## 4. Packet Format

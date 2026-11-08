@@ -34,6 +34,10 @@ namespace {
             return rtype::net::EntityType::PlayerMissile;
         if (name == "EnemyMissile")
             return rtype::net::EntityType::EnemyMissile;
+        if (name == "Boss")
+            return rtype::net::EntityType::Boss;
+        if (name == "BossMissile")
+            return rtype::net::EntityType::BossMissile;
         throw std::invalid_argument("unknown entity type \"" + name + "\"");
     }
 }

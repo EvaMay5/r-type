@@ -101,9 +101,13 @@ namespace rtype {
         rengine::TextureId _playerTexture;
         rengine::TextureId _enemyTexture;
         rengine::TextureId _missileTexture;
+        rengine::TextureId _bossTexture;
+        rengine::TextureId _bossMissileTexture;
         rengine::SoundId _shootSound;
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _bossAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _bossMissileAnimations;
 
         rengine::Vector2f area() const;
         void resetWorld();
