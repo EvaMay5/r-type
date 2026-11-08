@@ -13,6 +13,7 @@
 #include "ScrollingBackground.hpp"
 #include "SoundManager.hpp"
 #include "Sprite.hpp"
+#include "Text.hpp"
 
 using json = nlohmann::json;
 
@@ -66,6 +67,19 @@ void rengine::registerClientSceneBindings(SceneManager &scenes, Engine &engine)
                                              {rect->at(2).get<int>(), rect->at(3).get<int>()});
         sprite.visible = p.value("visible", true);
         return sprite;
+    });
+    scenes.registerComponent<Text>("Text", [&resources](json const &p) {
+        Text text(p.value("text", ""), resources.loadFont(p.at("font").get<std::string>()),
+                  p.value("size", 16));
+
+        text.zIndex = p.value("z", 0);
+        text.centered = p.value("centered", false);
+        text.visible = p.value("visible", true);
+        if (auto const color = p.find("color"); color != p.end())
+            text.color =
+                sf::Color(color->at(0).get<std::uint8_t>(), color->at(1).get<std::uint8_t>(),
+                          color->at(2).get<std::uint8_t>());
+        return text;
     });
     scenes.registerComponent<ScrollingBackground>("ScrollingBackground", [](json const &p) {
         return ScrollingBackground(p.value("frameDuration", 50));

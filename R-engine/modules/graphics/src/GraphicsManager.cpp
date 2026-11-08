@@ -120,6 +120,13 @@ void rengine::GraphicsManager::endFrame()
             _text.setPosition(textCmd->position);
             _text.setString(textCmd->str);
             _text.setCharacterSize(textCmd->size);
+            _text.setFillColor(textCmd->color);
+            if (textCmd->centered) {
+                auto const bounds = _text.getLocalBounds();
+                _text.setOrigin({bounds.position.x + bounds.size.x / 2.f, bounds.position.y});
+            } else {
+                _text.setOrigin({0.f, 0.f});
+            }
             _window.draw(_text);
             target.draw(_text);
         }

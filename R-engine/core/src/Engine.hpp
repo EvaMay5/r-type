@@ -50,6 +50,7 @@ namespace rengine {
         Engine &operator=(Engine const &) = delete;
 
         void run(UpdateCallback const &update = {});
+        void step();
         void quit();
 
         void registerSystem(std::unique_ptr<ISystem> system,

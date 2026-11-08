@@ -91,6 +91,11 @@ void rengine::Engine::tick(UpdateCallback const &update)
     ++_tick;
 }
 
+void rengine::Engine::step()
+{
+    tick({});
+}
+
 void rengine::Engine::quit()
 {
     _running = false;

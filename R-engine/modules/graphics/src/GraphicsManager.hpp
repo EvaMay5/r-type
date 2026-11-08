@@ -64,6 +64,8 @@ namespace rengine {
         std::string str;
         sf::Vector2f position;
         int size;
+        bool centered = false;
+        sf::Color color = sf::Color::White;
     };
 
     class GraphicsManager : public IModule
