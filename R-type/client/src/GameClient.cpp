@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <iostream>
 #include <sstream>
+#include <string_view>
 #include <unordered_set>
 #include "GameClient.hpp"
 #include "Interpolation.hpp"
@@ -54,8 +55,57 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
             toggleReady();
         else if (e.event.code == sf::Keyboard::Key::Escape)
             _engine.quit();
+        else if (e.event.code == sf::Keyboard::Key::F10)
+            cycleColorblindMode();
     });
     requestScene(LOBBY_SCENE);
+}
+
+void rtype::GameClient::cycleColorblindMode()
+{
+    using Mode = rengine::ColorBlindMode;
+    auto &graphics = _engine.getModule<rengine::GraphicsManager>();
+    Mode next = Mode::None;
+
+    switch (graphics.getColorblindMode()) {
+    case Mode::None:
+        next = Mode::PROTANOPIA;
+        break;
+    case Mode::PROTANOPIA:
+        next = Mode::DEUTERANOPIA;
+        break;
+    case Mode::DEUTERANOPIA:
+        next = Mode::TRITANOPIA;
+        break;
+    case Mode::TRITANOPIA:
+        next = Mode::None;
+        break;
+    }
+    graphics.setColorblindMode(next);
+    printColorblindMode();
+}
+
+void rtype::GameClient::printColorblindMode()
+{
+    using Mode = rengine::ColorBlindMode;
+    auto const &graphics = _engine.getModule<rengine::GraphicsManager>();
+    std::string_view name = "none";
+
+    switch (graphics.getColorblindMode()) {
+    case Mode::None:
+        name = "none";
+        break;
+    case Mode::PROTANOPIA:
+        name = "protanopia";
+        break;
+    case Mode::DEUTERANOPIA:
+        name = "deuteranopia";
+        break;
+    case Mode::TRITANOPIA:
+        name = "tritanopia";
+        break;
+    }
+    std::cout << "Colorblind filter: " << name << std::endl;
 }
 
 void rtype::GameClient::requestScene(std::string const &name)

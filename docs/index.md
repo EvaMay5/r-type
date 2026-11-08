@@ -11,6 +11,7 @@ read the pages in this order:
 
 - [README](readme.md): what the project is, supported platforms, build, run, controls.
 - [Building on Windows](windows.md): one script to build the game on Windows, and how to fix common errors.
+- [Playing over a network](network-play.md): play with several computers, and fix a client stuck on "connecting...".
 
 **Engine**
 
@@ -19,6 +20,7 @@ read the pages in this order:
 - [Events](events.md): how systems and the game talk to each other without depending on each other.
 - [Scenes](scenes.md): JSON scenes, prefabs and scene behaviours (levels, waves, transitions).
 - [Scripting](scripting.md): game logic written in Lua scripts.
+- [Accessibility](accessibility.md): the colorblind filter, for players and game developers.
 
 **Network**
 

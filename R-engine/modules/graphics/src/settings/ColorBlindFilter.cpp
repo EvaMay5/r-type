@@ -8,7 +8,6 @@
 #include "ColorBlindFilter.hpp"
 #include <iostream>
 
-
 void rengine::ColorBlindFilter::init(sf::RenderWindow &window)
 {
     if (sf::Shader::isAvailable() == false) {
@@ -34,8 +33,7 @@ void rengine::ColorBlindFilter::applyUniforms()
     if (!_ready || _mode == ColorBlindMode::None)
         return;
     std::array<float, 9> matrix = PROTANOPIA;
-    switch (_mode)
-    {
+    switch (_mode) {
     case ColorBlindMode::PROTANOPIA:
         matrix = PROTANOPIA;
         break;
@@ -85,5 +83,3 @@ void rengine::ColorBlindFilter::present(sf::RenderWindow &window)
     window.draw(frame, &_shader);
     window.setView(_offscreen.getView());
 }
-
-

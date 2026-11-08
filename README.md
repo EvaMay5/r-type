@@ -132,6 +132,7 @@ ship is destroyed. The window title shows the room and who is ready.
 | <kbd>Enter</kbd> | Ready / not ready (in the room) |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | Move the ship |
 | <kbd>Space</kbd> | Shoot (one missile per press) |
+| <kbd>F10</kbd> | Colorblind filter: none → protanopia → deuteranopia → tritanopia |
 | <kbd>Esc</kbd> or close the window | Quit |
 
 ## Project layout
