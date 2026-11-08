@@ -6,8 +6,31 @@
         {
           "at": 0,
           "prefab": "enemy",
-          "count": 25,
-          "interval": 30
+          "count": 18,
+          "interval": 40
+        },
+        {
+          "at": 200,
+          "prefab": "hopper",
+          "count": 4,
+          "interval": 200
+        },
+        {
+          "at": 600,
+          "prefab": "seeker",
+          "count": 6,
+          "interval": 70
+        },
+        {
+          "at": 1000,
+          "prefab": "mine",
+          "count": 4,
+          "interval": 90
+        },
+        {
+          "at": 1300,
+          "prefab": "gunship",
+          "count": 1
         },
         {
           "at": 90,

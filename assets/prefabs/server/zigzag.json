@@ -1,0 +1,23 @@
+{
+  "components": {
+    "NetworkIdentity": {
+      "type": "Zigzag"
+    },
+    "Transform": {},
+    "Velocity": {},
+    "HitBox": {
+      "size": [
+        22,
+        18
+      ],
+      "offset": [
+        6,
+        8
+      ]
+    },
+    "Damages": 3,
+    "Life": 1,
+    "Team": 2,
+    "Script": "zigzag"
+  }
+}

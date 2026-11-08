@@ -59,6 +59,7 @@ namespace rtype {
 
         std::optional<std::size_t> spawnShip(std::size_t slot);
         std::size_t spawnMissile(float x, float y);
+        std::size_t spawnChargedMissile(float x, float y, std::uint8_t level);
         std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
         std::optional<std::size_t> spawnProjectile(net::EntityType type, float x, float y, float vx,
                                                    float vy);
@@ -95,6 +96,7 @@ namespace rtype {
         void spawnExplosion(rengine::Vector2f center, bool big);
         void onDeath(std::size_t entity);
         void explodeBoss(std::size_t entity);
+        void explodeGunship(std::size_t entity);
     };
 }
 

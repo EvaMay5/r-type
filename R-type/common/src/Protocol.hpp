@@ -16,7 +16,7 @@
 
 namespace rtype::net {
     constexpr std::uint16_t MAGIC = 0x5254;
-    constexpr std::uint8_t VERSION = 5;
+    constexpr std::uint8_t VERSION = 6;
     constexpr std::uint16_t DEFAULT_PORT = 4242;
     constexpr unsigned int TICK_RATE = 60;
     constexpr std::size_t MAX_PLAYERS = 4;
@@ -82,7 +82,51 @@ namespace rtype::net {
         BioBossSpinner = 10,
         Explosion = 11,
         BigExplosion = 12,
+        ChargedMissile = 13,
+        Zigzag = 13,
+        Seeker = 14,
+        Walker = 15,
+        Mine = 16,
+        Hopper = 17,
+        Gunship = 18,
+        Rocket = 19,
+        Plasma = 20,
     };
+
+    // EntityState::state of a Walker: walking or the aiming pose, facing left or right.
+    enum WalkerState : std::uint8_t
+    {
+        WalkerWalkLeft = 0,
+        WalkerWalkRight = 1,
+        WalkerAimLeft = 2,
+        WalkerAimRight = 3,
+        WalkerAimDiagonalLeft = 4,
+        WalkerAimDiagonalRight = 5,
+        WalkerAimUpLeft = 6,
+        WalkerAimUpRight = 7,
+    };
+
+    // EntityState::state of a Hopper: its pose, facing left or right.
+    enum HopperState : std::uint8_t
+    {
+        HopperStandLeft = 0,
+        HopperCrouchLeft = 1,
+        HopperJumpLeft = 2,
+        HopperStandRight = 3,
+        HopperCrouchRight = 4,
+        HopperJumpRight = 5,
+    };
+
+    // EntityState::state of a Mine.
+    enum MineState : std::uint8_t
+    {
+        MineClosed = 0,
+        MineArmed = 1,
+    };
+
+    // EntityState::state of a Rocket: its heading, in 16 steps of 22.5 degrees clockwise
+    // from +x (0 right, 4 down, 8 left, 12 up).
+    constexpr std::uint8_t ROCKET_DIRECTIONS = 16;
 
     // EntityState::state of a BioBoss: chest animation in the low bits, hit flag on top.
     enum BossState : std::uint8_t
@@ -94,6 +138,9 @@ namespace rtype::net {
         BossAnimationMask = 0x0F,
         BossHurt = 1 << 7,
     };
+
+    // EntityState::state of a Player (current charge) and a ChargedMissile (its level):
+    // the charge level, 0 when not charging. See Charge.hpp.
 
     constexpr std::size_t HEADER_SIZE = 4;
 

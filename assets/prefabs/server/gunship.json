@@ -1,0 +1,26 @@
+{
+  "components": {
+    "NetworkIdentity": {
+      "type": "Gunship"
+    },
+    "Transform": {},
+    "Velocity": {},
+    "HitBox": {
+      "size": [
+        60,
+        50
+      ],
+      "offset": [
+        6,
+        11
+      ]
+    },
+    "Damages": 3,
+    "Life": 16,
+    "Team": 2,
+    "KillWhenOutOfWindow": {
+      "margin": 40
+    },
+    "Script": "gunship"
+  }
+}
