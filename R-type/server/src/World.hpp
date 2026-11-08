@@ -56,11 +56,16 @@ namespace rtype {
         std::vector<Player> const &players() const { return _players; }
 
         std::uint32_t allocateNetId() { return _nextNetId++; }
-        std::size_t spawnMissile(float x, float y);
-        std::size_t spawnChargedMissile(float x, float y, std::uint8_t level);
+        std::size_t spawnMissile(float x, float y, int damage = 1);
+        std::size_t spawnChargedMissile(float x, float y, std::uint8_t level, int bonusDamage = 0);
         std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
         std::optional<std::size_t> spawnProjectile(net::EntityType type, float x, float y, float vx,
                                                    float vy);
+        std::size_t spawnPowerUp(net::PowerUpKind kind, rengine::Vector2f center);
+        std::vector<rengine::Vector2f> takeEnemyKillSites()
+        {
+            return std::exchange(_enemyKillSites, {});
+        }
         std::vector<rengine::Vector2f> playerPositions();
         std::vector<rengine::Vector2f> playerCenters();
         rengine::Vector2f centerOf(std::size_t entity);
@@ -86,6 +91,7 @@ namespace rtype {
         rengine::Engine _engine;
         std::vector<Player> _players;
         std::vector<ScheduledExplosion> _explosions;
+        std::vector<rengine::Vector2f> _enemyKillSites;
         std::mt19937 _rng{std::random_device{}()};
         std::uint32_t _nextNetId = 1;
         bool _playing = false;

@@ -24,11 +24,14 @@
 #include "NetworkIdentity.hpp"
 #include "PlayerControlSystem.hpp"
 #include "PlayerInput.hpp"
+#include "PowerUp.hpp"
+#include "PowerUpSystem.hpp"
 #include "Projectile.hpp"
 #include "SceneChanged.hpp"
 #include "ScriptManager.hpp"
 #include "ServerSceneBindings.hpp"
 #include "ServerScriptBindings.hpp"
+#include "ShipUpgrades.hpp"
 #include "SnapshotSystem.hpp"
 #include "Team.hpp"
 #include "Transform.hpp"
@@ -50,9 +53,13 @@ rtype::World::World(GameServer &server, Lobby &lobby, std::uint16_t roomId) :
     r.registerComponent<PlayerInput>();
     r.registerComponent<NetState>();
     r.registerComponent<Lifetime>();
+    r.registerComponent<PowerUp>();
+    r.registerComponent<ShipUpgrades>();
     _engine.registerSystem(std::make_unique<PlayerControlSystem>(*this),
                            rengine::SystemStage::PreUpdate);
     _engine.registerSystem(std::make_unique<EffectSystem>(*this), rengine::SystemStage::PostUpdate);
+    _engine.registerSystem(std::make_unique<PowerUpSystem>(*this),
+                           rengine::SystemStage::PostUpdate);
     _engine.registerSystem(std::make_unique<SnapshotSystem>(*this),
                            rengine::SystemStage::PostUpdate);
     _engine.getEventBus().subscribe<rengine::DeathEvent>(
@@ -106,6 +113,7 @@ void rtype::World::stop()
             r.killEntity(r.entityFromIndex(i));
     _players.clear();
     _explosions.clear();
+    _enemyKillSites.clear();
     _playing = false;
 }
 
@@ -177,10 +185,11 @@ std::optional<std::size_t> rtype::World::spawnShip(std::size_t slot)
         return std::nullopt;
     auto &r = _engine.getRegistry();
     r.addComponent(r.entityFromIndex(*ship), NetState{.value = static_cast<std::uint8_t>(slot)});
+    r.addComponent(r.entityFromIndex(*ship), ShipUpgrades{});
     return *ship;
 }
 
-std::size_t rtype::World::spawnMissile(float x, float y)
+std::size_t rtype::World::spawnMissile(float x, float y, int damage)
 {
     auto &r = _engine.getRegistry();
     rengine::entity_t missile = spawnReplicated(net::EntityType::PlayerMissile);
@@ -188,7 +197,7 @@ std::size_t rtype::World::spawnMissile(float x, float y)
     r.addComponent(missile, rengine::Transform(x, y));
     r.addComponent(missile, rengine::Velocity(7, 0));
     r.addComponent(missile, rengine::HitBox(16, 4));
-    r.addComponent(missile, rengine::Damages(1));
+    r.addComponent(missile, rengine::Damages(damage));
     r.addComponent(missile, rengine::Life(1));
     r.addComponent(missile, rengine::Team(PLAYER_TEAM));
     r.addComponent(missile, rengine::KillWhenOutOfWindow());
@@ -197,7 +206,7 @@ std::size_t rtype::World::spawnMissile(float x, float y)
     return missile;
 }
 
-std::size_t rtype::World::spawnChargedMissile(float x, float y, std::uint8_t level)
+std::size_t rtype::World::spawnChargedMissile(float x, float y, std::uint8_t level, int bonusDamage)
 {
     auto &r = _engine.getRegistry();
     auto const &spec = charge::beam(level);
@@ -206,7 +215,7 @@ std::size_t rtype::World::spawnChargedMissile(float x, float y, std::uint8_t lev
     r.addComponent(missile, rengine::Transform(x, y - spec.height / 2.f));
     r.addComponent(missile, rengine::Velocity(charge::BEAM_SPEED, 0));
     r.addComponent(missile, rengine::HitBox(spec.width, spec.height));
-    r.addComponent(missile, rengine::Damages(spec.damage));
+    r.addComponent(missile, rengine::Damages(spec.damage + bonusDamage));
     r.addComponent(missile, rengine::Life(1));
     r.addComponent(missile, rengine::Team(PLAYER_TEAM));
     r.addComponent(missile, rengine::KillWhenOutOfWindow());
@@ -334,6 +343,23 @@ std::optional<std::size_t> rtype::World::spawnProjectile(net::EntityType type, f
     return projectile;
 }
 
+std::size_t rtype::World::spawnPowerUp(net::PowerUpKind kind, rengine::Vector2f center)
+{
+    constexpr float SIZE = 24.f;
+    constexpr float DRIFT_SPEED = -1.5f;
+    auto &r = _engine.getRegistry();
+    rengine::entity_t powerUp = spawnReplicated(net::EntityType::PowerUp);
+
+    r.addComponent(powerUp, rengine::Transform(center.x - SIZE / 2.f, center.y - SIZE / 2.f));
+    r.addComponent(powerUp, rengine::Velocity(DRIFT_SPEED, 0));
+    r.addComponent(powerUp, rengine::HitBox(SIZE, SIZE));
+    r.addComponent(powerUp, rengine::KillWhenOutOfWindow());
+    r.addComponent(powerUp, PowerUp{.kind = kind});
+    r.addComponent(powerUp, NetState{.value = static_cast<std::uint8_t>(kind)});
+    scenes().track(powerUp);
+    return powerUp;
+}
+
 std::vector<rengine::Vector2f> rtype::World::playerCenters()
 {
     std::vector<rengine::Vector2f> centers;
@@ -401,6 +427,8 @@ void rtype::World::onDeath(std::size_t entity)
     // KillWhenOutOfWindow also publishes DeathEvent: only explode on a real kill.
     bool const killed = entity < lives.size() && lives[entity] && lives[entity]->currentLife <= 0;
     auto const type = static_cast<net::EntityType>(ids[entity]->type);
+    if (killed && isEnemyShip(type))
+        _enemyKillSites.push_back(centerOf(entity));
     if (killed && isBoss(type))
         explodeBoss(entity);
     else if (killed && type == net::EntityType::Gunship)

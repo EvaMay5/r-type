@@ -19,16 +19,16 @@ namespace rtype {
     constexpr float SHIP_HITBOX_H = 18.f;
 
     inline rengine::Vector2f applyMove(rengine::Vector2f pos, std::uint8_t keys,
-                                       rengine::Vector2f area)
+                                       rengine::Vector2f area, float speed = SHIP_SPEED)
     {
         if (keys & net::Left)
-            pos.x -= SHIP_SPEED;
+            pos.x -= speed;
         if (keys & net::Right)
-            pos.x += SHIP_SPEED;
+            pos.x += speed;
         if (keys & net::Up)
-            pos.y -= SHIP_SPEED;
+            pos.y -= speed;
         if (keys & net::Down)
-            pos.y += SHIP_SPEED;
+            pos.y += speed;
         pos.x = std::clamp(pos.x, 0.f, area.x - SHIP_HITBOX_W);
         pos.y = std::clamp(pos.y, 0.f, area.y - SHIP_HITBOX_H);
         return pos;

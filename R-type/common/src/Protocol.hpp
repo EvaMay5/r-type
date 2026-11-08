@@ -84,7 +84,6 @@ namespace rtype::net {
         BioBossSpinner = 10,
         Explosion = 11,
         BigExplosion = 12,
-        ChargedMissile = 13,
         Zigzag = 13,
         Seeker = 14,
         Walker = 15,
@@ -95,6 +94,8 @@ namespace rtype::net {
         Plasma = 20,
         Warship = 21,
         WarshipPod = 22,
+        ChargedMissile = 23,
+        PowerUp = 24,
     };
 
     // EntityState::state of a Walker: walking or the aiming pose, facing left or right.
@@ -151,6 +152,14 @@ namespace rtype::net {
         BossHurt = 1 << 7,
     };
 
+    enum class PowerUpKind : std::uint8_t
+    {
+        ExtraShot = 0,
+        Damage = 1,
+        Speed = 2,
+    };
+    constexpr std::uint8_t POWER_UP_KINDS = 3;
+
     // EntityState::state of a Player (current charge) and a ChargedMissile (its level):
     // the charge level, 0 when not charging. See Charge.hpp.
 
@@ -183,9 +192,10 @@ namespace rtype::net {
     {
         std::uint32_t tick;
         std::uint32_t ackInput;
+        float shipSpeed;
         std::vector<EntityState> entities;
     };
-    constexpr std::size_t SNAPSHOT_FIXED_SIZE = HEADER_SIZE + 4 + 4 + 2;
+    constexpr std::size_t SNAPSHOT_FIXED_SIZE = HEADER_SIZE + 4 + 4 + 4 + 2;
     constexpr std::size_t MAX_SNAPSHOT_ENTITIES =
         (MAX_PACKET - SNAPSHOT_FIXED_SIZE) / ENTITY_STATE_SIZE;
 
