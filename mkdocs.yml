@@ -8,12 +8,14 @@ nav:
   - Getting started:
       - README: readme.md
       - Building on Windows: windows.md
+      - Playing over a network: network-play.md
   - Engine:
       - Architecture: architecture.md
       - ECS: ecs.md
       - Events: events.md
       - Scenes: scenes.md
       - Scripting: scripting.md
+      - Accessibility: accessibility.md
   - Network:
       - Networking: network.md
       - Protocol (RFC): protocol.md

@@ -22,7 +22,7 @@ function(rengine_add_module name)
     add_library(r-engine-${name} STATIC ${MOD_SOURCES})
     set_target_properties(r-engine-${name} PROPERTIES CXX_STANDARD 20)
     target_include_directories(r-engine-${name} PUBLIC
-        ${root} ${root}/components ${root}/systems ${root}/events ${root}/behaviors)
+        ${root} ${root}/components ${root}/systems ${root}/events ${root}/behaviors ${root}/settings)
     target_link_libraries(r-engine-${name} PUBLIC r-engine-core ${MOD_DEPENDS})
 endfunction()
 
@@ -79,7 +79,7 @@ if(RTYPE_BUILD_CLIENT)
     find_package(SFML 3 COMPONENTS Graphics Window Audio System CONFIG REQUIRED)
 
     rengine_add_module(resources SOURCES ResourceManager.cpp DEPENDS SFML::Graphics SFML::Audio)
-    rengine_add_module(graphics SOURCES GraphicsManager.cpp DEPENDS r-engine-resources SFML::Graphics)
+    rengine_add_module(graphics SOURCES GraphicsManager.cpp settings/ColorBlindFilter.cpp DEPENDS r-engine-resources SFML::Graphics)
     rengine_add_module(input SOURCES InputManager.cpp DEPENDS r-engine-graphics SFML::Window)
     rengine_add_module(audio SOURCES SoundManager.cpp DEPENDS r-engine-resources SFML::Audio)
 

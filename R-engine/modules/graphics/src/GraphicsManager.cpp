@@ -27,6 +27,8 @@ rengine::GraphicsManager::GraphicsManager(Engine &engine, WindowConfig config) :
 {
     auto &r = _engine.getRegistry();
 
+    _colorblind.setMode(_config.colorblind);
+
     r.registerComponent<Sprite>();
     r.registerComponent<Animation>();
     r.registerComponent<ScrollingBackground>();
@@ -49,12 +51,23 @@ void rengine::GraphicsManager::startup()
         {std::max(0, (desktop.x - size.x) / 2), std::max(0, (desktop.y - size.y) / 2)});
     _window.setVerticalSyncEnabled(_config.vsync);
     _window.setView(sf::View(sf::FloatRect({0.f, 0.f}, {world.x, world.y})));
+    _colorblind.init(_window);
 }
 
 void rengine::GraphicsManager::setTitle(std::string const &title)
 {
     if (_window.isOpen())
         _window.setTitle(title);
+}
+
+void rengine::GraphicsManager::setColorblindMode(ColorBlindMode mode, bool simulate)
+{
+    _colorblind.setMode(mode, simulate);
+}
+
+rengine::ColorBlindMode rengine::GraphicsManager::getColorblindMode() const
+{
+    return _colorblind.getColorblindMode();
 }
 
 void rengine::GraphicsManager::shutdown()
@@ -71,7 +84,10 @@ void rengine::GraphicsManager::endFrame()
 {
     if (!_window.isOpen())
         return;
-    _window.clear();
+    sf::RenderTarget &target =
+        _colorblind.isActive() ? _colorblind.target() : static_cast<sf::RenderTarget &>(_window);
+
+    target.clear();
     std::sort(_commandsQueue.begin(), _commandsQueue.end(),
               [](const DrawCommand &a, const DrawCommand &b) { return a.zIndex < b.zIndex; });
 
@@ -85,8 +101,10 @@ void rengine::GraphicsManager::endFrame()
         _sprite.setRotation(cmd.rotation);
         _sprite.setScale(cmd.scale);
 
-        _window.draw(_sprite);
+        target.draw(_sprite);
     }
+    if (_colorblind.isActive())
+        _colorblind.present(_window);
     _commandsQueue.clear();
     _window.display();
 }

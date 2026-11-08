@@ -62,6 +62,9 @@ namespace rtype {
         void updateRemotes(float dt);
 
     private:
+        void cycleColorblindMode();
+        void printColorblindMode();
+
         struct Sample
         {
             double time;
