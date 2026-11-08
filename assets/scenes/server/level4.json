@@ -17,7 +17,7 @@
     }
   ],
   "transitions": {
-    "won": "gameover",
+    "won": "gamewon",
     "lost": "gameover"
   }
 }

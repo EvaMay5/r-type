@@ -42,6 +42,14 @@ namespace rtype {
                 auto &velocity = velocities[i];
                 if (!input || !velocity)
                     continue;
+                if (_server.isWorldHidden()) {
+                    input->queue.clear();
+                    input->keys = 0;
+                    input->shootPressed = false;
+                    velocity->x = 0;
+                    velocity->y = 0;
+                    continue;
+                }
                 if (!input->queue.empty()) {
                     auto [sequence, keys] = input->queue.front();
                     input->queue.pop_front();

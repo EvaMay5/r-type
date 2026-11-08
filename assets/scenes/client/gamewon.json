@@ -1,0 +1,24 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Transform": {
+          "x": 232,
+          "y": 198
+        },
+        "Text": {
+          "text": "YOU WIN",
+          "font": "fonts/r-type.otf",
+          "size": 48,
+          "z": 10
+        }
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "music",
+      "stop": true
+    }
+  ]
+}

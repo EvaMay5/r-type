@@ -1,0 +1,15 @@
+{
+  "behaviors": [
+    {
+      "type": "hideWorld"
+    },
+    {
+      "type": "timer",
+      "ticks": 180,
+      "emit": "done"
+    }
+  ],
+  "transitions": {
+    "done": "level1"
+  }
+}

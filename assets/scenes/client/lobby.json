@@ -7,6 +7,20 @@
           "frameDuration": 50
         }
       }
+    },
+    {
+      "components": {
+        "Transform": {
+          "x": 54,
+          "y": 212
+        },
+        "Text": {
+          "text": "PRESS ENTER TO START THE GAME",
+          "font": "fonts/r-type.otf",
+          "size": 24,
+          "z": 10
+        }
+      }
     }
   ],
   "behaviors": [

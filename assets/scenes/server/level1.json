@@ -16,7 +16,7 @@
     }
   ],
   "transitions": {
-    "won": "level2",
+    "won": "startLvl2",
     "lost": "gameover"
   }
 }

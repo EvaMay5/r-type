@@ -87,6 +87,7 @@ The component must also be registered in the `Registry`. Readers already provide
 | `KeepInWindow`, `Invinsible`, `Projectile` | `{}` | scene |
 | `KillWhenOutOfWindow` | `{ "margin": 0 }` | scene |
 | `Sprite` | `{ "texture": "x.png", "z": 0, "rect": [x, y, w, h], "repeated": false }` | scene-client |
+| `Text` | `{ "text": "LEVEL 1", "font": "fonts/r-type.otf", "size": 24, "z": 0, "visible": true }` | scene-client |
 | `ScrollingBackground` | `{ "frameDuration": 50 }` | scene-client |
 | `NetworkIdentity` | `{ "type": "Enemy" }` (a fresh netId is assigned) | R-Type server |
 | `Script` | `"enemy"` | R-Type server |
@@ -144,6 +145,7 @@ behavior can then end level 1 or level 5; only the scene files define the order.
 | `waves` | `waves: [{ at, prefab, count, interval, x?, y?, components?, afterClear? }]`, `wrap`, `delay` (ticks, default 0), `emit` (default `"won"`) | `delay` ticks after every wave is spawned and dead | R-Type server |
 | `loseWhenNoPlayers` | `emit` (default `"lost"`) | no player ship left | R-Type server |
 | `returnToLobby` | | | R-Type server |
+| `hideWorld` | | | R-Type server: while the scene runs, clients receive no entities and player input is ignored |
 
 ## Scene changes
 
