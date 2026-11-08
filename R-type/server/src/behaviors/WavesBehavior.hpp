@@ -28,7 +28,8 @@ namespace rtype {
     public:
         explicit WavesBehavior(nlohmann::json const &params) :
             _outcome(params.value("emit", "won")),
-            _wrap(params.value("wrap", true))
+            _wrap(params.value("wrap", true)),
+            _delay(params.value("delay", std::uint64_t{0}))
         {
             for (auto const &w : params.at("waves")) {
                 Wave wave{
@@ -36,6 +37,8 @@ namespace rtype {
                     .prefab = w.at("prefab").get<std::string>(),
                     .left = w.value("count", 1u),
                     .interval = std::max(1u, w.value("interval", 60u)),
+                    .components = w.value("components", nlohmann::json::object()),
+                    .armed = !w.value("afterClear", false),
                 };
                 if (w.contains("x"))
                     wave.x = w.at("x").get<float>();
@@ -49,13 +52,17 @@ namespace rtype {
         {
             std::uint64_t const tick = scenes.ticksInScene();
 
-            for (auto &wave : _waves)
-                if (wave.left > 0 && tick >= wave.at && (tick - wave.at) % wave.interval == 0)
-                    spawn(scenes, engine, wave);
             forgetDead(engine);
+            armAfterClear(tick);
+            for (auto &wave : _waves)
+                if (wave.armed && wave.left > 0 && tick >= wave.at &&
+                    (tick - wave.at) % wave.interval == 0)
+                    spawn(scenes, engine, wave);
             if (_wrap)
                 wrapAround(engine);
-            if (!_done && allSpawned() && _alive.empty()) {
+            if (!_clearedAt && allSpawned() && _alive.empty())
+                _clearedAt = tick;
+            if (!_done && _clearedAt && tick - *_clearedAt >= _delay) {
                 _done = true;
                 scenes.emit(_outcome);
             }
@@ -68,6 +75,10 @@ namespace rtype {
             std::string prefab;
             unsigned int left;
             unsigned int interval;
+            nlohmann::json components;
+            // "afterClear" waves wait for every other wave to be spawned and killed; their
+            // "at" then counts from that moment (e.g. the boss at the end of a level).
+            bool armed;
             std::optional<float> x;
             std::optional<float> y;
         };
@@ -80,15 +91,17 @@ namespace rtype {
 
         std::string _outcome;
         bool _wrap;
+        std::uint64_t _delay; // ticks between the last kill and the outcome (death animations)
         std::vector<Wave> _waves;
         std::vector<Spawned> _alive;
         bool _done = false;
+        std::optional<std::uint64_t> _clearedAt;
         std::mt19937 _rng{std::random_device{}()};
 
         void spawn(rengine::SceneManager &scenes, rengine::Engine &engine, Wave &wave)
         {
             --wave.left;
-            auto const entity = scenes.instantiate(wave.prefab);
+            auto const entity = scenes.instantiate(wave.prefab, wave.components);
             if (!entity)
                 return;
             auto &r = engine.getRegistry();
@@ -134,6 +147,22 @@ namespace rtype {
                 auto &position = transforms[s.entity]->position;
                 if (position.x < -width)
                     position.x += worldWidth + width;
+            }
+        }
+
+        void armAfterClear(std::uint64_t tick)
+        {
+            bool const cleared =
+                _alive.empty() && std::all_of(_waves.begin(), _waves.end(), [](Wave const &w) {
+                    return !w.armed || w.left == 0;
+                });
+            if (!cleared)
+                return;
+            for (auto &wave : _waves) {
+                if (!wave.armed) {
+                    wave.armed = true;
+                    wave.at += tick;
+                }
             }
         }
 

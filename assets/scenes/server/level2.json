@@ -8,8 +8,20 @@
           "prefab": "enemy",
           "count": 5,
           "interval": 75
+        },
+        {
+          "prefab": "boss",
+          "afterClear": true,
+          "at": 90,
+          "x": 800,
+          "y": 123,
+          "components": {
+            "Life": 90,
+            "Script": "boss_normal"
+          }
         }
-      ]
+      ],
+      "delay": 150
     },
     {
       "type": "loseWhenNoPlayers"

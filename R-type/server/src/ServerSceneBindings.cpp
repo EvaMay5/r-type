@@ -11,6 +11,7 @@
 #include "GameServer.hpp"
 #include "Lobby.hpp"
 #include "LoseWhenNoPlayersBehavior.hpp"
+#include "NetState.hpp"
 #include "NetworkIdentity.hpp"
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
@@ -34,6 +35,8 @@ namespace {
             return rtype::net::EntityType::PlayerMissile;
         if (name == "EnemyMissile")
             return rtype::net::EntityType::EnemyMissile;
+        if (name == "Boss")
+            return rtype::net::EntityType::Boss;
         throw std::invalid_argument("unknown entity type \"" + name + "\"");
     }
 }
@@ -50,6 +53,9 @@ void rtype::registerServerSceneBindings(rengine::SceneManager &scenes, GameServe
     scenes.registerComponent<rengine::Script>("Script", [](json const &p) {
         return rengine::Script(p.is_string() ? p.get<std::string>()
                                              : p.at("name").get<std::string>());
+    });
+    scenes.registerComponent<NetState>("NetState", [](json const &p) {
+        return NetState{p.is_number() ? p.get<std::uint8_t>() : p.value("value", std::uint8_t{0})};
     });
     scenes.registerComponent<PlayerInput>("PlayerInput", [](json const &p) {
         PlayerInput input{};

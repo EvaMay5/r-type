@@ -141,7 +141,7 @@ behavior can then end level 1 or level 5; only the scene files define the order.
 |---|---|---|---|
 | `timer` | `ticks`, `emit` (default `"done"`) | after `ticks` ticks | scene |
 | `music` | `file`, `volume` or `stop: true` | | scene-client |
-| `waves` | `waves: [{ at, prefab, count, interval, x?, y? }]`, `wrap`, `emit` (default `"won"`) | every wave spawned and dead | R-Type server |
+| `waves` | `waves: [{ at, prefab, count, interval, x?, y?, components?, afterClear? }]`, `wrap`, `delay` (ticks, default 0), `emit` (default `"won"`) | `delay` ticks after every wave is spawned and dead | R-Type server |
 | `loseWhenNoPlayers` | `emit` (default `"lost"`) | no player ship left | R-Type server |
 | `returnToLobby` | | | R-Type server |
 
@@ -164,7 +164,7 @@ Entities without `SceneOwned`, such as the player ships, survive scene changes.
 ```
 assets/scenes/server/   lobby, level1, level2, level3, gameover   gameplay
 assets/scenes/client/   same names                                visuals, music
-assets/prefabs/server/  player, enemy, miniboss
+assets/prefabs/server/  player, enemy, miniboss, boss
 assets/prefabs/client/  background
 ```
 
@@ -178,3 +178,24 @@ flowchart LR
 - Each `RoomState` packet carries the server's scene name: it is sent on every scene change
   and every 500 ms. The client then loads its own file with the same name.
 - To add a level, write `levelN.json` on both sides and point a `transitions` entry at it.
+- A `waves` entry with `"afterClear": true` waits until every other wave is spawned and
+  killed; its `at` then counts from that moment. `components` overrides the prefab's
+  components for that wave. Each level ends this way with the boss:
+
+```json
+{ "prefab": "boss", "afterClear": true, "at": 90, "x": 800, "y": 123,
+  "components": { "Life": 90, "Script": "boss_normal" } }
+```
+
+### Boss
+
+`boss.lua` drives it, with a difficulty from 1 to 3 given by `boss_easy`, `boss_normal` or
+`boss_hard` (levels 1, 2, 3). Its life grows by 60% for each extra player.
+
+- It is armoured (`Invinsible`) while its chest is closed: shots are absorbed. It takes
+  damage only while the creature in its chest is out, and blinks when hit.
+- Attacks: fireball fans from the beak, aimed orbs from the chest while open, weaving
+  spinners from the tail, minions, and in its last phase a ram across the screen.
+- It gets harder below 2/3 and 1/3 of its life (new attack cycle, faster and denser shots).
+- When it dies it explodes in a chain, taking its projectiles and minions with it; the
+  `waves` `delay` lets the explosion play before the next level.

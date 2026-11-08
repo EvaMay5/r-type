@@ -11,10 +11,13 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include <random>
 #include <span>
 #include <vector>
 #include <asio.hpp>
 #include "Engine.hpp"
+#include "Protocol.hpp"
+#include "Vector2.hpp"
 
 namespace rtype {
     class GameServer
@@ -56,6 +59,13 @@ namespace rtype {
         std::optional<std::size_t> spawnShip(std::size_t slot);
         std::size_t spawnMissile(float x, float y);
         std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
+        // An enemy projectile centred on (x, y); type is one of the Boss* projectiles.
+        std::optional<std::size_t> spawnProjectile(net::EntityType type, float x, float y, float vx,
+                                                   float vy);
+        // An explosion centred on center, spawned after delay ticks.
+        void scheduleExplosion(rengine::Vector2f center, bool big, int delay = 0);
+        void updateScheduledEffects();
+        std::vector<rengine::Vector2f> playerCenters();
         void destroy(std::size_t entity);
         std::uint32_t allocateNetId() { return _nextNetId++; }
 
@@ -69,7 +79,20 @@ namespace rtype {
         std::uint32_t _nextClientId = 1;
         bool _playing = false;
 
+        struct ScheduledExplosion
+        {
+            rengine::Vector2f center;
+            bool big;
+            int delay;
+        };
+        std::vector<ScheduledExplosion> _explosions;
+        std::mt19937 _rng{std::random_device{}()};
+
         rengine::entity_t spawnReplicated(std::uint8_t type);
+        void spawnExplosion(rengine::Vector2f center, bool big);
+        void onDeath(std::size_t entity);
+        void explodeBoss(std::size_t entity);
+        std::optional<rengine::Vector2f> centerOf(std::size_t entity);
     };
 }
 

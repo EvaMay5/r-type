@@ -100,6 +100,18 @@ and returns it; `Remove<C>(e)` removes it.
 | `PlayMusic(path [, volume])`, `StopMusic()`, `SetMasterVolume(v)` | Music |
 | `SetTitle(title)` | Window title |
 
+| R-Type server | |
+|---|---|
+| `SpawnEnemyMissile(x, y, vx, vy)` | Enemy missile, `(x, y)` is its top-left corner |
+| `SpawnProjectile(kind, x, y, vx, vy)` | `"missile"`, `"fireball"`, `"orb"` or `"spinner"` centred on `(x, y)`; returns the entity or `nil` |
+| `SpawnEnemy(prefab, x, y)` | Instantiates a prefab that dies once off screen; returns the entity or `nil` |
+| `GetPlayerPositions()` | Table of the centres (`Vector2`) of the living ships |
+| `SetInvincible(e, on)` | Adds / removes `Invinsible` |
+| `SetNetState(e, value)` | Byte sent with the entity in snapshots (e.g. the boss animation) |
+
+The server loads every `*.lua` file of `assets/scripts/` under its file name without the
+extension (`boss.lua` is the script `"boss"`).
+
 > **References:** a component returned by `Get<C>` points into the component array. Adding a
 > component of the same type to a new entity can move that array: get the component again
 > instead of keeping it across `Add<C>` calls.

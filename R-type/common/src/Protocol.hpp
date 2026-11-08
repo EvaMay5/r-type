@@ -16,7 +16,7 @@
 
 namespace rtype::net {
     constexpr std::uint16_t MAGIC = 0x5254;
-    constexpr std::uint8_t VERSION = 4;
+    constexpr std::uint8_t VERSION = 5;
     constexpr std::uint16_t DEFAULT_PORT = 4242;
     constexpr unsigned int TICK_RATE = 60;
     constexpr std::size_t MAX_PLAYERS = 4;
@@ -74,6 +74,23 @@ namespace rtype::net {
         Enemy = 2,
         PlayerMissile = 3,
         EnemyMissile = 4,
+        Boss = 5,
+        BossFireball = 6,
+        BossOrb = 7,
+        BossSpinner = 8,
+        Explosion = 9,
+        BigExplosion = 10,
+    };
+
+    // EntityState::state of a Boss: the animation it plays, plus a flag while it is hurt.
+    enum BossState : std::uint8_t
+    {
+        BossClosed = 0,
+        BossOpening = 1,
+        BossOpen = 2,
+        BossClosing = 3,
+        BossAnimationMask = 0x0F,
+        BossHurt = 1 << 7,
     };
 
     constexpr std::size_t HEADER_SIZE = 4;
@@ -95,9 +112,11 @@ namespace rtype::net {
         EntityType type;
         float x;
         float y;
+        std::uint8_t state = 0;  // type-specific (e.g. BossState), 0 when unused
+        std::uint8_t health = 0; // remaining life in percent, 0 for entities without life
     };
 
-    constexpr std::size_t ENTITY_STATE_SIZE = 13;
+    constexpr std::size_t ENTITY_STATE_SIZE = 15;
 
     struct SnapshotPacket
     {

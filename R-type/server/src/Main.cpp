@@ -16,6 +16,7 @@
 #include "Protocol.hpp"
 #include "SceneManager.hpp"
 #include "ServerSceneBindings.hpp"
+#include "ServerScriptBindings.hpp"
 #include "ServerSystems.hpp"
 
 int main(int ac, char **av)
@@ -51,11 +52,8 @@ int main(int ac, char **av)
     std::cout << "[Server] listening on UDP port " << port << std::endl;
 
     rtype::GameServer server(engine);
-    scripts.lua().set_function("SpawnEnemyMissile",
-                               [&server](float x, float y, float vx, float vy) {
-                                   return server.spawnEnemyMissile(x, y, vx, vy);
-                               });
-    if (!scripts.loadScript("enemy", "enemy.lua"))
+    rtype::registerServerScriptBindings(scripts, server);
+    if (!rtype::loadAllScripts(scripts))
         return 84;
     rtype::Lobby lobby(server);
     rtype::registerServerSystems(engine, server, lobby);

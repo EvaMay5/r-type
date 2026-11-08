@@ -1,0 +1,3 @@
+-- Boss of a level, difficulty 3 of 3 (see boss.lua).
+local entity = ...
+RunScript("boss", entity, 3)

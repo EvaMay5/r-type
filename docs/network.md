@@ -23,7 +23,7 @@ sequenceDiagram
     Note over S: everyone ready: ships spawned,<br/>RoomState phase = InGame
     loop 60 times per second
         C->>S: Input(sequence, keys)
-        S->>C: Snapshot(tick, ackInput, [netId, type, x, y]...)
+        S->>C: Snapshot(tick, ackInput, [netId, type, x, y, state, health]...)
     end
     Note over S: every ship destroyed: scene gameover,<br/>then scene lobby: RoomState phase = Waiting
     C->>S: Disconnect (on quit, best effort)
@@ -92,7 +92,7 @@ count is checked against the bytes left before anything is read.
 | `Connect` | 1 | C → S | none |
 | `Welcome` | 2 | S → C | `u32 clientId` |
 | `Input` | 3 | C → S | `u32 sequence`, `u8 keys` (bits: Up 0, Down 1, Left 2, Right 3, Shoot 4) |
-| `Snapshot` | 4 | S → C | `u32 tick`, `u32 ackInput` (last `Input.sequence` applied for this client), `u16 count`, then `count` × (`u32 netId`, `u8 type`, `f32 x`, `f32 y`) |
+| `Snapshot` | 4 | S → C | `u32 tick`, `u32 ackInput` (last `Input.sequence` applied for this client), `u16 count`, then `count` × (`u32 netId`, `u8 type`, `f32 x`, `f32 y`, `u8 state`, `u8 health`) |
 | `Disconnect` | 5 | C → S | none |
 | `ServerFull` | 6 | S → C | none |
 | `RoomListRequest` | 7 | C → S | none |
@@ -105,7 +105,13 @@ count is checked against the bytes left before anything is read.
 | `RoomError` | 14 | S → C | `u8 code`: 1 room not found, 2 room full, 3 game in progress, 4 too many rooms, 5 invalid parameters |
 
 Room phase: `0` waiting, `1` in game. Entity types (`NetworkIdentity::type`): `1` Player,
-`2` Enemy, `3` PlayerMissile, `4` EnemyMissile.
+`2` Enemy, `3` PlayerMissile, `4` EnemyMissile, `5` Boss, `6` BossFireball, `7` BossOrb,
+`8` BossSpinner, `9` Explosion, `10` BigExplosion.
+
+`state` is the entity's `NetState` component (0 without one). For a Boss, its low 4 bits
+are the animation (`0` closed, `1` opening, `2` open, `3` closing) and bit 7 is set while
+it is hurt. `health` is the remaining `Life` in percent (0 without a `Life`); the client
+draws it as the boss health bar.
 
 A snapshot is limited to one 1400-byte datagram, so at most `MAX_SNAPSHOT_ENTITIES` (106)
 entities. The server logs a warning if the world is bigger; past that, clients would

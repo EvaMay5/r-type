@@ -8,10 +8,13 @@
 #ifndef SNAPSHOTSYSTEM_HPP_
 #define SNAPSHOTSYSTEM_HPP_
 
+#include <algorithm>
 #include <iostream>
 #include "ISystem.hpp"
 #include "Engine.hpp"
 #include "GameServer.hpp"
+#include "Life.hpp"
+#include "NetState.hpp"
 #include "NetworkIdentity.hpp"
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
@@ -31,6 +34,8 @@ namespace rtype {
             auto const &ids = e.getRegistry().getComponents<rengine::NetworkIdentity>();
             auto const &transforms = e.getRegistry().getComponents<rengine::Transform>();
             auto const &inputs = e.getRegistry().getComponents<PlayerInput>();
+            auto const &states = e.getRegistry().getComponents<NetState>();
+            auto const &lives = e.getRegistry().getComponents<rengine::Life>();
             net::SnapshotPacket snapshot{.tick = _tick++, .ackInput = 0, .entities = {}};
 
             if (!_server.isPlaying())
@@ -43,6 +48,9 @@ namespace rtype {
                     .type = static_cast<net::EntityType>(ids[i]->type),
                     .x = transforms[i]->position.x,
                     .y = transforms[i]->position.y,
+                    .state = i < states.size() && states[i] ? states[i]->value : std::uint8_t{0},
+                    .health =
+                        i < lives.size() && lives[i] ? healthPercent(*lives[i]) : std::uint8_t{0},
                 });
             }
             if (snapshot.entities.size() > net::MAX_SNAPSHOT_ENTITIES && !_warned) {
@@ -62,6 +70,14 @@ namespace rtype {
 
     private:
         GameServer &_server;
+
+        static std::uint8_t healthPercent(rengine::Life const &life)
+        {
+            if (life.maxLife <= 0)
+                return 0;
+            int const percent = (life.currentLife * 100 + life.maxLife - 1) / life.maxLife;
+            return static_cast<std::uint8_t>(std::clamp(percent, 0, 100));
+        }
         std::uint32_t _tick = 0;
         bool _warned = false;
     };

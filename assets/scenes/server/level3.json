@@ -13,8 +13,20 @@
           "at": 600,
           "prefab": "miniboss",
           "count": 1
+        },
+        {
+          "prefab": "boss",
+          "afterClear": true,
+          "at": 90,
+          "x": 800,
+          "y": 123,
+          "components": {
+            "Life": 120,
+            "Script": "boss_hard"
+          }
         }
-      ]
+      ],
+      "delay": 150
     },
     {
       "type": "loseWhenNoPlayers"
