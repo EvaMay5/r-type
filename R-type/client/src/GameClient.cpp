@@ -32,13 +32,22 @@
 namespace {
     constexpr int SHIP_W = 33;
     constexpr int SHIP_H = 17;
-    constexpr int SHIP_ROW = 1;
     constexpr double RENDER_DRIFT_CORRECTION = 0.02;
     constexpr std::size_t MAX_PENDING_INPUTS = 120;
     constexpr int BOSS_W = 260;
     constexpr int BOSS_H = 140;
     constexpr float BOSS_SCALE = 0.75f;
     constexpr float BOSS_MISSILE_SCALE = 0.6f;
+
+    // One sprite-sheet row per ship color, indexed by the player's lobby slot.
+    std::shared_ptr<const rengine::AnimationSet> shipAnimations(int row)
+    {
+        return std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
+            {"idle", rengine::AnimationClip(SHIP_W, SHIP_H, {{2, row}}, 0)},
+            {"tiltUp", rengine::AnimationClip(SHIP_W, SHIP_H, {{3, row}, {4, row}}, 300, false)},
+            {"tiltDown", rengine::AnimationClip(SHIP_W, SHIP_H, {{1, row}, {0, row}}, 300, false)},
+        });
+    }
 
     std::vector<sf::IntRect> bossFrames()
     {
@@ -145,13 +154,7 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _effectsTexture(engine.getModule<rengine::ResourceManager>().loadTexture("effects.gif")),
     _shootSound(engine.getModule<rengine::ResourceManager>().loadSound("CMN.BD_00013.wav")),
     _font(engine.getModule<rengine::ResourceManager>().loadFont("fonts/r-type.otf")),
-    _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
-        {"idle", rengine::AnimationClip(SHIP_W, SHIP_H, {{2, SHIP_ROW}}, 0)},
-        {"tiltUp",
-         rengine::AnimationClip(SHIP_W, SHIP_H, {{3, SHIP_ROW}, {4, SHIP_ROW}}, 300, false)},
-        {"tiltDown",
-         rengine::AnimationClip(SHIP_W, SHIP_H, {{1, SHIP_ROW}, {0, SHIP_ROW}}, 300, false)},
-    })),
+    _shipAnimations({shipAnimations(0), shipAnimations(1), shipAnimations(2), shipAnimations(3)}),
     _enemyAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
     })),
@@ -406,7 +409,7 @@ void rtype::GameClient::applySnapshot(net::SnapshotPacket const &snapshot)
         seen.insert(state.netId);
         if (state.netId == _localNetId) {
             if (!_localShip) {
-                _localShip = spawn(state.netId, state.type, position);
+                _localShip = spawn(state.netId, state.type, position, state.state);
                 _predicted = position;
             }
             reconcile(position, snapshot.ackInput);
@@ -484,7 +487,7 @@ void rtype::GameClient::updateRemotes(float dt)
         if (remote.entity)
             moveEntity(*remote.entity, position);
         else
-            remote.entity = spawn(it->first, remote.type, position);
+            remote.entity = spawn(it->first, remote.type, position, samples.front().state);
         applyState(*remote.entity, samples.front());
         if ((remote.type == net::EntityType::Boss || remote.type == net::EntityType::BioBoss) &&
             samples.front().health > 0)
@@ -550,7 +553,7 @@ void rtype::GameClient::killEntity(std::size_t entity)
 }
 
 std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
-                                     rengine::Vector2f position)
+                                     rengine::Vector2f position, std::uint8_t state)
 {
     auto &r = _engine.getRegistry();
     rengine::entity_t e = r.spawnEntity();
@@ -561,7 +564,8 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
     switch (type) {
     case net::EntityType::Player:
         r.addComponent(e, rengine::Sprite(_playerTexture));
-        r.addComponent(e, rengine::Animation(_shipAnimations, "idle"));
+        r.addComponent(e,
+                       rengine::Animation(_shipAnimations[state % _shipAnimations.size()], "idle"));
         r.addComponent(e, PlayerShip{});
         break;
     case net::EntityType::Enemy:

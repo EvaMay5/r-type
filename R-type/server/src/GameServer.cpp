@@ -151,6 +151,8 @@ std::optional<std::size_t> rtype::GameServer::spawnShip(std::size_t slot)
 
     if (!ship)
         return std::nullopt;
+    auto &r = _engine.getRegistry();
+    r.addComponent(r.entityFromIndex(*ship), NetState{.value = static_cast<std::uint8_t>(slot)});
     return *ship;
 }
 
