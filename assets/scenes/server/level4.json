@@ -4,20 +4,63 @@
       "type": "waves",
       "waves": [
         {
-          "at": 60,
-          "prefab": "boss",
-          "count": 1,
-          "x": 595,
-          "y": 172
+          "at": 0,
+          "prefab": "zigzag",
+          "count": 8,
+          "interval": 35
+        },
+        {
+          "at": 120,
+          "prefab": "enemy",
+          "count": 8,
+          "interval": 60
+        },
+        {
+          "at": 300,
+          "prefab": "walker",
+          "count": 3,
+          "interval": 200
+        },
+        {
+          "at": 500,
+          "prefab": "hopper",
+          "count": 3,
+          "interval": 180
+        },
+        {
+          "at": 800,
+          "prefab": "mine",
+          "count": 4,
+          "interval": 80
+        },
+        {
+          "at": 1100,
+          "prefab": "seeker",
+          "count": 6,
+          "interval": 60
+        },
+        {
+          "at": 1400,
+          "prefab": "gunship",
+          "count": 2,
+          "interval": 300
+        },
+        {
+          "at": 120,
+          "prefab": "bioBoss",
+          "afterClear": true,
+          "x": 800,
+          "y": 123
         }
-      ]
+      ],
+      "delay": 150
     },
     {
       "type": "loseWhenNoPlayers"
     }
   ],
   "transitions": {
-    "won": "gameover",
+    "won": "gamewon",
     "lost": "gameover"
   }
 }

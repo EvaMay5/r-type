@@ -1,0 +1,25 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Transform": {
+          "x": 244,
+          "y": 198
+        },
+        "Text": {
+          "text": "LEVEL 1",
+          "font": "fonts/r-type.otf",
+          "size": 48,
+          "z": 10
+        }
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "type": "music",
+      "file": "music.wav",
+      "volume": 50
+    }
+  ]
+}

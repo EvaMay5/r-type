@@ -102,7 +102,35 @@ and returns it; `Remove<C>(e)` removes it.
 
 > **References:** a component returned by `Get<C>` points into the component array. Adding a
 > component of the same type to a new entity can move that array: get the component again
-> instead of keeping it across `Add<C>` calls.
+> instead of keeping it across `Add<C>` calls. Spawning anything (`Instantiate`,
+> `SpawnProjectile`, `SpawnEnemy`...) adds components too: fetch them again after a spawn.
+
+### R-Type server
+
+The server loads every `*.lua` of `assets/scripts` under its file name without extension
+(`bioBoss.lua` → `"bioBoss"`), so a script can be attached as `"Script": "bioBoss"` or
+called with `RunScript("bioBoss", ...)`.
+
+Every room has its own `World` and so its own Lua state: the scripts are loaded once per
+room, the functions below act on that room's game only, and globals (such as a script's
+state tables) are never shared between rooms.
+
+| Function | |
+|---|---|
+| `SpawnEnemyMissile(x, y, vx, vy)` | Enemy missile, `(x, y)` is its top-left corner |
+| `SpawnProjectile(kind, x, y, vx, vy)` | `kind` = `"missile"`, `"fireball"`, `"orb"`, `"spinner"`, `"rocket"` or `"plasma"`, centred on `(x, y)`; returns the entity or `nil` |
+| `Instantiate(prefab, x, y)` | Spawns a server prefab at `(x, y)`; returns the entity or `nil` |
+| `SpawnEnemy(prefab, x, y)` | Same, destroyed once 80 units out of the screen |
+| `GetPlayerPositions()` | Table of `Vector2`: top-left corner of each player ship |
+| `GetPlayerCenters()` | Table of `Vector2`: hitbox centre of each player ship |
+| `Destroy(e)` | Removes a replicated entity without a kill (no `DeathEvent`), e.g. a mine that bursts |
+| `Explode(x, y [, big])` | Explosion effect centred on `(x, y)` |
+| `SetInvincible(e, on)` | Adds or removes `Invinsible` |
+| `SetNetState(e, value)` | Sets the `state` byte replicated to the clients |
+
+Scripts attached to many entities keep their per-entity state in a global table keyed by
+entity **and** checked against `GetNetworkIdentity(e).netId`, because entity indices are
+recycled (see `enemy.lua`, `bioBossSpinner.lua`).
 
 ## Exposing game types
 

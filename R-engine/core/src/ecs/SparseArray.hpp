@@ -68,12 +68,7 @@ namespace rengine {
         reference_type emplaceAt(size_type pos, Params &&...params)
         {
             _growTo(pos);
-            auto alloc = _data.get_allocator();
-            using traits = std::allocator_traits<decltype(alloc)>;
-            value_type *slot = std::addressof(_data[pos]);
-
-            traits::destroy(alloc, slot);
-            traits::construct(alloc, slot, std::in_place, std::forward<Params>(params)...);
+            _data[pos].emplace(std::forward<Params>(params)...);
             return _data[pos];
         }
 

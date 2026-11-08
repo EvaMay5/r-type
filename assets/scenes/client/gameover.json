@@ -1,10 +1,16 @@
 {
   "entities": [
     {
-      "prefab": "background",
       "components": {
-        "ScrollingBackground": {
-          "frameDuration": 200
+        "Transform": {
+          "x": 184,
+          "y": 198
+        },
+        "Text": {
+          "text": "GAME OVER",
+          "font": "fonts/r-type.otf",
+          "size": 48,
+          "z": 10
         }
       }
     }

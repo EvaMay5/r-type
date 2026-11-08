@@ -9,6 +9,8 @@
 #define GRAPHICSMANAGER_HPP_
 
 #include <string>
+#include <variant>
+#include <vector>
 #include <SFML/Graphics.hpp>
 #include "IModule.hpp"
 #include "ResourceId.hpp"
@@ -29,7 +31,6 @@ namespace rengine {
 
     struct DrawCommand
     {
-        virtual ~DrawCommand() = default;
         int zIndex = 0;
     };
 
@@ -68,6 +69,8 @@ namespace rengine {
         sf::Color color = sf::Color::White;
     };
 
+    using AnyDrawCommand = std::variant<SpriteDrawCommand, TextDrawCommand>;
+
     class GraphicsManager : public IModule
     {
     public:
@@ -90,7 +93,7 @@ namespace rengine {
         Engine &_engine;
         WindowConfig _config;
         sf::RenderWindow _window;
-        std::vector<std::unique_ptr<DrawCommand>> _commandsQueue;
+        std::vector<AnyDrawCommand> _commandsQueue;
         sf::Sprite _sprite;
         sf::Font _font;
         sf::Text _text;

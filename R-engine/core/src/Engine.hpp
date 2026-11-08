@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <typeindex>
@@ -65,7 +66,7 @@ namespace rengine {
                                        typeid(T).name());
             auto module = std::make_unique<T>(*this, std::forward<Args>(args)...);
             T &ref = *module;
-            _moduleIndex.emplace(key, module.get());
+            _moduleIndex.emplace(key, std::ref<IModule>(ref));
             _modules.push_back(std::move(module));
             return ref;
         }
@@ -73,24 +74,26 @@ namespace rengine {
         template <class T>
         T &getModule()
         {
-            T *module = findModule<T>();
+            auto module = findModule<T>();
             if (!module)
                 throw std::logic_error(std::string("Engine::getModule: module not added: ") +
                                        typeid(T).name());
-            return *module;
+            return module->get();
         }
 
         template <class T>
-        T *findModule()
+        std::optional<std::reference_wrapper<T>> findModule()
         {
             auto it = _moduleIndex.find(std::type_index(typeid(T)));
-            return it == _moduleIndex.end() ? nullptr : static_cast<T *>(it->second);
+            if (it == _moduleIndex.end())
+                return std::nullopt;
+            return std::ref(static_cast<T &>(it->second.get()));
         }
 
         template <class T>
         bool hasModule()
         {
-            return findModule<T>() != nullptr;
+            return findModule<T>().has_value();
         }
 
         EngineConfig const &getConfig() const { return _config; }
@@ -105,7 +108,7 @@ namespace rengine {
         Registry _registry;
         std::array<std::vector<std::unique_ptr<ISystem>>, 4> _systems;
         std::vector<std::unique_ptr<IModule>> _modules;
-        std::unordered_map<std::type_index, IModule *> _moduleIndex;
+        std::unordered_map<std::type_index, std::reference_wrapper<IModule>> _moduleIndex;
         std::uint64_t _tick = 0;
         bool _running = false;
 

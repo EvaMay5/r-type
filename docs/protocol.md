@@ -93,7 +93,7 @@ The following named values are carried by the integer types above:
 | Room ID | `u16` | Assigned by the server. Starts at 1; 0 is never assigned. |
 | Net ID | `u32` | Identifies one entity of a room's game, the same on the server and every member of that room. Each room has its own net IDs, so two rooms can use the same value. Starts at 1; 0 means "no entity". |
 | Room phase | `u8` | `0` Waiting (lobby), `1` InGame. Any other value is invalid. |
-| Entity type | `u8` | `1` Player ship, `2` Enemy, `3` Player missile, `4` Enemy missile, `5` Boss, `6` Boss missile. |
+| Entity type | `u8` | `1` Player ship, `2` Enemy, `3` Player missile, `4` Enemy missile, `5` Boss, `6` Boss missile, `7` Bio boss, `8` Bio boss fireball, `9` Bio boss orb, `10` Bio boss spinner, `11` Explosion, `12` Big explosion, `13` Zigzag, `14` Seeker, `15` Walker, `16` Mine, `17` Hopper, `18` Gunship, `19` Rocket, `20` Plasma. |
 | Position | `f32` × 2 | World coordinates of the entity: x grows to the right, y grows downwards, origin at the top-left corner. The world is 800 × 450 units. |
 
 ## 4. Packet Format
@@ -114,7 +114,7 @@ on the packet type.
 | Offset | Field | Type | Value |
 |---|---|---|---|
 | 0 | Magic | `u16` | `0x5254`. On the wire: octet `0x54` then octet `0x52`. |
-| 2 | Version | `u8` | `4` for this document. |
+| 2 | Version | `u8` | `5` for this document. |
 | 3 | Type | `u8` | One of the packet types of [section 5](#5-packet-definitions) (1 to 14). |
 
 ### Packet types
@@ -124,7 +124,7 @@ on the packet type.
 | 1 | Connect | C → S | 4 |
 | 2 | Welcome | S → C | 8 |
 | 3 | Input | C → S | 9 |
-| 4 | Snapshot | S → C | 14 + 13 × count |
+| 4 | Snapshot | S → C | 14 + 15 × count |
 | 5 | Disconnect | C → S | 4 |
 | 6 | ServerFull | S → C | 4 |
 | 7 | RoomListRequest | C → S | 4 |
@@ -187,7 +187,7 @@ from 0 to 1 between two applied inputs.
 | 8 | count | `u16` | Number of entities that follow. |
 | 10 | entities | Entity[count] | See below. |
 
-Each Entity is 13 octets:
+Each Entity is 15 octets:
 
 ```text
  0                   1                   2                   3
@@ -199,8 +199,8 @@ Each Entity is 13 octets:
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
       ... x      |                    y (f32) ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-      ... y      |
-+-+-+-+-+-+-+-+-+
+      ... y      |  state (u8)   |  health (u8)  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 ```
 
 | Offset | Field | Type | Description |
@@ -209,10 +209,12 @@ Each Entity is 13 octets:
 | 4 | type | `u8` | Entity type. |
 | 5 | x | `f32` | Horizontal position. |
 | 9 | y | `f32` | Vertical position. |
+| 13 | state | `u8` | Type-specific state, 0 when unused. For a Bio boss: bits 0–3 are the chest animation (`0` closed, `1` opening, `2` open, `3` closing) and bit 7 is set while it is being hit. For a Walker: `0`/`1` walking left/right, `2`/`3` aiming level left/right, `4`/`5` aiming diagonally up left/right, `6`/`7` aiming up left/right. For a Hopper: `0`/`1`/`2` standing/crouching/jumping facing left, `3`/`4`/`5` the same facing right. For a Mine: `0` closed, `1` armed. For a Rocket: its heading, `0` to `15` in steps of 22.5° clockwise from +x (`0` right, `4` down, `8` left, `12` up). |
+| 14 | health | `u8` | Remaining life in percent (0 to 100, rounded up), 0 for entities without life. |
 
 A snapshot describes the **whole** replicated world of the receiver's room: an entity that
-was in the previous snapshot and is missing from this one has been destroyed. Because a packet is limited to
-1400 octets, a snapshot holds at most **106** entities.
+was in the previous snapshot and is missing from this one has been destroyed. Because a
+packet is limited to 1400 octets, a snapshot holds at most **92** entities.
 
 Every room runs its own game. The server sends one snapshot per tick to every member of
 each InGame room, built from that room's world only, and to no other client. The `tick`
@@ -524,7 +526,7 @@ its address, and SHOULD rate-limit `Connect`.
 | Name | Value |
 |---|---|
 | Magic | `0x5254` |
-| Protocol version | `4` |
+| Protocol version | `5` |
 | Default UDP port | `4242` |
 | Tick rate | 60 ticks per second |
 | Maximum packet size | 1400 octets |
@@ -532,7 +534,7 @@ its address, and SHOULD rate-limit `Connect`.
 | Maximum connected clients | 16 |
 | Maximum players per room | 4 |
 | Maximum rooms (reference server) | 8 |
-| Maximum entities per snapshot | 106 |
+| Maximum entities per snapshot | 92 |
 | Maximum scene name length | 255 octets |
 | World size | 800 × 450 units |
 | Ship speed | 2 units per tick |
@@ -547,7 +549,7 @@ All octets in hexadecimal.
 **Connect**
 
 ```text
-54 52 04 01
+54 52 05 01
 └─┬─┘ │  └─ type 1 (Connect)
   │   └──── version 4
   └──────── magic 0x5254, little-endian
@@ -556,29 +558,30 @@ All octets in hexadecimal.
 **Welcome**, client ID 3:
 
 ```text
-54 52 04 02  03 00 00 00
+54 52 05 02  03 00 00 00
 ```
 
 **Input**, sequence 258, Right + Shoot held (`0x08 | 0x10 = 0x18`):
 
 ```text
-54 52 04 03  02 01 00 00  18
+54 52 05 03  02 01 00 00  18
 ```
 
 **RoomError**, code 2 (RoomFull):
 
 ```text
-54 52 04 0E  02
+54 52 05 0E  02
 ```
 
 **Snapshot**, tick 600, ackInput 590, one Player ship (net ID 1) at x = 10.0, y = 80.0:
 
 ```text
-54 52 04 04                 header
+54 52 05 04                 header
 58 02 00 00                 tick      = 600
 4E 02 00 00                 ackInput  = 590
 01 00                       count     = 1
 01 00 00 00  01             netId = 1, type = 1 (Player)
 00 00 20 41                 x = 10.0  (0x41200000)
 00 00 A0 42                 y = 80.0  (0x42A00000)
+00 64                       state = 0, health = 100
 ```

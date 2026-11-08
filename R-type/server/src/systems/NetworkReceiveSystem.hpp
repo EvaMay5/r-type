@@ -38,11 +38,11 @@ namespace rtype {
                     onConnect(packet->sender);
                     continue;
                 }
-                auto *client = _server.findClient(packet->sender);
+                auto client = _server.findClient(packet->sender);
                 if (!client)
                     continue;
-                client->lastSeen = GameServer::Clock::now();
-                onPacket(*client, *type, packet->data);
+                client->get().lastSeen = GameServer::Clock::now();
+                onPacket(client->get(), *type, packet->data);
             }
             _server.removeTimedOutClients();
         }
@@ -87,15 +87,15 @@ namespace rtype {
 
         void onConnect(GameServer::Endpoint const &sender)
         {
-            auto *client = _server.findClient(sender);
+            auto client = _server.findClient(sender);
             if (!client)
                 client = _server.addClient(sender);
             if (!client) {
                 _server.sendTo(sender, net::encode(net::PacketType::ServerFull));
                 return;
             }
-            client->lastSeen = GameServer::Clock::now();
-            _server.sendTo(sender, net::encode(net::WelcomePacket{client->id}));
+            client->get().lastSeen = GameServer::Clock::now();
+            _server.sendTo(sender, net::encode(net::WelcomePacket{client->get().id}));
         }
 
         void onInput(GameServer::Client &client, std::span<const std::uint8_t> data)

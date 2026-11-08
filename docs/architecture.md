@@ -203,8 +203,8 @@ sequenceDiagram
 **Server tick:** main engine: PreUpdate `NetworkReceiveSystem` (connections, lobby
 requests, inputs forwarded to the room's world) → PostUpdate `LobbySystem` (room states,
 then one `Engine::step()` per room). Each room's world: PreUpdate `PlayerControlSystem`,
-`ScriptSystem` → Update: engine physics → PostUpdate `SnapshotSystem` (to that room's
-players only).
+`ScriptSystem` → Update: engine physics → PostUpdate `EffectSystem` (explosions,
+lifetimes) → `SnapshotSystem` (to that room's players only).
 
 **Client tick:** PreUpdate `InputSendSystem` (Connect until welcomed, then inputs and
 prediction) → `NetworkReceiveSystem` → `RemoteInterpolationSystem` → `LobbySystem` (main menu,

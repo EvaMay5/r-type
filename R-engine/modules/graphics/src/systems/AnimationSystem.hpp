@@ -10,6 +10,7 @@
 
 #include <string>
 #include <vector>
+#include <SFML/System/Time.hpp>
 #include "ISystem.hpp"
 #include "Engine.hpp"
 #include "Animation.hpp"

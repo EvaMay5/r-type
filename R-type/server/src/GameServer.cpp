@@ -8,31 +8,35 @@
 #include <algorithm>
 #include <iostream>
 #include "GameServer.hpp"
-#include "Protocol.hpp"
 #include "NetworkManager.hpp"
+#include "Protocol.hpp"
 
 rtype::GameServer::GameServer(rengine::Engine &engine) :
     _engine(engine)
 {}
 
-rtype::GameServer::Client *rtype::GameServer::findClient(Endpoint const &endpoint)
+rtype::GameServer::ClientRef rtype::GameServer::findClient(Endpoint const &endpoint)
 {
     auto it = std::find_if(_clients.begin(), _clients.end(),
                            [&endpoint](Client const &c) { return c.endpoint == endpoint; });
-    return it == _clients.end() ? nullptr : &*it;
+    if (it == _clients.end())
+        return std::nullopt;
+    return std::ref(*it);
 }
 
-rtype::GameServer::Client *rtype::GameServer::findClient(std::uint32_t id)
+rtype::GameServer::ClientRef rtype::GameServer::findClient(std::uint32_t id)
 {
     auto it = std::find_if(_clients.begin(), _clients.end(),
                            [id](Client const &c) { return c.id == id; });
-    return it == _clients.end() ? nullptr : &*it;
+    if (it == _clients.end())
+        return std::nullopt;
+    return std::ref(*it);
 }
 
-rtype::GameServer::Client *rtype::GameServer::addClient(Endpoint const &endpoint)
+rtype::GameServer::ClientRef rtype::GameServer::addClient(Endpoint const &endpoint)
 {
     if (_clients.size() >= net::MAX_CLIENTS)
-        return nullptr;
+        return std::nullopt;
     _clients.push_back(Client{
         .endpoint = endpoint,
         .id = _nextClientId++,
@@ -41,7 +45,7 @@ rtype::GameServer::Client *rtype::GameServer::addClient(Endpoint const &endpoint
     });
     std::cout << "[Server] " << endpoint << " connected as client " << _clients.back().id << " ("
               << _clients.size() << "/" << net::MAX_CLIENTS << ")" << std::endl;
-    return &_clients.back();
+    return std::ref(_clients.back());
 }
 
 void rtype::GameServer::removeClient(Endpoint const &endpoint)

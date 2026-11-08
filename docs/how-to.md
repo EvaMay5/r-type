@@ -32,7 +32,7 @@ r.addComponent(enemy, rengine::Life(3));
 With a `Transform` and a `Sprite` it is drawn. With a `Velocity` it moves. With a
 `HitBox` it collides. You choose the behaviour by choosing the components.
 
-In R-Type, gameplay entities are only created by the **server** (`R-type/server/src/GameServer.cpp`),
+In R-Type, gameplay entities are only created by the **server**, in each room's world (`R-type/server/src/World.cpp`),
 without any `Sprite`. The client creates the visual entity when it first sees it in a
 snapshot (`GameClient::spawn()` in `R-type/client/src/GameClient.cpp`).
 
@@ -54,7 +54,7 @@ snapshot (`GameClient::spawn()` in `R-type/client/src/GameClient.cpp`).
 2. Register it **once**, before using it:
    - core component → `Engine::registerDefaultComponents()` (`R-engine/core/src/Engine.cpp`)
    - module component → in the module's constructor
-   - game component → in `GameServer`'s constructor on the server, in the client's
+   - game component → in `World`'s constructor on the server, in the client's
      `Main.cpp` on the client: `r.registerComponent<rtype::Score>();`
 
 Using a component that was never registered throws an exception (`std::out_of_range`
@@ -246,9 +246,9 @@ Example: a new enemy that both sides must know.
 
 1. **Protocol.** Add the id to `rtype::net::EntityType` (`R-type/common/src/Protocol.hpp`)
    and to the table in [Protocol specification](protocol.md).
-2. **Server.** Add a `GameServer::spawnXxx()` that calls `spawnReplicated(type)` and adds
+2. **Server.** Add a `World::spawnXxx()` that calls `spawnReplicated(type)` and adds
    the gameplay components (`Transform`, `Velocity`, `HitBox`, `Life`, `Team`...). Destroy
-   it with `GameServer::destroy()` (or a `DeathEvent`).
+   it with `World::destroy()` (or a `DeathEvent`).
 3. **Client.** Add a `case` in `GameClient::spawn()` with its `Sprite` / `Animation`.
 
 Nothing else: the snapshot already carries every entity with a `NetworkIdentity`, and an
