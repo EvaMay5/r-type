@@ -173,7 +173,7 @@ namespace {
     // walker.gif: row 0 walks (6 frames left, 6 right), row 1 aims upwards.
     rengine::AnimationSet walkerAnimations()
     {
-        constexpr std::array<int, 12> WALK = {1, 34, 67, 100, 133, 166,
+        constexpr std::array<int, 12> WALK = {1,   34,  67,  100, 133, 166,
                                               200, 234, 267, 299, 332, 366};
         std::vector<sf::IntRect> left;
         std::vector<sf::IntRect> right;
@@ -304,8 +304,8 @@ void rtype::GameClient::loadEnemyVisuals()
                             .animations = set(walkerAnimations()),
                             .clip = "walkLeft",
                             .stateClips = clips({"walkLeft", "walkRight", "aimLeft", "aimRight",
-                                                 "aimDiagonalLeft", "aimDiagonalRight",
-                                                 "aimUpLeft", "aimUpRight"}),
+                                                 "aimDiagonalLeft", "aimDiagonalRight", "aimUpLeft",
+                                                 "aimUpRight"}),
                             .hitFlash = true});
     _visuals.emplace(EntityType::Mine, Visual{.texture = resources.loadTexture("mine.gif"),
                                               .animations = set(mineAnimations()),
