@@ -66,24 +66,24 @@ end
 local attacks = {}
 
 function attacks.fan(state, t)
-    local volleys = 2 + difficulty
-    local gap = 34 - difficulty * 4
+    local volleys = 1 + difficulty
+    local gap = 50 - difficulty * 6
     if t % gap == 0 then
-        local count = math.min(11, 3 + state.phase + difficulty)
-        local spread = math.rad(14 - difficulty)
+        local count = math.min(9, 1 + state.phase + difficulty)
+        local spread = math.rad(18 - 2 * difficulty)
         local x, y = at(HEAD)
         local center = angleTo(x, y, randomPlayer())
         local wobble = (t / gap % 2 == 0) and 0 or spread / 2
         for i = 0, count - 1 do
             fire("fireball", x, y, center + wobble + (i - (count - 1) / 2) * spread,
-                 2.2 + 0.3 * difficulty)
+                 1.6 + 0.3 * difficulty)
         end
     end
     return t >= volleys * gap
 end
 
 function attacks.open(state, t)
-    local window = 230 - 30 * state.phase
+    local window = 280 - 30 * state.phase
     if t == 0 then
         state.animation = OPENING
     elseif t == ANIMATION_TICKS then
@@ -99,29 +99,29 @@ function attacks.open(state, t)
     if state.animation ~= OPEN then return false end
     local open = t - ANIMATION_TICKS
     local x, y = at(CORE)
-    local aimedGap = 32 - difficulty * 4 - state.phase * 3
+    local aimedGap = 54 - difficulty * 6 - state.phase * 4
     if open % aimedGap == 0 then
         local angle = angleTo(x, y, randomPlayer())
-        fire("orb", x, y, angle, 2.8 + 0.4 * difficulty)
+        fire("orb", x, y, angle, 2.0 + 0.4 * difficulty)
         if state.phase >= 2 then
-            fire("orb", x, y, angle - 0.25, 2.6 + 0.4 * difficulty)
-            fire("orb", x, y, angle + 0.25, 2.6 + 0.4 * difficulty)
+            fire("orb", x, y, angle - 0.3, 1.8 + 0.4 * difficulty)
+            fire("orb", x, y, angle + 0.3, 1.8 + 0.4 * difficulty)
         end
     end
-    if state.phase == 3 and open % (10 - difficulty) == 0 then
+    if state.phase == 3 and open % (20 - 3 * difficulty) == 0 then
         state.spiral = (state.spiral or 0) + 0.45
-        fire("orb", x, y, math.pi + math.sin(state.spiral) * 1.3, 2.0 + 0.2 * difficulty)
+        fire("orb", x, y, math.pi + math.sin(state.spiral) * 1.3, 1.6 + 0.2 * difficulty)
     end
     return false
 end
 
 function attacks.spinners(state, t)
-    local count = 2 + state.phase + difficulty
-    local gap = 22 - difficulty * 2
+    local count = 1 + state.phase + difficulty
+    local gap = 34 - difficulty * 4
     if t % gap == 0 and t < count * gap then
         local x, y = at(TAIL)
         local spinner = SpawnProjectile("spinner", x, y - (t / gap % 2) * 60,
-                                        -1.8 - 0.3 * difficulty, 0)
+                                        -1.4 - 0.3 * difficulty, 0)
         if spinner ~= nil then
             AddScript(spinner, Script.new("bioBossSpinner"))
         end
@@ -139,19 +139,19 @@ function attacks.summon(state, t)
 end
 
 function attacks.charge(state, t)
-    local windup = 50
+    local windup = 75
     if t < windup then
         setVelocity((t % 4 < 2) and 2 or -2, 0)
         return false
     end
     if not state.returning then
-        setVelocity(-5 - difficulty, 0)
+        setVelocity(-3.5 - difficulty, 0)
         if position().x <= 180 then
             state.returning = true
             local x, y = at(CORE)
-            local count = 8 + 2 * difficulty
+            local count = 6 + 2 * difficulty
             for i = 0, count - 1 do
-                fire("fireball", x, y, i * 2 * math.pi / count, 2.2)
+                fire("fireball", x, y, i * 2 * math.pi / count, 1.8)
             end
         end
         return false
@@ -165,7 +165,7 @@ function attacks.charge(state, t)
 end
 
 function attacks.rest(state, t)
-    return t >= 50 - 10 * difficulty
+    return t >= 90 - 15 * difficulty
 end
 
 local cycles = {
@@ -211,8 +211,9 @@ else
         state.t = 0
         state.returning = false
         local x, y = at(CORE)
-        for i = 0, 15 do
-            fire("fireball", x, y, i * math.pi / 8, 2.5)
+        local count = 4 + 4 * difficulty
+        for i = 0, count - 1 do
+            fire("fireball", x, y, i * 2 * math.pi / count, 2.0)
         end
     end
     local cycle = cycles[state.phase]

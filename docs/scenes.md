@@ -199,6 +199,6 @@ flowchart LR
   - Three phases by remaining life (above 2/3, 2/3 to 1/3, below 1/3), each with a denser
     attack cycle: aimed fireball fans, orbs from the open chest, weaving spinners (with
     `bioBossSpinner.lua`), summoned enemies, and a charge across the screen. A phase change
-    waits for the chest to close and is announced by a 16-fireball burst.
+    waits for the chest to close and is announced by a radial fireball burst (8 / 12 / 16 fireballs by difficulty).
 - When a boss is killed, it explodes in a chain and every enemy and enemy projectile on
   screen is destroyed. Killed enemies and ships leave a small explosion.
