@@ -57,6 +57,7 @@ frame. The engine's own systems are in `Update`; the graphics module's in `Rende
 | Update | engine: `PositionSystem`, `CollisionSystem`, `LifeSystem` | Physics and damage. |
 | PostUpdate | `EnemySpawnSystem` | During a game: spawns enemies, destroys those that left the screen. |
 | PostUpdate | `EffectSystem` | Destroys expired `Lifetime` entities (explosions) and spawns the scheduled explosions. |
+| PostUpdate | `PowerUpSystem` | Randomly drops a power-up where enemies were killed and applies the ones touched by a ship. |
 | PostUpdate | `SnapshotSystem` | Sends every `NetworkIdentity` + `Transform` (+ `NetState` byte and `Life` percentage) to each in-game client, with the last input applied for it. |
 | PostUpdate | `LobbySystem` | Drops members that left, ends the game when every ship is destroyed, sends room states every 500 ms. |
 

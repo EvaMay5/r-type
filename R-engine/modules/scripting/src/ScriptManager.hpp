@@ -54,11 +54,11 @@ namespace rengine {
         void bindComponent(std::string const &name)
         {
             Registry &r = _engine.getRegistry();
-            _lua.set_function("Get" + name, [&r](std::size_t e) -> sol::optional<C &> {
+            _lua.set_function("Get" + name, [&r](std::size_t e) -> std::optional<std::reference_wrapper<C>> {
                 auto &array = r.getComponents<C>();
                 if (e < array.size() && array[e])
-                    return *array[e];
-                return sol::nullopt;
+                    return std::ref(*array[e]);
+                return std::nullopt;
             });
             _lua.set_function("Add" + name, [&r](std::size_t e, C const &component) -> C & {
                 return *r.addComponent(r.entityFromIndex(e), C(component));

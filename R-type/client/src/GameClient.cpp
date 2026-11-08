@@ -318,6 +318,16 @@ namespace {
         return {{"idle", rengine::AnimationClip(std::move(frames), 110)}};
     }
 
+    // powerups.png: one row of 2 frames of 16x16 per net::PowerUpKind.
+    rengine::AnimationSet powerUpAnimations()
+    {
+        return {
+            {"extraShot", rengine::AnimationClip(0, 0, 16, 16, 2, 200)},
+            {"damage", rengine::AnimationClip(0, 16, 16, 16, 2, 200)},
+            {"speed", rengine::AnimationClip(0, 32, 16, 16, 2, 200)},
+        };
+    }
+
     // plasma.gif: a pulsing fire ball, 4 sizes.
     rengine::AnimationSet plasmaAnimations()
     {
@@ -382,6 +392,13 @@ void rtype::GameClient::loadEnemyVisuals()
                                                 .animations = set(plasmaAnimations()),
                                                 .clip = "pulse",
                                                 .zIndex = 2});
+    _visuals.emplace(EntityType::PowerUp,
+                     Visual{.texture = resources.loadTexture("powerups.png"),
+                            .animations = set(powerUpAnimations()),
+                            .clip = "extraShot",
+                            .stateClips = clips({"extraShot", "damage", "speed"}),
+                            .scale = 1.5f,
+                            .zIndex = 2});
 }
 
 rtype::GameClient::GameClient(rengine::Engine &engine) :
@@ -512,6 +529,7 @@ void rtype::GameClient::resetWorld()
     updateBossBar(std::nullopt);
     _localShip.reset();
     _pendingInputs.clear();
+    _shipSpeed = SHIP_SPEED;
     _localChargeTicks = 0;
     _remotes.clear();
     _renderTime.reset();
@@ -646,6 +664,7 @@ void rtype::GameClient::applySnapshot(net::SnapshotPacket const &snapshot)
     if (_lastSnapshotTick && static_cast<std::int32_t>(snapshot.tick - *_lastSnapshotTick) <= 0)
         return;
     _lastSnapshotTick = snapshot.tick;
+    _shipSpeed = snapshot.shipSpeed;
 
     double const time = snapshot.tick / static_cast<double>(net::TICK_RATE);
     std::unordered_set<std::uint32_t> seen;
@@ -684,7 +703,7 @@ void rtype::GameClient::predict(std::uint32_t sequence, std::uint8_t keys)
     _pendingInputs.emplace_back(sequence, keys);
     if (_pendingInputs.size() > MAX_PENDING_INPUTS)
         _pendingInputs.pop_front();
-    _predicted = applyMove(_predicted, keys, area());
+    _predicted = applyMove(_predicted, keys, area(), _shipSpeed);
     moveEntity(*_localShip, _predicted);
     // Charge is shown from local input so the glow reacts without waiting for the server.
     _localChargeTicks =
@@ -698,7 +717,7 @@ void rtype::GameClient::reconcile(rengine::Vector2f server, std::uint32_t ackInp
            static_cast<std::int32_t>(_pendingInputs.front().first - ackInput) <= 0)
         _pendingInputs.pop_front();
     for (auto const &[sequence, keys] : _pendingInputs)
-        server = applyMove(server, keys, area());
+        server = applyMove(server, keys, area(), _shipSpeed);
     if (server == _predicted)
         return;
     _predicted = server;

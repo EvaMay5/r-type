@@ -38,7 +38,8 @@ namespace rtype {
             auto const &inputs = e.getRegistry().getComponents<PlayerInput>();
             auto const &states = e.getRegistry().getComponents<NetState>();
             auto const &lives = e.getRegistry().getComponents<rengine::Life>();
-            net::SnapshotPacket snapshot{.tick = _tick++, .ackInput = 0, .entities = {}};
+            net::SnapshotPacket snapshot{
+                .tick = _tick++, .ackInput = 0, .shipSpeed = SHIP_SPEED, .entities = {}};
 
             if (!_server.isPlaying() || e.getModule<rengine::SceneManager>().pending())
                 return;
@@ -65,8 +66,9 @@ namespace rtype {
                 if (!client.inGame)
                     continue;
                 auto const ship = client.ship;
-                snapshot.ackInput =
-                    ship && *ship < inputs.size() && inputs[*ship] ? inputs[*ship]->lastApplied : 0;
+                bool const hasShip = ship && *ship < inputs.size() && inputs[*ship];
+                snapshot.ackInput = hasShip ? inputs[*ship]->lastApplied : 0;
+                snapshot.shipSpeed = hasShip ? inputs[*ship]->speed : SHIP_SPEED;
                 _server.sendTo(client.endpoint, net::encode(snapshot));
             }
         }

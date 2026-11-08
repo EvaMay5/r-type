@@ -23,6 +23,7 @@
 #include "Vector2.hpp"
 #include "ResourceId.hpp"
 #include "Protocol.hpp"
+#include "Movement.hpp"
 
 namespace rtype {
     class GameClient
@@ -117,6 +118,7 @@ namespace rtype {
 
         std::optional<std::size_t> _localShip;
         rengine::Vector2f _predicted;
+        float _shipSpeed = SHIP_SPEED;
         std::deque<std::pair<std::uint32_t, std::uint8_t>> _pendingInputs;
         unsigned int _localChargeTicks = 0;
 

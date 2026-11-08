@@ -13,6 +13,7 @@
 #include <functional>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 #include <random>
 #include <asio.hpp>
@@ -61,11 +62,16 @@ namespace rtype {
         void setWorldHidden(bool hidden) { _worldHidden = hidden; }
 
         std::optional<std::size_t> spawnShip(std::size_t slot);
-        std::size_t spawnMissile(float x, float y);
-        std::size_t spawnChargedMissile(float x, float y, std::uint8_t level);
+        std::size_t spawnMissile(float x, float y, int damage = 1);
+        std::size_t spawnChargedMissile(float x, float y, std::uint8_t level, int bonusDamage = 0);
         std::size_t spawnEnemyMissile(float x, float y, float vx, float vy);
         std::optional<std::size_t> spawnProjectile(net::EntityType type, float x, float y, float vx,
                                                    float vy);
+        std::size_t spawnPowerUp(net::PowerUpKind kind, rengine::Vector2f center);
+        std::vector<rengine::Vector2f> takeEnemyKillSites()
+        {
+            return std::exchange(_enemyKillSites, {});
+        }
         std::vector<rengine::Vector2f> playerPositions();
         std::vector<rengine::Vector2f> playerCenters();
         rengine::Vector2f centerOf(std::size_t entity);
@@ -88,6 +94,7 @@ namespace rtype {
 
         rengine::Engine &_engine;
         std::vector<ScheduledExplosion> _explosions;
+        std::vector<rengine::Vector2f> _enemyKillSites;
         std::mt19937 _rng{std::random_device{}()};
         std::vector<Client> _clients;
         std::uint32_t _nextNetId = 1;

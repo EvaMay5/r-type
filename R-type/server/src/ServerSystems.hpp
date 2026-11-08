@@ -15,6 +15,7 @@
 #include "EffectSystem.hpp"
 #include "NetworkReceiveSystem.hpp"
 #include "PlayerControlSystem.hpp"
+#include "PowerUpSystem.hpp"
 #include "SnapshotSystem.hpp"
 #include "LobbySystem.hpp"
 
@@ -27,6 +28,7 @@ namespace rtype {
         engine.registerSystem(std::make_unique<PlayerControlSystem>(server),
                               SystemStage::PreUpdate);
         engine.registerSystem(std::make_unique<EffectSystem>(server), SystemStage::PostUpdate);
+        engine.registerSystem(std::make_unique<PowerUpSystem>(server), SystemStage::PostUpdate);
         engine.registerSystem(std::make_unique<SnapshotSystem>(server), SystemStage::PostUpdate);
         engine.registerSystem(std::make_unique<LobbySystem>(lobby), SystemStage::PostUpdate);
     }
