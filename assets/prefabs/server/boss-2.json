@@ -1,0 +1,25 @@
+{
+  "components": {
+    "NetworkIdentity": {
+      "type": "BioBoss"
+    },
+    "Transform": {},
+    "Velocity": {},
+    "HitBox": {
+      "size": [
+        70,
+        180
+      ],
+      "offset": [
+        82,
+        12
+      ]
+    },
+    "Damages": 3,
+    "Life": 120,
+    "Team": 2,
+    "Invinsible": {},
+    "NetState": 0,
+    "Script": "bioBossHard"
+  }
+}

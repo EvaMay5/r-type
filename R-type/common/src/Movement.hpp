@@ -14,7 +14,7 @@
 #include "Protocol.hpp"
 
 namespace rtype {
-    constexpr float SHIP_SPEED = 2.f;
+    constexpr float SHIP_SPEED = 3.f;
     constexpr float SHIP_HITBOX_W = 34.f;
     constexpr float SHIP_HITBOX_H = 18.f;
 

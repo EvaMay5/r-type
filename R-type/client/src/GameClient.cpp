@@ -5,6 +5,7 @@
 ** GameClient
 */
 
+#include <array>
 #include <cmath>
 #include <algorithm>
 #include <iostream>
@@ -12,6 +13,8 @@
 #include <string_view>
 #include <unordered_set>
 #include "GameClient.hpp"
+#include "BossVisual.hpp"
+#include "HitFlash.hpp"
 #include "Interpolation.hpp"
 #include "Movement.hpp"
 #include "NetworkIdentity.hpp"
@@ -47,6 +50,86 @@ namespace {
                                 sf::Vector2i{BOSS_W, BOSS_H});
         return frames;
     }
+
+    // Bio-mechanical boss sheet (bio_boss.gif): 4 columns x 9 rows of 155x204 frames. Row 0 is
+    // the closed chest; going down column 0, the chest opens and a creature emerges.
+    constexpr int BIO_BOSS_W = 155;
+    constexpr int BIO_BOSS_H = 204;
+    constexpr std::array<int, 4> BIO_BOSS_COLUMNS = {27, 189, 351, 513};
+    constexpr std::array<int, 9> BIO_BOSS_ROWS = {2, 217, 430, 644, 861, 1073, 1285, 1498, 1711};
+    constexpr int BOSS_BAR_WIDTH = 300;
+    constexpr int BOSS_BAR_SOURCE_WIDTH = 48;
+
+    sf::IntRect bioBossFrame(std::size_t column, std::size_t row)
+    {
+        return {{BIO_BOSS_COLUMNS[column], BIO_BOSS_ROWS[row]}, {BIO_BOSS_W, BIO_BOSS_H}};
+    }
+
+    std::vector<sf::IntRect> bioBossColumn(std::vector<std::size_t> const &rows)
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (auto row : rows)
+            frames.push_back(bioBossFrame(0, row));
+        return frames;
+    }
+
+    std::vector<sf::IntRect> bioBossRow(std::size_t row, std::vector<std::size_t> const &columns)
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (auto column : columns)
+            frames.push_back(bioBossFrame(column, row));
+        return frames;
+    }
+
+    rengine::AnimationSet bioBossAnimations()
+    {
+        return {
+            {"idle", rengine::AnimationClip(bioBossRow(0, {0, 1, 2, 3}), 160)},
+            {"open", rengine::AnimationClip(bioBossColumn({1, 2, 3, 4, 5, 6, 7, 8}), 80, false)},
+            {"openIdle", rengine::AnimationClip(bioBossRow(8, {0, 1, 2, 3, 2, 1}), 90)},
+            {"close", rengine::AnimationClip(bioBossColumn({7, 6, 5, 4, 3, 2, 1, 0}), 80, false)},
+        };
+    }
+
+    rengine::AnimationSet orbAnimations()
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (int i = 0; i < 9; ++i)
+            frames.emplace_back(sf::Vector2i{508 + 18 * i, 2045}, sf::Vector2i{16, 16});
+        return {{"spin", rengine::AnimationClip(std::move(frames), 50)}};
+    }
+
+    rengine::AnimationSet spinnerAnimations()
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (int x : {576, 599, 623, 646})
+            frames.emplace_back(sf::Vector2i{x, 2063}, sf::Vector2i{22, 21});
+        return {{"spin", rengine::AnimationClip(std::move(frames), 70)}};
+    }
+
+    rengine::AnimationSet explosionAnimations()
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (int x : {130, 162, 194, 228, 261, 294})
+            frames.emplace_back(sf::Vector2i{x, 1}, sf::Vector2i{32, 32});
+        return {{"blast", rengine::AnimationClip(std::move(frames), 60, false)}};
+    }
+
+    rengine::AnimationSet bigExplosionAnimations()
+    {
+        std::vector<sf::IntRect> frames;
+
+        for (int x : {130, 196, 260})
+            frames.emplace_back(sf::Vector2i{x, 34}, sf::Vector2i{64, 64});
+        for (int i = 0; i < 6; ++i)
+            frames.emplace_back(sf::Vector2i{1 + 65 * i, 99}, sf::Vector2i{64, 64});
+        return {{"blast", rengine::AnimationClip(std::move(frames), 55, false)}};
+    }
 }
 
 rtype::GameClient::GameClient(rengine::Engine &engine) :
@@ -57,6 +140,9 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _bossTexture(engine.getModule<rengine::ResourceManager>().loadTexture("boss.gif")),
     _bossMissileTexture(
         engine.getModule<rengine::ResourceManager>().loadTexture("boss_missile.gif")),
+    _bioBossTexture(engine.getModule<rengine::ResourceManager>().loadTexture("bio_boss.gif")),
+    _explosionTexture(engine.getModule<rengine::ResourceManager>().loadTexture("explosions.gif")),
+    _effectsTexture(engine.getModule<rengine::ResourceManager>().loadTexture("effects.gif")),
     _shootSound(engine.getModule<rengine::ResourceManager>().loadSound("CMN.BD_00013.wav")),
     _font(engine.getModule<rengine::ResourceManager>().loadFont("fonts/r-type.otf")),
     _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
@@ -75,7 +161,12 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _bossMissileAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"spin", rengine::AnimationClip(
                      {{{1, 3}, {32, 28}}, {{35, 3}, {32, 28}}, {{69, 3}, {32, 28}}}, 80)},
-    }))
+    })),
+    _bioBossAnimations(std::make_shared<const rengine::AnimationSet>(bioBossAnimations())),
+    _orbAnimations(std::make_shared<const rengine::AnimationSet>(orbAnimations())),
+    _spinnerAnimations(std::make_shared<const rengine::AnimationSet>(spinnerAnimations())),
+    _explosionAnimations(std::make_shared<const rengine::AnimationSet>(explosionAnimations())),
+    _bigExplosionAnimations(std::make_shared<const rengine::AnimationSet>(bigExplosionAnimations()))
 {
     _engine.getEventBus().subscribe<rengine::OnKeyPressed>([this](rengine::OnKeyPressed const &e) {
         if (e.event.code == sf::Keyboard::Key::Enter)
@@ -167,6 +258,7 @@ void rtype::GameClient::resetWorld()
     for (auto const &[netId, remote] : _remotes)
         if (remote.entity)
             killEntity(*remote.entity);
+    updateBossBar(std::nullopt);
     _localShip.reset();
     _pendingInputs.clear();
     _remotes.clear();
@@ -321,7 +413,7 @@ void rtype::GameClient::applySnapshot(net::SnapshotPacket const &snapshot)
             continue;
         }
         auto [it, inserted] = _remotes.try_emplace(state.netId, Remote{.type = state.type});
-        it->second.samples.push_back({time, position});
+        it->second.samples.push_back({time, position, state.state, state.health});
     }
     if (_localShip && !seen.contains(*_localNetId)) {
         killEntity(*_localShip);
@@ -362,6 +454,7 @@ void rtype::GameClient::updateRemotes(float dt)
     if (!_renderTime)
         return;
     double &now = *_renderTime;
+    std::optional<std::uint8_t> bossHealth;
     now += dt;
     now += (_latestServerTime - INTERPOLATION_DELAY - now) * RENDER_DRIFT_CORRECTION;
 
@@ -382,16 +475,57 @@ void rtype::GameClient::updateRemotes(float dt)
         }
         rengine::Vector2f position = samples.front().position;
         if (samples.size() >= 2) {
-            auto const &[t0, p0] = samples[0];
-            auto const &[t1, p1] = samples[1];
-            position = p0 + (p1 - p0) * static_cast<float>((now - t0) / (t1 - t0));
+            auto const &from = samples[0];
+            auto const &to = samples[1];
+            position =
+                from.position + (to.position - from.position) *
+                                    static_cast<float>((now - from.time) / (to.time - from.time));
         }
         if (remote.entity)
             moveEntity(*remote.entity, position);
         else
             remote.entity = spawn(it->first, remote.type, position);
+        applyState(*remote.entity, samples.front());
+        if ((remote.type == net::EntityType::Boss || remote.type == net::EntityType::BioBoss) &&
+            samples.front().health > 0)
+            bossHealth = std::max(bossHealth.value_or(0), samples.front().health);
         ++it;
     }
+    updateBossBar(bossHealth);
+}
+
+void rtype::GameClient::applyState(std::size_t entity, Sample const &sample)
+{
+    auto &r = _engine.getRegistry();
+    auto &visuals = r.getComponents<BossVisual>();
+    auto &flashes = r.getComponents<HitFlash>();
+
+    if (entity < visuals.size() && visuals[entity])
+        visuals[entity]->state = sample.state;
+    if (entity < flashes.size() && flashes[entity])
+        flashes[entity]->onHealth(sample.health);
+}
+
+void rtype::GameClient::updateBossBar(std::optional<std::uint8_t> health)
+{
+    auto &r = _engine.getRegistry();
+
+    if (!health) {
+        if (_bossBar)
+            killEntity(*_bossBar);
+        _bossBar.reset();
+        return;
+    }
+    if (!_bossBar) {
+        rengine::entity_t bar = r.spawnEntity();
+        r.addComponent(bar, rengine::Transform((area().x - BOSS_BAR_WIDTH) / 2.f, 8.f));
+        r.addComponent(bar, rengine::Sprite(_effectsTexture, 1, 41, BOSS_BAR_SOURCE_WIDTH, 4, 100));
+        _bossBar = bar;
+    }
+    auto &transforms = r.getComponents<rengine::Transform>();
+    if (*_bossBar < transforms.size() && transforms[*_bossBar])
+        transforms[*_bossBar]->scale = {BOSS_BAR_WIDTH * (*health / 100.f) / BOSS_BAR_SOURCE_WIDTH,
+                                        2.f};
 }
 
 rengine::Vector2f rtype::GameClient::area() const
@@ -433,6 +567,7 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
     case net::EntityType::Enemy:
         r.addComponent(e, rengine::Sprite(_enemyTexture));
         r.addComponent(e, rengine::Animation(_enemyAnimations, "fly"));
+        r.addComponent(e, HitFlash{});
         break;
     case net::EntityType::PlayerMissile:
         r.addComponent(e, rengine::Sprite(_missileTexture));
@@ -446,12 +581,39 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
         r.getComponents<rengine::Transform>()[e]->scale = {BOSS_SCALE, BOSS_SCALE};
         r.addComponent(e, rengine::Sprite(_bossTexture));
         r.addComponent(e, rengine::Animation(_bossAnimations, "idle"));
+        r.addComponent(e, HitFlash{});
         break;
     case net::EntityType::BossMissile:
         r.getComponents<rengine::Transform>()[e]->scale = {BOSS_MISSILE_SCALE, BOSS_MISSILE_SCALE};
         r.addComponent(e, rengine::Sprite(_bossMissileTexture));
         r.addComponent(e, rengine::Animation(_bossMissileAnimations, "spin"));
         break;
+    case net::EntityType::BioBoss:
+        r.addComponent(e, rengine::Sprite(_bioBossTexture, 1));
+        r.addComponent(e, rengine::Animation(_bioBossAnimations, "idle"));
+        r.addComponent(e, BossVisual{});
+        break;
+    case net::EntityType::BioBossFireball:
+        r.addComponent(e, rengine::Sprite(_bioBossTexture, 544, 2000, 16, 15, 2));
+        break;
+    case net::EntityType::BioBossOrb:
+        r.addComponent(e, rengine::Sprite(_bioBossTexture, 2));
+        r.addComponent(e, rengine::Animation(_orbAnimations, "spin"));
+        break;
+    case net::EntityType::BioBossSpinner:
+        r.addComponent(e, rengine::Sprite(_bioBossTexture, 2));
+        r.addComponent(e, rengine::Animation(_spinnerAnimations, "spin"));
+        break;
+    case net::EntityType::Explosion:
+    case net::EntityType::BigExplosion: {
+        bool const big = type == net::EntityType::BigExplosion;
+        r.addComponent(e, rengine::Sprite(_explosionTexture, 5));
+        r.addComponent(
+            e, rengine::Animation(big ? _bigExplosionAnimations : _explosionAnimations, "blast"));
+        _engine.getModule<rengine::SoundManager>().play(
+            {.sound = _shootSound, .volume = big ? 45.f : 30.f, .pitch = big ? 0.45f : 0.7f});
+        break;
+    }
     default:
         r.addComponent(e, rengine::Sprite(rengine::ResourceManager::DEFAULT_TEXTURE));
         break;

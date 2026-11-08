@@ -6,7 +6,7 @@
         {
           "at": 0,
           "prefab": "enemy",
-          "count": 3,
+          "count": 10,
           "interval": 90
         }
       ]

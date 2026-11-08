@@ -69,6 +69,8 @@ namespace rtype {
         {
             double time;
             rengine::Vector2f position;
+            std::uint8_t state;
+            std::uint8_t health;
         };
 
         struct Remote
@@ -106,12 +108,21 @@ namespace rtype {
         rengine::TextureId _missileTexture;
         rengine::TextureId _bossTexture;
         rengine::TextureId _bossMissileTexture;
+        rengine::TextureId _bioBossTexture;
+        rengine::TextureId _explosionTexture;
+        rengine::TextureId _effectsTexture;
         rengine::SoundId _shootSound;
         rengine::FontId _font;
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
         std::shared_ptr<const rengine::AnimationSet> _bossAnimations;
         std::shared_ptr<const rengine::AnimationSet> _bossMissileAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _bioBossAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _orbAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _spinnerAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _explosionAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _bigExplosionAnimations;
+        std::optional<std::size_t> _bossBar;
 
         rengine::Vector2f area() const;
         void resetWorld();
@@ -119,6 +130,8 @@ namespace rtype {
         void reconcile(rengine::Vector2f server, std::uint32_t ackInput);
         void moveEntity(std::size_t entity, rengine::Vector2f position);
         void killEntity(std::size_t entity);
+        void applyState(std::size_t entity, Sample const &sample);
+        void updateBossBar(std::optional<std::uint8_t> health);
         std::size_t spawn(std::uint32_t netId, net::EntityType type, rengine::Vector2f position);
     };
 }

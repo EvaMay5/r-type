@@ -6,8 +6,16 @@
         {
           "at": 0,
           "prefab": "enemy",
-          "count": 5,
-          "interval": 75
+          "count": 15,
+          "interval": 60
+        },
+        {
+          "at": 90,
+          "prefab": "boss-1",
+          "afterClear": true,
+          "count": 1,
+          "x": 595,
+          "y": 172
         }
       ]
     },

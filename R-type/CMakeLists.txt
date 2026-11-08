@@ -16,6 +16,7 @@ add_library(r-type-server-core STATIC
     server/src/GameServer.cpp
     server/src/Lobby.cpp
     server/src/ServerSceneBindings.cpp
+    server/src/ServerScriptBindings.cpp
 )
 
 target_include_directories(r-type-server-core PUBLIC
