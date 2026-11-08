@@ -98,12 +98,12 @@ namespace {
 void rengine::bindClientModules(Engine &engine)
 {
     auto &scripts = engine.getModule<ScriptManager>();
-    auto *res = engine.findModule<ResourceManager>();
+    auto res = engine.findModule<ResourceManager>();
 
-    if (auto *input = engine.findModule<InputManager>())
-        bindInput(scripts.lua(), *input);
-    if (auto *sound = engine.findModule<SoundManager>(); sound && res)
-        bindAudio(scripts.lua(), *sound, *res);
-    if (auto *graphics = engine.findModule<GraphicsManager>(); graphics && res)
-        bindGraphics(scripts, *graphics, *res);
+    if (auto input = engine.findModule<InputManager>())
+        bindInput(scripts.lua(), input->get());
+    if (auto sound = engine.findModule<SoundManager>(); sound && res)
+        bindAudio(scripts.lua(), sound->get(), res->get());
+    if (auto graphics = engine.findModule<GraphicsManager>(); graphics && res)
+        bindGraphics(scripts, graphics->get(), res->get());
 }

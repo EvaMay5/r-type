@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <vector>
@@ -39,11 +40,13 @@ namespace rtype {
             Clock::time_point lastSeen;
         };
 
+        using ClientRef = std::optional<std::reference_wrapper<Client>>;
+
         explicit GameServer(rengine::Engine &engine);
 
-        Client *findClient(Endpoint const &endpoint);
-        Client *findClient(std::uint32_t id);
-        Client *addClient(Endpoint const &endpoint);
+        ClientRef findClient(Endpoint const &endpoint);
+        ClientRef findClient(std::uint32_t id);
+        ClientRef addClient(Endpoint const &endpoint);
         void removeClient(Endpoint const &endpoint);
         void removeTimedOutClients();
         std::vector<Client> const &clients() const { return _clients; }
