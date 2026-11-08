@@ -6,22 +6,18 @@
         {
           "at": 0,
           "prefab": "enemy",
-          "count": 5,
-          "interval": 75
+          "count": 15,
+          "interval": 60
         },
         {
           "at": 90,
-          "prefab": "bioBoss",
+          "prefab": "boss-1",
           "afterClear": true,
-          "x": 800,
-          "y": 123,
-          "components": {
-            "Life": 90,
-            "Script": "bioBossNormal"
-          }
+          "count": 1,
+          "x": 595,
+          "y": 172
         }
-      ],
-      "delay": 150
+      ]
     },
     {
       "type": "loseWhenNoPlayers"

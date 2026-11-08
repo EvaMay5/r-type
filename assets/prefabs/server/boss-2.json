@@ -16,10 +16,10 @@
       ]
     },
     "Damages": 3,
-    "Life": 60,
+    "Life": 120,
     "Team": 2,
     "Invinsible": {},
     "NetState": 0,
-    "Script": "bioBossEasy"
+    "Script": "bioBossHard"
   }
 }

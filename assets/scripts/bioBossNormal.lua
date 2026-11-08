@@ -1,3 +1,0 @@
--- Bio-mechanical boss of a level, difficulty 2 of 3 (see bioBoss.lua).
-local entity = ...
-RunScript("bioBoss", entity, 2)

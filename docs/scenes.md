@@ -181,24 +181,24 @@ flowchart LR
 
 `waves` options:
 
-- `components`: overrides merged into the prefab, e.g. `{ "Life": 90, "Script": "bioBossNormal" }`.
+- `components`: overrides merged into the prefab, e.g. `{ "Life": 200, "Script": "bioBossHard" }`.
 - `afterClear: true`: the wave waits until every other wave is spawned and dead, then starts
   `at` ticks later. The regular enemies wrap around the screen until killed, so the boss only
   arrives once the players have cleared them.
-- `delay`: the outcome is emitted `delay` ticks after the last kill (levels use 150 so the
+- `delay`: the outcome is emitted `delay` ticks after the last kill (level4 uses 150 so the
   boss explosion can play).
 
 ### Bosses
 
-- **level4** keeps the original boss (`boss` prefab, `boss.lua`).
-- **level1–3** end with the bio-mechanical boss (`bioBoss` prefab, `bioBoss.lua`), with
-  60 / 90 / 120 life and difficulty 1 / 2 / 3 (`bioBossEasy`, `bioBossNormal`, `bioBossHard`).
-  Its life grows by 60% per extra player.
+- **level4**, the last level, has both bosses: first the original boss (`boss` prefab,
+  `boss.lua`), then, once it is dead, the final boss: the bio-mechanical boss (`bioBoss`
+  prefab, `bioBoss.lua` run at difficulty 3 by `bioBossHard.lua`) with 120 life, plus 60%
+  per extra player.
   - It is `Invinsible` while its chest is closed. Every few seconds the chest opens, a
     creature emerges, and only then can it be damaged.
   - Three phases by remaining life (above 2/3, 2/3 to 1/3, below 1/3), each with a denser
     attack cycle: aimed fireball fans, orbs from the open chest, weaving spinners (with
     `bioBossSpinner.lua`), summoned enemies, and a charge across the screen. A phase change
-    waits for the chest to close and is announced by a radial fireball burst (8 / 12 / 16 fireballs by difficulty).
+    waits for the chest to close and is announced by a radial fireball burst.
 - When a boss is killed, it explodes in a chain and every enemy and enemy projectile on
   screen is destroyed. Killed enemies and ships leave a small explosion.
