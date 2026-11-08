@@ -62,6 +62,9 @@ namespace rtype {
         void updateRemotes(float dt);
 
     private:
+        void cycleColorblindMode();
+        void printColorblindMode();
+
         struct Sample
         {
             double time;
@@ -101,10 +104,14 @@ namespace rtype {
         rengine::TextureId _playerTexture;
         rengine::TextureId _enemyTexture;
         rengine::TextureId _missileTexture;
+        rengine::TextureId _bossTexture;
+        rengine::TextureId _bossMissileTexture;
         rengine::SoundId _shootSound;
         rengine::FontId _font;
         std::shared_ptr<const rengine::AnimationSet> _shipAnimations;
         std::shared_ptr<const rengine::AnimationSet> _enemyAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _bossAnimations;
+        std::shared_ptr<const rengine::AnimationSet> _bossMissileAnimations;
 
         rengine::Vector2f area() const;
         void resetWorld();

@@ -64,7 +64,7 @@ flowchart TB
 | `r-engine-core` | `Engine`, `IModule`, ECS, event bus, math, gameplay components and systems | nothing |
 | `r-engine-network` | `NetworkManager`: one UDP socket; `Serializer` (`ByteWriter` / `ByteReader`) | core, Asio |
 | `r-engine-resources` | `ResourceManager`: textures, sounds, fonts | core, SFML |
-| `r-engine-graphics` | `GraphicsManager`: window, `Sprite`, `Animation`, `Interpolation`, draw systems | resources, SFML |
+| `r-engine-graphics` | `GraphicsManager`: window, `Sprite`, `Animation`, `Interpolation`, draw systems, colorblind filter `ColorBlindFilter` (see [Accessibility](accessibility.md)) | resources, SFML |
 | `r-engine-input` | `InputManager`: keyboard, window events, `ControlSystem` | graphics, SFML |
 | `r-engine-audio` | `SoundManager`: sound effects, music | resources, SFML |
 | `r-engine-scripting` | `ScriptManager`: Lua scripts, `Script` component, `ScriptSystem` (see [Scripting](scripting.md)) | core, Lua, sol2 |
@@ -111,7 +111,7 @@ A module is a class deriving from `rengine::IModule`, built by
 | `startup()` / `shutdown()` | `run()` starts / ends | graphics opens / closes the window, network closes the socket |
 | `beginFrame()` | once per loop turn, before the ticks | input reads window events, audio cleans finished sounds |
 | `preTick()` | every tick, before the update callback | network receives datagrams |
-| `endFrame()` | once per loop turn, after the render systems | graphics draws and displays |
+| `endFrame()` | once per loop turn, after the render systems | graphics draws (through the colorblind filter when it is on) and displays |
 
 To add a new capability (a font/text module, gamepad, a different renderer...), write a new
 module in `R-engine/modules/<name>/src/` and add it with `rengine_add_module` in

@@ -1,30 +1,24 @@
 local entity = ...
 
-local BURST_SIZE = 3
-local BURST_GAP = 8
-local COOLDOWN = 240
-local FIRST_SHOT = 30
-local MISSILE_SPEED = -3
+local MARGIN = 10
+local AMPLITUDE = 60
+local PERIOD = 180
 
-Shooters = Shooters or {}
+Enemies = Enemies or {}
 
 local transform = GetTransform(entity)
+local velocity = GetVelocity(entity)
+local hitbox = GetHitBox(entity)
 local netId = GetNetworkIdentity(entity).netId
-local state = Shooters[entity]
+local state = Enemies[entity]
 
 if state == nil or state.netId ~= netId then
-    state = { netId = netId, wait = FIRST_SHOT, left = 0 }
-    Shooters[entity] = state
+    local maxY = GetWorldSize().y - hitbox.size.y - MARGIN
+    local baseY = math.max(MARGIN + AMPLITUDE, math.min(maxY - AMPLITUDE, transform.position.y))
+    state = { netId = netId, born = GetTick(), baseY = baseY }
+    Enemies[entity] = state
 end
 
-state.wait = state.wait - 1
-if state.wait > 0 then
-    return
-end
-
-if state.left == 0 then
-    state.left = BURST_SIZE
-end
-SpawnEnemyMissile(transform.position.x - 16, transform.position.y + 16, MISSILE_SPEED, 0)
-state.left = state.left - 1
-state.wait = state.left > 0 and BURST_GAP or COOLDOWN
+local age = GetTick() - state.born
+velocity.y = 0
+transform.position.y = state.baseY + AMPLITUDE * math.sin(age * 2 * math.pi / PERIOD)

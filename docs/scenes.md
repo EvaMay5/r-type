@@ -162,16 +162,16 @@ Entities without `SceneOwned`, such as the player ships, survive scene changes.
 ## R-Type
 
 ```
-assets/scenes/server/   lobby, level1, level2, level3, gameover   gameplay
-assets/scenes/client/   same names                                visuals, music
-assets/prefabs/server/  player, enemy, miniboss
+assets/scenes/server/   lobby, level1, level2, level3, level4, gameover   gameplay
+assets/scenes/client/   same names                                        visuals, music
+assets/prefabs/server/  player, enemy, boss
 assets/prefabs/client/  background
 ```
 
 ```mermaid
 flowchart LR
-    lobby -- start --> level1 -- won --> level2 -- won --> level3 -- won --> gameover
-    level1 & level2 & level3 -- lost --> gameover -- "done (3 s)" --> lobby
+    lobby -- start --> level1 -- won --> level2 -- won --> level3 -- won --> level4 -- won --> gameover
+    level1 & level2 & level3 & level4 -- lost --> gameover -- "done (3 s)" --> lobby
 ```
 
 - The server drives the game. When every member of the room is ready, the `Lobby` emits `start`.

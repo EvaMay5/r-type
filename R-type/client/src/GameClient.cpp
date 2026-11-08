@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <iostream>
 #include <sstream>
+#include <string_view>
 #include <unordered_set>
 #include "GameClient.hpp"
 #include "Interpolation.hpp"
@@ -31,6 +32,21 @@ namespace {
     constexpr int SHIP_ROW = 1;
     constexpr double RENDER_DRIFT_CORRECTION = 0.02;
     constexpr std::size_t MAX_PENDING_INPUTS = 120;
+    constexpr int BOSS_W = 260;
+    constexpr int BOSS_H = 140;
+    constexpr float BOSS_SCALE = 0.75f;
+    constexpr float BOSS_MISSILE_SCALE = 0.6f;
+
+    std::vector<sf::IntRect> bossFrames()
+    {
+        std::vector<sf::IntRect> frames;
+        std::vector<int> const order = {0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1};
+
+        for (int i : order)
+            frames.emplace_back(sf::Vector2i{2 + (i % 2) * 264, 3 + (i / 2) * 143},
+                                sf::Vector2i{BOSS_W, BOSS_H});
+        return frames;
+    }
 }
 
 rtype::GameClient::GameClient(rengine::Engine &engine) :
@@ -38,6 +54,9 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _playerTexture(engine.getModule<rengine::ResourceManager>().loadTexture("player.gif")),
     _enemyTexture(engine.getModule<rengine::ResourceManager>().loadTexture("enemy.gif")),
     _missileTexture(engine.getModule<rengine::ResourceManager>().loadTexture("missile.png")),
+    _bossTexture(engine.getModule<rengine::ResourceManager>().loadTexture("boss.gif")),
+    _bossMissileTexture(
+        engine.getModule<rengine::ResourceManager>().loadTexture("boss_missile.gif")),
     _shootSound(engine.getModule<rengine::ResourceManager>().loadSound("CMN.BD_00013.wav")),
     _font(engine.getModule<rengine::ResourceManager>().loadFont("fonts/r-type.otf")),
     _shipAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
@@ -49,6 +68,13 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     })),
     _enemyAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
         {"fly", rengine::AnimationClip(0, 0, 33, 36, 8, 100)},
+    })),
+    _bossAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
+        {"idle", rengine::AnimationClip(bossFrames(), 120)},
+    })),
+    _bossMissileAnimations(std::make_shared<const rengine::AnimationSet>(rengine::AnimationSet{
+        {"spin", rengine::AnimationClip(
+                     {{{1, 3}, {32, 28}}, {{35, 3}, {32, 28}}, {{69, 3}, {32, 28}}}, 80)},
     }))
 {
     _engine.getEventBus().subscribe<rengine::OnKeyPressed>([this](rengine::OnKeyPressed const &e) {
@@ -56,8 +82,57 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
             toggleReady();
         else if (e.event.code == sf::Keyboard::Key::Escape)
             _engine.quit();
+        else if (e.event.code == sf::Keyboard::Key::F10)
+            cycleColorblindMode();
     });
     requestScene(LOBBY_SCENE);
+}
+
+void rtype::GameClient::cycleColorblindMode()
+{
+    using Mode = rengine::ColorBlindMode;
+    auto &graphics = _engine.getModule<rengine::GraphicsManager>();
+    Mode next = Mode::None;
+
+    switch (graphics.getColorblindMode()) {
+    case Mode::None:
+        next = Mode::PROTANOPIA;
+        break;
+    case Mode::PROTANOPIA:
+        next = Mode::DEUTERANOPIA;
+        break;
+    case Mode::DEUTERANOPIA:
+        next = Mode::TRITANOPIA;
+        break;
+    case Mode::TRITANOPIA:
+        next = Mode::None;
+        break;
+    }
+    graphics.setColorblindMode(next);
+    printColorblindMode();
+}
+
+void rtype::GameClient::printColorblindMode()
+{
+    using Mode = rengine::ColorBlindMode;
+    auto const &graphics = _engine.getModule<rengine::GraphicsManager>();
+    std::string_view name = "none";
+
+    switch (graphics.getColorblindMode()) {
+    case Mode::None:
+        name = "none";
+        break;
+    case Mode::PROTANOPIA:
+        name = "protanopia";
+        break;
+    case Mode::DEUTERANOPIA:
+        name = "deuteranopia";
+        break;
+    case Mode::TRITANOPIA:
+        name = "tritanopia";
+        break;
+    }
+    std::cout << "Colorblind filter: " << name << std::endl;
 }
 
 void rtype::GameClient::requestScene(std::string const &name)
@@ -366,6 +441,16 @@ std::size_t rtype::GameClient::spawn(std::uint32_t netId, net::EntityType type,
         break;
     case net::EntityType::EnemyMissile:
         r.addComponent(e, rengine::Sprite(_missileTexture));
+        break;
+    case net::EntityType::Boss:
+        r.getComponents<rengine::Transform>()[e]->scale = {BOSS_SCALE, BOSS_SCALE};
+        r.addComponent(e, rengine::Sprite(_bossTexture));
+        r.addComponent(e, rengine::Animation(_bossAnimations, "idle"));
+        break;
+    case net::EntityType::BossMissile:
+        r.getComponents<rengine::Transform>()[e]->scale = {BOSS_MISSILE_SCALE, BOSS_MISSILE_SCALE};
+        r.addComponent(e, rengine::Sprite(_bossMissileTexture));
+        r.addComponent(e, rengine::Animation(_bossMissileAnimations, "spin"));
         break;
     default:
         r.addComponent(e, rengine::Sprite(rengine::ResourceManager::DEFAULT_TEXTURE));
