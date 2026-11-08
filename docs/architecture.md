@@ -12,7 +12,7 @@ keyboard or SFML.
 ```mermaid
 flowchart TB
     subgraph Game["R-Type (R-type/)"]
-        Server["r-type_server<br/>GameServer, Lobby"]
+        Server["r-type_server<br/>GameServer, Lobby, World per room"]
         Client["r-type_client<br/>GameClient"]
         Common["r-type-common<br/>Protocol, Movement"]
     end
@@ -93,6 +93,10 @@ engine.addModule<rengine::SoundManager>();
 
 engine.run([](rengine::Engine &e) { /* game code, every tick */ });
 ```
+
+`run()` owns the loop. An engine that another one drives (a room's world on the server)
+is never `run()`: its owner calls `engine.step()` to run exactly one tick (module
+`preTick()`, then the PreUpdate, Update and PostUpdate systems).
 
 A module is a class deriving from `rengine::IModule`, built by
 `addModule<T>(args...)` as `T(engine, args...)`. Use it from anywhere with
@@ -196,18 +200,22 @@ sequenceDiagram
     Note over C: local ship predicted<br/>other entities interpolated 100 ms behind
 ```
 
-**Server tick:** PreUpdate `NetworkReceiveSystem` (connections, lobby requests, inputs
-queued in `PlayerInput`) → `PlayerControlSystem` → Update: engine physics → PostUpdate
-`EnemySpawnSystem` → `SnapshotSystem` → `LobbySystem` (room states, game over).
+**Server tick:** main engine: PreUpdate `NetworkReceiveSystem` (connections, lobby
+requests, inputs forwarded to the room's world) → PostUpdate `LobbySystem` (room states,
+then one `Engine::step()` per room). Each room's world: PreUpdate `PlayerControlSystem`,
+`ScriptSystem` → Update: engine physics → PostUpdate `EffectSystem` (explosions,
+lifetimes) → `SnapshotSystem` (to that room's players only).
 
 **Client tick:** PreUpdate `InputSendSystem` (Connect until welcomed, then inputs and
-prediction) → `NetworkReceiveSystem` → `RemoteInterpolationSystem` → `LobbySystem` (room
-requests, window title) → Update `ShipAnimationSystem`. The client never simulates
+prediction) → `NetworkReceiveSystem` → `RemoteInterpolationSystem` → `LobbySystem` (main menu,
+room requests, window title) → Update `ShipAnimationSystem`. The client never simulates
 gameplay: it only moves its own ship ahead of the server and draws the others slightly in
 the past (see [Networking](network.md#lag)).
 
-### One room for now
+### One world per room
 
-The engine has one registry, so the server runs **one game at a time**
-(`Lobby::MAX_HOSTED_ROOMS = 1`; a second `RoomCreate` gets `RoomError(TooManyRooms)`). The lobby
-already handles several rooms; hosting more needs one world (registry + systems) per game.
+Every room owns a `World` (`R-type/server/src/World.*`): its own `rengine::Engine` with a
+registry, a `SceneManager`, a `ScriptManager` and the game systems, so up to 8 games
+(`Lobby::MAX_HOSTED_ROOMS`) run side by side without sharing entities, net IDs, scenes or
+Lua globals. The main engine holds the `NetworkManager`, `GameServer` (clients) and
+`Lobby`; its `LobbySystem` calls `Engine::step()` on every world once per tick.

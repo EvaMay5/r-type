@@ -12,11 +12,11 @@
 #include "SceneManager.hpp"
 
 namespace rtype {
-    class GameServer;
+    class World;
 
     // Lua functions the server scripts use to spawn entities and query the game.
     void registerServerScriptBindings(rengine::ScriptManager &scripts,
-                                      rengine::SceneManager &scenes, GameServer &server);
+                                      rengine::SceneManager &scenes, World &world);
 
     // Loads every "*.lua" of the scripts root under its stem name (boss.lua -> "boss").
     bool loadAllScripts(rengine::ScriptManager &scripts);

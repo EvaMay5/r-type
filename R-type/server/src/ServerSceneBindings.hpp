@@ -8,14 +8,15 @@
 #ifndef SERVERSCENEBINDINGS_HPP_
 #define SERVERSCENEBINDINGS_HPP_
 
+#include <cstdint>
 #include "SceneManager.hpp"
 
 namespace rtype {
-    class GameServer;
     class Lobby;
+    class World;
 
-    void registerServerSceneBindings(rengine::SceneManager &scenes, GameServer &server,
-                                     Lobby &lobby);
+    void registerServerSceneBindings(rengine::SceneManager &scenes, World &world, Lobby &lobby,
+                                     std::uint16_t roomId);
 }
 
 #endif /* !SERVERSCENEBINDINGS_HPP_ */

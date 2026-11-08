@@ -14,12 +14,12 @@
 #include "ISystem.hpp"
 #include "Charge.hpp"
 #include "Engine.hpp"
-#include "GameServer.hpp"
 #include "NetState.hpp"
 #include "PlayerInput.hpp"
 #include "Protocol.hpp"
 #include "Transform.hpp"
 #include "Velocity.hpp"
+#include "World.hpp"
 
 namespace rtype {
     class PlayerControlSystem : public rengine::ISystem
@@ -29,8 +29,8 @@ namespace rtype {
         static constexpr float MISSILE_OFFSET_Y = 8.f;
         static constexpr float BEAM_CENTER_Y = 9.f;
 
-        PlayerControlSystem(GameServer &server) :
-            _server(server)
+        PlayerControlSystem(World &world) :
+            _world(world)
         {}
         ~PlayerControlSystem() = default;
 
@@ -49,7 +49,7 @@ namespace rtype {
                 auto &velocity = velocities[i];
                 if (!input || !velocity)
                     continue;
-                if (_server.isWorldHidden()) {
+                if (_world.isWorldHidden()) {
                     input->queue.clear();
                     input->keys = 0;
                     input->shootPressed = false;
@@ -94,13 +94,13 @@ namespace rtype {
                 setChargeState(states, i, charge::levelFor(input->chargeTicks));
             }
             for (auto const &pos : shots)
-                _server.spawnMissile(pos.x + MISSILE_OFFSET_X, pos.y + MISSILE_OFFSET_Y);
+                _world.spawnMissile(pos.x + MISSILE_OFFSET_X, pos.y + MISSILE_OFFSET_Y);
             for (auto const &[pos, level] : chargedShots)
-                _server.spawnChargedMissile(pos.x + MISSILE_OFFSET_X, pos.y + BEAM_CENTER_Y, level);
+                _world.spawnChargedMissile(pos.x + MISSILE_OFFSET_X, pos.y + BEAM_CENTER_Y, level);
         }
 
     private:
-        GameServer &_server;
+        World &_world;
 
         static void setChargeState(rengine::SparseArray<NetState> &states, std::size_t i,
                                    std::uint8_t level)

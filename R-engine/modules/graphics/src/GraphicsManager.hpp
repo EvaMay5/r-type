@@ -65,6 +65,8 @@ namespace rengine {
         std::string str;
         sf::Vector2f position;
         int size;
+        bool centered = false;
+        sf::Color color = sf::Color::White;
     };
 
     using AnyDrawCommand = std::variant<SpriteDrawCommand, TextDrawCommand>;

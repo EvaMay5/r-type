@@ -9,6 +9,7 @@
 #define NETWORKMANAGER_HPP_
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <deque>
 #include <optional>
@@ -33,8 +34,9 @@ namespace rengine {
     {
     public:
         static constexpr std::size_t RECEIVE_BUFFER_SIZE = 1500;
-        static constexpr std::size_t MAX_SEND_SIZE = 1500;
+        static constexpr std::size_t MAX_SEND_SIZE = 1400;
         static constexpr std::size_t MAX_QUEUED_PACKETS = 4096;
+        static constexpr auto WARNING_INTERVAL = std::chrono::seconds(1);
 
         NetworkManager(Engine &engine) :
             _engine(engine)
@@ -61,8 +63,24 @@ namespace rengine {
         udp::endpoint const &remoteEndpoint() const { return _endpoint; }
 
     private:
+        enum class Warning
+        {
+            SendTooBig,
+            SendFailed,
+            QueueFull,
+            ReceiveFailed,
+            Count,
+        };
+
+        struct WarningState
+        {
+            std::chrono::steady_clock::time_point next{};
+            std::size_t suppressed = 0;
+        };
+
         Engine &_engine;
 
+        void warn(Warning kind, std::string const &message);
         void startReceive();
         void handleReceive(const std::error_code &error, std::size_t _bytesTransfered);
 
@@ -72,6 +90,7 @@ namespace rengine {
         udp::endpoint _remote_endpoint;
         std::array<std::uint8_t, RECEIVE_BUFFER_SIZE> _buffer;
         std::deque<Packet> _incoming;
+        std::array<WarningState, static_cast<std::size_t>(Warning::Count)> _warnings{};
     };
 }
 

@@ -74,6 +74,11 @@ void rengine::registerClientSceneBindings(SceneManager &scenes, Engine &engine)
 
         text.zIndex = p.value("z", 0);
         text.visible = p.value("visible", true);
+        text.centered = p.value("centered", false);
+        if (auto const color = p.find("color"); color != p.end())
+            text.color =
+                sf::Color(color->at(0).get<std::uint8_t>(), color->at(1).get<std::uint8_t>(),
+                          color->at(2).get<std::uint8_t>());
         return text;
     });
     scenes.registerComponent<ScrollingBackground>("ScrollingBackground", [](json const &p) {

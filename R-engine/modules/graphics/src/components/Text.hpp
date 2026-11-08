@@ -10,6 +10,7 @@
 
 #include <string>
 #include <utility>
+#include <SFML/Graphics/Color.hpp>
 #include "ResourceId.hpp"
 
 namespace rengine {
@@ -20,6 +21,8 @@ namespace rengine {
         int zIndex = 0;
         int size;
         bool visible = true;
+        bool centered = false;
+        sf::Color color = sf::Color::White;
 
         Text(std::string str, FontId font, int size) :
             str(std::move(str)),

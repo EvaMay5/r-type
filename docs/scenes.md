@@ -165,7 +165,7 @@ Entities without `SceneOwned`, such as the player ships, survive scene changes.
 
 ```
 assets/scenes/server/   lobby, level1, level2, level3, level4, gameover   gameplay
-assets/scenes/client/   same names                                        visuals, music
+assets/scenes/client/   same names, plus menu                             visuals, music
 assets/prefabs/server/  player, enemy, zigzag, seeker, walker, mine, hopper, gunship,
                         boss-1, bossMissile, bioBoss
 assets/prefabs/client/  background
@@ -177,7 +177,10 @@ flowchart LR
     level1 & level2 & level3 & level4 -- lost --> gameover -- "done (3 s)" --> lobby
 ```
 
-- The server drives the game. When every member of the room is ready, the `Lobby` emits `start`.
+- The server drives the game. Every room has its own `SceneManager` (in its `World`), so
+  each room is in its own scene. When every member of a room is ready, its world emits
+  `start`.
+- The client shows its `menu` scene while it is in no room. It has no server counterpart.
 - Each `RoomState` packet carries the server's scene name: it is sent on every scene change
   and every 500 ms. The client then loads its own file with the same name.
 - To add a level, write `levelN.json` on both sides and point a `transitions` entry at it.

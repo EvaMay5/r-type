@@ -38,6 +38,9 @@ namespace {
     constexpr int SHIP_H = 17;
     constexpr double RENDER_DRIFT_CORRECTION = 0.02;
     constexpr std::size_t MAX_PENDING_INPUTS = 120;
+    constexpr float MENU_TOP = 170.f;
+    constexpr float MENU_ROW_HEIGHT = 26.f;
+    constexpr float STATUS_Y = 415.f;
     constexpr int BOSS_W = 260;
     constexpr int BOSS_H = 140;
     constexpr float BOSS_SCALE = 0.75f;
@@ -466,16 +469,115 @@ rtype::GameClient::GameClient(rengine::Engine &engine) :
     _chargeGlowAnimations(std::make_shared<const rengine::AnimationSet>(chargeGlowClips())),
     _beamAnimations(std::make_shared<const rengine::AnimationSet>(beamAnimations()))
 {
-    _engine.getEventBus().subscribe<rengine::OnKeyPressed>([this](rengine::OnKeyPressed const &e) {
-        if (e.event.code == sf::Keyboard::Key::Enter)
-            toggleReady();
-        else if (e.event.code == sf::Keyboard::Key::Escape)
-            _engine.quit();
-        else if (e.event.code == sf::Keyboard::Key::F10)
-            cycleColorblindMode();
-    });
+    _engine.getEventBus().subscribe<rengine::OnKeyPressed>(
+        [this](rengine::OnKeyPressed const &e) { onKey(e.event.code); });
+    for (std::size_t i = 0; i < MENU_ROWS; ++i)
+        _menuRows.push_back(spawnText(MENU_TOP + i * MENU_ROW_HEIGHT, 18));
+    _statusRow = spawnText(STATUS_Y, 12);
     loadEnemyVisuals();
-    requestScene(LOBBY_SCENE);
+    requestScene(MENU_SCENE);
+}
+
+std::size_t rtype::GameClient::spawnText(float y, int size)
+{
+    auto &r = _engine.getRegistry();
+    rengine::entity_t e = r.spawnEntity();
+    rengine::Text text("", _font, size);
+
+    text.centered = true;
+    text.zIndex = 10;
+    r.addComponent(e, rengine::Transform(net::WORLD_WIDTH / 2.f, y));
+    r.addComponent(e, std::move(text));
+    return e;
+}
+
+void rtype::GameClient::onKey(sf::Keyboard::Key key)
+{
+    using Key = sf::Keyboard::Key;
+
+    if (key == Key::F10)
+        cycleColorblindMode();
+    else if (key == Key::Escape && _room)
+        leaveRoom();
+    else if (key == Key::Escape)
+        _engine.quit();
+    else if (key == Key::Enter && inMenu())
+        selectEntry();
+    else if (key == Key::Enter)
+        toggleReady();
+    else if (key == Key::Up && inMenu())
+        moveSelection(-1);
+    else if (key == Key::Down && inMenu())
+        moveSelection(1);
+}
+
+void rtype::GameClient::moveSelection(int delta)
+{
+    std::size_t const entries = _rooms.size() + 1;
+
+    _selected = (_selected + entries + delta) % entries;
+}
+
+void rtype::GameClient::selectEntry()
+{
+    _leftRoom.reset();
+    _banner.clear();
+    if (_selected == 0)
+        _request = net::encode(net::RoomCreatePacket{static_cast<std::uint8_t>(net::MAX_PLAYERS)});
+    else
+        _request = net::encode(net::RoomJoinPacket{_rooms[_selected - 1].roomId});
+    _nextLobbyRequest = {};
+}
+
+void rtype::GameClient::leaveRoom()
+{
+    if (!_room)
+        return;
+    _leftRoom = _room->roomId;
+    _engine.getModule<rengine::NetworkManager>().send(net::encode(net::PacketType::RoomLeave));
+    resetWorld();
+    _room.reset();
+    _wantReady = false;
+    _banner.clear();
+    _nextLobbyRequest = {};
+    requestScene(MENU_SCENE);
+}
+
+void rtype::GameClient::updateMenu()
+{
+    auto &texts = _engine.getRegistry().getComponents<rengine::Text>();
+    std::size_t const entries = _rooms.size() + 1;
+    std::size_t const first = _selected >= MENU_ROWS ? _selected - MENU_ROWS + 1 : 0;
+
+    for (std::size_t row = 0; row < MENU_ROWS; ++row) {
+        auto &text = *texts[_menuRows[row]];
+        std::size_t const index = first + row;
+        text.visible = inMenu() && index < entries;
+        if (!text.visible)
+            continue;
+        std::ostringstream line;
+        bool joinable = true;
+        if (index == 0) {
+            line << "Create a room";
+        } else {
+            auto const &room = _rooms[index - 1];
+            bool const full = room.players >= room.maxPlayers;
+            joinable = room.phase == net::RoomPhase::Waiting && !full;
+            line << "Room " << room.roomId << "   " << int(room.players) << "/"
+                 << int(room.maxPlayers) << "   "
+                 << (room.phase == net::RoomPhase::InGame ? "in game"
+                     : full                               ? "full"
+                                                          : "waiting");
+        }
+        bool const selected = index == _selected;
+        text.str = line.str();
+        text.color = selected   ? sf::Color::Yellow
+                     : joinable ? sf::Color::White
+                                : sf::Color(140, 140, 140);
+    }
+    auto &status = *texts[_statusRow];
+    status.visible = !isPlaying();
+    status.str = statusText();
 }
 
 void rtype::GameClient::cycleColorblindMode()
@@ -543,11 +645,17 @@ void rtype::GameClient::onWelcome(std::uint32_t clientId)
 
 void rtype::GameClient::resetConnection()
 {
+    _connectingSince = Clock::now();
+    _connectHintShown = false;
     resetWorld();
     _clientId.reset();
     _room.reset();
     _wantReady = false;
-    requestScene(LOBBY_SCENE);
+    _rooms.clear();
+    _selected = 0;
+    _request.reset();
+    _leftRoom.reset();
+    requestScene(MENU_SCENE);
 }
 
 void rtype::GameClient::resetWorld()
@@ -571,23 +679,16 @@ void rtype::GameClient::onRoomList(net::RoomListPacket const &list)
 {
     if (_room)
         return;
-    auto &network = _engine.getModule<rengine::NetworkManager>();
-    for (auto const &room : list.rooms) {
-        if (room.phase == net::RoomPhase::Waiting && room.players < room.maxPlayers) {
-            network.send(net::encode(net::RoomJoinPacket{room.roomId}));
-            return;
-        }
-    }
-    if (list.rooms.empty()) {
-        network.send(
-            net::encode(net::RoomCreatePacket{static_cast<std::uint8_t>(net::MAX_PLAYERS)}));
-        return;
-    }
-    _banner = "the room is full or in game, waiting...";
+    _rooms = list.rooms;
+    _selected = std::min(_selected, _rooms.size());
 }
 
 void rtype::GameClient::onRoomState(net::RoomStatePacket const &state)
 {
+    if (_leftRoom == state.roomId) {
+        _engine.getModule<rengine::NetworkManager>().send(net::encode(net::PacketType::RoomLeave));
+        return;
+    }
     auto const me =
         std::find_if(state.members.begin(), state.members.end(),
                      [this](net::RoomMember const &m) { return m.clientId == _clientId; });
@@ -595,8 +696,10 @@ void rtype::GameClient::onRoomState(net::RoomStatePacket const &state)
         return;
     bool const wasPlaying = _room && _room->phase == net::RoomPhase::InGame;
 
+    if (!_room)
+        _banner.clear();
     _room = state;
-    _banner.clear();
+    _request.reset();
     requestScene(state.scene);
     if (state.phase == net::RoomPhase::InGame && me->shipNetId != 0 &&
         _localNetId != me->shipNetId) {
@@ -611,15 +714,19 @@ void rtype::GameClient::onRoomState(net::RoomStatePacket const &state)
 
 void rtype::GameClient::onRoomError(net::RoomErrorPacket const &error)
 {
+    _request.reset();
     switch (error.code) {
+    case net::RoomErrorCode::RoomNotFound:
+        _banner = "this room does not exist anymore";
+        break;
     case net::RoomErrorCode::RoomFull:
-        _banner = "room full";
+        _banner = "this room is full";
         break;
     case net::RoomErrorCode::GameInProgress:
-        _banner = "game in progress, waiting...";
+        _banner = "a game is in progress in this room";
         break;
     case net::RoomErrorCode::TooManyRooms:
-        _banner = "a room already exists, joining it...";
+        _banner = "the server cannot host more rooms";
         break;
     default:
         _banner = "lobby error";
@@ -640,41 +747,74 @@ void rtype::GameClient::updateLobby()
     auto const now = Clock::now();
 
     updateTitle();
+    updateMenu();
+    if (connectingTooLong() && !_connectHintShown) {
+        _connectHintShown = true;
+        std::cerr << "[Client] no answer from " << serverAddress() << " after "
+                  << CONNECT_HINT_DELAY.count() << " s. Check the server address, that UDP port "
+                  << _engine.getModule<rengine::NetworkManager>().remoteEndpoint().port()
+                  << " is open in the server's firewall, and that the client and the server are "
+                     "built from the same version (protocol "
+                  << int(net::VERSION) << ")." << std::endl;
+    }
     if (!isConnected() || now < _nextLobbyRequest)
         return;
     _nextLobbyRequest = now + LOBBY_RETRY;
     auto &network = _engine.getModule<rengine::NetworkManager>();
+    if (!_room && _request)
+        network.send(*_request);
     if (!_room)
         network.send(net::encode(net::PacketType::RoomListRequest));
     else if (_room->phase == net::RoomPhase::Waiting)
         network.send(net::encode(net::ReadyPacket{_wantReady}));
 }
 
-void rtype::GameClient::updateTitle()
+std::string rtype::GameClient::statusText() const
 {
-    std::ostringstream title;
+    std::ostringstream status;
 
-    title << "R-Type";
     if (!isConnected()) {
-        title << " | connecting...";
+        if (connectingTooLong())
+            status << "no answer from " << serverAddress() << ", see the console";
+        else
+            status << "connecting to the server...";
     } else if (!_room) {
-        title << " | looking for a room";
+        status << (_request ? "joining..." : "up and down to choose, enter to select, esc to quit");
     } else if (_room->phase == net::RoomPhase::Waiting) {
         std::size_t ready = 0;
         for (auto const &m : _room->members)
             ready += m.ready;
-        title << " | room " << _room->roomId << ": " << _room->members.size() << "/"
-              << int(_room->maxPlayers) << " players, " << ready
-              << " ready | Enter: " << (_wantReady ? "not ready" : "ready");
+        status << "room " << _room->roomId << ", " << _room->members.size() << "/"
+               << int(_room->maxPlayers) << " players, " << ready << " ready.   enter to "
+               << (_wantReady ? "cancel" : "get ready") << ", esc to leave";
     } else {
-        title << " | in game" << (_localShip ? "" : " (destroyed)");
+        status << "in game" << (_localShip ? "" : ", destroyed") << ".   esc to leave";
     }
     if (!_banner.empty())
-        title << " | " << _banner;
-    if (title.str() != _title) {
-        _title = title.str();
+        status << ".   " << _banner;
+    return status.str();
+}
+
+void rtype::GameClient::updateTitle()
+{
+    std::string const title = "R-Type | " + statusText();
+
+    if (title != _title) {
+        _title = title;
         _engine.getModule<rengine::GraphicsManager>().setTitle(_title);
     }
+}
+
+std::string rtype::GameClient::serverAddress() const
+{
+    auto const &server = _engine.getModule<rengine::NetworkManager>().remoteEndpoint();
+
+    return server.address().to_string() + " port " + std::to_string(server.port());
+}
+
+bool rtype::GameClient::connectingTooLong() const
+{
+    return !isConnected() && Clock::now() - _connectingSince >= CONNECT_HINT_DELAY;
 }
 
 bool rtype::GameClient::shouldSendConnect()

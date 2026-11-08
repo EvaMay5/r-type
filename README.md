@@ -38,8 +38,8 @@ our own binary protocol, specified in the [protocol RFC](docs/protocol.md).
 | [`docs/`](docs/index.md) | Developer documentation. |
 
 > [!NOTE]
-> **Status: work in progress.** A lobby with up to 4 players in one room, enemy waves,
-> missiles, scrolling background and music. The server hosts one room at a time for now.
+> **Status: work in progress.** A main menu listing the rooms, up to 8 rooms playing at the
+> same time with up to 4 players each, enemy waves, a boss, scrolling background and music.
 
 ## Features
 

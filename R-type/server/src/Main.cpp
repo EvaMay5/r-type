@@ -5,19 +5,17 @@
 ** main
 */
 
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
 #include "Engine.hpp"
 #include "NetworkManager.hpp"
-#include "ScriptManager.hpp"
 #include "GameServer.hpp"
 #include "Lobby.hpp"
 #include "Protocol.hpp"
-#include "SceneManager.hpp"
-#include "ServerSceneBindings.hpp"
-#include "ServerScriptBindings.hpp"
 #include "ServerSystems.hpp"
+#include "World.hpp"
 
 int main(int ac, char **av)
 {
@@ -43,22 +41,20 @@ int main(int ac, char **av)
         .worldSize = {rtype::net::WORLD_WIDTH, rtype::net::WORLD_HEIGHT},
     });
     auto &network = engine.addModule<rengine::NetworkManager>();
-    auto &scripts = engine.addModule<rengine::ScriptManager>("assets/scripts");
-    auto &scenes =
-        engine.addModule<rengine::SceneManager>("assets/scenes/server", "assets/prefabs/server");
 
     if (!network.host(port))
         return 84;
     std::cout << "[Server] listening on UDP port " << port << std::endl;
 
     rtype::GameServer server(engine);
-    rtype::registerServerScriptBindings(scripts, scenes, server);
-    if (!rtype::loadAllScripts(scripts))
-        return 84;
     rtype::Lobby lobby(server);
+    try {
+        rtype::World check(server, lobby, 0);
+    } catch (std::exception const &e) {
+        std::cerr << "[Server] " << e.what() << std::endl;
+        return 84;
+    }
     rtype::registerServerSystems(engine, server, lobby);
-    rtype::registerServerSceneBindings(scenes, server, lobby);
-    scenes.changeScene(rtype::Lobby::LOBBY_SCENE);
     engine.run();
     return 0;
 }

@@ -29,6 +29,8 @@ namespace rtype {
             auto &network = e.getModule<rengine::NetworkManager>();
 
             while (auto packet = network.pollPacket()) {
+                if (packet->sender != network.remoteEndpoint())
+                    continue;
                 auto type = net::decodeType(packet->data);
                 if (!type)
                     continue;
