@@ -29,6 +29,9 @@ endif()
 
 add_subdirectory(R-engine)
 add_subdirectory(R-type)
+if(RTYPE_BUILD_CLIENT)
+    add_subdirectory(Block-break)
+endif()
 
 if(RTYPE_BUILD_TESTS)
     enable_testing()

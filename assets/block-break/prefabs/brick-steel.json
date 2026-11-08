@@ -1,0 +1,23 @@
+{
+  "components": {
+    "Transform": {},
+    "Sprite": {
+      "texture": "block-break/bricks.png",
+      "rect": [
+        0,
+        192,
+        96,
+        32
+      ],
+      "z": 1
+    },
+    "HitBox": {
+      "size": [
+        96,
+        32
+      ]
+    },
+    "Life": 3,
+    "Brick": 50
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "components": {
+    "Transform": {},
+    "Velocity": {},
+    "Sprite": { "texture": "block-break/ball.png", "z": 3 },
+    "HitBox": { "size": [20, 20] },
+    "Damages": 1,
+    "Ball": { "speed": 7, "speedUp": 0.08, "maxSpeed": 13 }
+  }
+}
