@@ -54,6 +54,8 @@ namespace rtype {
         bool isPlaying() const { return _playing; }
         void startPlaying(Client &client, std::size_t slot);
         void stopPlaying();
+        bool isWorldHidden() const { return _worldHidden; }
+        void setWorldHidden(bool hidden) { _worldHidden = hidden; }
 
         std::optional<std::size_t> spawnShip(std::size_t slot);
         std::size_t spawnMissile(float x, float y);
@@ -87,6 +89,7 @@ namespace rtype {
         std::uint32_t _nextNetId = 1;
         std::uint32_t _nextClientId = 1;
         bool _playing = false;
+        bool _worldHidden = false;
 
         rengine::entity_t spawnReplicated(std::uint8_t type);
         void spawnExplosion(rengine::Vector2f center, bool big);
