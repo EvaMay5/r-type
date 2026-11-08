@@ -9,6 +9,7 @@
 #include <string>
 #include "ServerSceneBindings.hpp"
 #include "GameServer.hpp"
+#include "HideWorldBehavior.hpp"
 #include "Lobby.hpp"
 #include "LoseWhenNoPlayersBehavior.hpp"
 #include "NetworkIdentity.hpp"
@@ -65,6 +66,9 @@ void rtype::registerServerSceneBindings(rengine::SceneManager &scenes, GameServe
                             [](json const &p) { return std::make_unique<WavesBehavior>(p); });
     scenes.registerBehavior("loseWhenNoPlayers", [](json const &p) {
         return std::make_unique<LoseWhenNoPlayersBehavior>(p);
+    });
+    scenes.registerBehavior("hideWorld", [&server](json const &) {
+        return std::make_unique<HideWorldBehavior>(server);
     });
     scenes.registerBehavior("returnToLobby", [&lobby](json const &) {
         return std::make_unique<ReturnToLobbyBehavior>(lobby);

@@ -5,6 +5,6 @@
     }
   ],
   "transitions": {
-    "start": "level1"
+    "start": "startLvl1"
   }
 }
