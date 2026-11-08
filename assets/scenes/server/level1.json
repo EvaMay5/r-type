@@ -3,24 +3,6 @@
     {
       "type": "waves",
       "waves": [
-        {
-          "at": 0,
-          "prefab": "enemy",
-          "count": 10,
-          "interval": 90
-        },
-        {
-          "at": 360,
-          "prefab": "zigzag",
-          "count": 6,
-          "interval": 60
-        },
-        {
-          "at": 840,
-          "prefab": "seeker",
-          "count": 4,
-          "interval": 110
-        }
       ]
     },
     {
