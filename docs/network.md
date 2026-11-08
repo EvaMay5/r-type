@@ -125,6 +125,9 @@ repeats also keep the client from timing out while it waits.
 | Reordered packets | `Input.sequence` and `Snapshot.tick` only go up: anything older than the last applied one is dropped (comparison is wrap-safe). |
 | Late or bunched inputs | The server queues them (`PlayerInput::queue`, at most 4) and applies one per tick, like the client predicted them. With nothing queued, the previous keys are kept. |
 | Silent peer | The server drops a client after 5 s without packets (its ship is destroyed, it leaves its room). The client goes back to "connecting" after 5 s without packets. |
+| Server never answers | After 5 s without a `Welcome`, the client shows "no answer from <address>" and prints in the console what to check: the address, the server's firewall, and that both builds use the same protocol version. |
+| Packets from a stranger | The client drops every datagram whose source is not the server's endpoint, so nobody else can inject a `Snapshot`, `RoomState` or `ServerFull`. |
+| Socket errors | `NetworkManager` logs send errors, receive errors, oversized sends (more than 1400 bytes) and a full incoming queue, at most once per second per kind with a count of the hidden repeats. "Port unreachable" (`connection_reset` / `connection_refused`, reported by Windows when the server is down) is ignored: the `Connect` retries and the timeout already cover it. |
 
 ## Lag
 

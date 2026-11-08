@@ -31,6 +31,7 @@ namespace rtype {
     public:
         using Clock = std::chrono::steady_clock;
         static constexpr auto CONNECT_RETRY = std::chrono::milliseconds(500);
+        static constexpr auto CONNECT_HINT_DELAY = std::chrono::seconds(5);
         static constexpr auto SERVER_TIMEOUT = std::chrono::seconds(5);
         static constexpr auto LOBBY_RETRY = std::chrono::milliseconds(500);
         static constexpr double INTERPOLATION_DELAY = 0.1;
@@ -122,6 +123,8 @@ namespace rtype {
         std::optional<std::uint32_t> _lastSnapshotTick;
         std::uint32_t _inputSequence = 0;
         Clock::time_point _lastConnectAttempt{};
+        Clock::time_point _connectingSince = Clock::now();
+        bool _connectHintShown = false;
         Clock::time_point _lastPacket{};
 
         std::optional<std::size_t> _localShip;
@@ -167,6 +170,8 @@ namespace rtype {
         void selectEntry();
         bool inMenu() const { return isConnected() && !_room; }
         std::string statusText() const;
+        std::string serverAddress() const;
+        bool connectingTooLong() const;
         std::size_t spawnText(float y, int size);
         void reconcile(rengine::Vector2f server, std::uint32_t ackInput);
         void moveEntity(std::size_t entity, rengine::Vector2f position);

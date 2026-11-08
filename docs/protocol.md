@@ -497,7 +497,7 @@ on **repeated state** instead:
 The version field changes every time the layout of a packet changes. Peers with different
 versions cannot talk: every packet is discarded by rule 7.1-3, so the client never
 receives `Welcome` and stays in the Connecting state. A client SHOULD tell the user when
-it has been connecting for a long time.
+it has been connecting for a long time. The reference client does so after 5 seconds.
 
 ## 8. Security Considerations
 
@@ -505,7 +505,8 @@ RTNP is designed for games on a trusted local network. It provides **no**
 authentication, encryption or integrity protection.
 
 - **Spoofing.** A client is only identified by its source endpoint. Anyone who can send
-  datagrams with that source address can act as that client.
+  datagrams with that source address can act as that client. A client MUST ignore every
+  datagram whose source is not the server endpoint it sends to.
 - **Eavesdropping and tampering.** All traffic is in clear text.
 - **Malformed input.** Receivers MUST apply every check of section 7.1. No field of a
   packet may be used as a size, index or count without first checking it against the

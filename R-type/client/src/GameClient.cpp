@@ -645,6 +645,8 @@ void rtype::GameClient::onWelcome(std::uint32_t clientId)
 
 void rtype::GameClient::resetConnection()
 {
+    _connectingSince = Clock::now();
+    _connectHintShown = false;
     resetWorld();
     _clientId.reset();
     _room.reset();
@@ -746,6 +748,15 @@ void rtype::GameClient::updateLobby()
 
     updateTitle();
     updateMenu();
+    if (connectingTooLong() && !_connectHintShown) {
+        _connectHintShown = true;
+        std::cerr << "[Client] no answer from " << serverAddress() << " after "
+                  << CONNECT_HINT_DELAY.count() << " s. Check the server address, that UDP port "
+                  << _engine.getModule<rengine::NetworkManager>().remoteEndpoint().port()
+                  << " is open in the server's firewall, and that the client and the server are "
+                     "built from the same version (protocol "
+                  << int(net::VERSION) << ")." << std::endl;
+    }
     if (!isConnected() || now < _nextLobbyRequest)
         return;
     _nextLobbyRequest = now + LOBBY_RETRY;
@@ -763,7 +774,10 @@ std::string rtype::GameClient::statusText() const
     std::ostringstream status;
 
     if (!isConnected()) {
-        status << "connecting to the server...";
+        if (connectingTooLong())
+            status << "no answer from " << serverAddress() << ", see the console";
+        else
+            status << "connecting to the server...";
     } else if (!_room) {
         status << (_request ? "joining..." : "up and down to choose, enter to select, esc to quit");
     } else if (_room->phase == net::RoomPhase::Waiting) {
@@ -789,6 +803,18 @@ void rtype::GameClient::updateTitle()
         _title = title;
         _engine.getModule<rengine::GraphicsManager>().setTitle(_title);
     }
+}
+
+std::string rtype::GameClient::serverAddress() const
+{
+    auto const &server = _engine.getModule<rengine::NetworkManager>().remoteEndpoint();
+
+    return server.address().to_string() + " port " + std::to_string(server.port());
+}
+
+bool rtype::GameClient::connectingTooLong() const
+{
+    return !isConnected() && Clock::now() - _connectingSince >= CONNECT_HINT_DELAY;
 }
 
 bool rtype::GameClient::shouldSendConnect()
