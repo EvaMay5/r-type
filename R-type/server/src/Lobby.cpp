@@ -42,8 +42,8 @@ void rtype::Lobby::sendRoomList(GameServer::Client const &client)
 
 void rtype::Lobby::createRoom(GameServer::Client &client, net::RoomCreatePacket const &request)
 {
-    if (Room *current = roomOf(client.id))
-        return sendState(*current);
+    if (auto current = roomOf(client.id))
+        return sendState(current->get());
     if (request.maxPlayers < 1 || request.maxPlayers > net::MAX_PLAYERS)
         return sendError(client, net::RoomErrorCode::InvalidParams);
     if (_rooms.size() >= MAX_HOSTED_ROOMS)
@@ -61,42 +61,44 @@ void rtype::Lobby::createRoom(GameServer::Client &client, net::RoomCreatePacket 
 
 void rtype::Lobby::joinRoom(GameServer::Client &client, net::RoomJoinPacket const &request)
 {
-    Room *current = roomOf(client.id);
+    auto current = roomOf(client.id);
 
-    if (current && current->id == request.roomId)
-        return sendState(*current);
-    Room *room = findRoom(request.roomId);
+    if (current && current->get().id == request.roomId)
+        return sendState(current->get());
+    auto room = findRoom(request.roomId);
     if (!room)
         return sendError(client, net::RoomErrorCode::RoomNotFound);
-    if (room->phase != net::RoomPhase::Waiting)
+    if (room->get().phase != net::RoomPhase::Waiting)
         return sendError(client, net::RoomErrorCode::GameInProgress);
-    if (room->members.size() >= room->maxPlayers)
+    if (room->get().members.size() >= room->get().maxPlayers)
         return sendError(client, net::RoomErrorCode::RoomFull);
     if (current)
         leaveRoom(client);
-    addMember(*findRoom(request.roomId), client);
+    if (auto target = findRoom(request.roomId))
+        addMember(target->get(), client);
 }
 
 void rtype::Lobby::leaveRoom(GameServer::Client &client)
 {
-    if (Room *room = roomOf(client.id))
-        removeMember(*room, client.id);
+    if (auto room = roomOf(client.id))
+        removeMember(room->get(), client.id);
 }
 
 void rtype::Lobby::setReady(GameServer::Client &client, bool ready)
 {
-    Room *room = roomOf(client.id);
-    if (!room || room->phase != net::RoomPhase::Waiting)
+    auto found = roomOf(client.id);
+    if (!found || found->get().phase != net::RoomPhase::Waiting)
         return;
-    auto member = std::find_if(room->members.begin(), room->members.end(),
+    Room &room = found->get();
+    auto member = std::find_if(room.members.begin(), room.members.end(),
                                [&client](Member const &m) { return m.clientId == client.id; });
     if (member->ready == ready)
         return;
     member->ready = ready;
-    if (allReady(*room))
-        startGame(*room);
+    if (allReady(room))
+        startGame(room);
     else
-        sendState(*room);
+        sendState(room);
 }
 
 void rtype::Lobby::update()
@@ -123,20 +125,24 @@ void rtype::Lobby::update()
         sendState(room);
 }
 
-rtype::Lobby::Room *rtype::Lobby::findRoom(std::uint16_t id)
+rtype::Lobby::RoomRef rtype::Lobby::findRoom(std::uint16_t id)
 {
     auto it =
         std::find_if(_rooms.begin(), _rooms.end(), [id](Room const &r) { return r.id == id; });
-    return it == _rooms.end() ? nullptr : &*it;
+    if (it == _rooms.end())
+        return std::nullopt;
+    return std::ref(*it);
 }
 
-rtype::Lobby::Room *rtype::Lobby::roomOf(std::uint32_t clientId)
+rtype::Lobby::RoomRef rtype::Lobby::roomOf(std::uint32_t clientId)
 {
     auto it = std::find_if(_rooms.begin(), _rooms.end(), [clientId](Room const &r) {
         return std::any_of(r.members.begin(), r.members.end(),
                            [clientId](Member const &m) { return m.clientId == clientId; });
     });
-    return it == _rooms.end() ? nullptr : &*it;
+    if (it == _rooms.end())
+        return std::nullopt;
+    return std::ref(*it);
 }
 
 void rtype::Lobby::addMember(Room &room, GameServer::Client &client)
@@ -159,11 +165,12 @@ void rtype::Lobby::removeMember(Room &room, std::uint32_t clientId)
     if (it == room.members.end())
         return;
     room.members.erase(it);
-    if (auto *client = _server.findClient(clientId)) {
-        if (client->ship)
-            _server.destroy(*client->ship);
-        client->inGame = false;
-        client->shipNetId = 0;
+    if (auto found = _server.findClient(clientId)) {
+        GameServer::Client &client = found->get();
+        if (client.ship)
+            _server.destroy(*client.ship);
+        client.inGame = false;
+        client.shipNetId = 0;
     }
     std::cout << "[Lobby] client " << clientId << " left room " << room.id << std::endl;
     if (room.members.empty()) {
@@ -189,8 +196,8 @@ void rtype::Lobby::removeMember(Room &room, std::uint32_t clientId)
 void rtype::Lobby::startGame(Room &room)
 {
     for (auto const &m : room.members)
-        if (auto *client = _server.findClient(m.clientId))
-            _server.startPlaying(*client, m.slot);
+        if (auto client = _server.findClient(m.clientId))
+            _server.startPlaying(client->get(), m.slot);
     room.phase = net::RoomPhase::InGame;
     std::cout << "[Lobby] room " << room.id << ": game started" << std::endl;
     scenes().emit(START_OUTCOME);
@@ -224,16 +231,16 @@ void rtype::Lobby::sendState(Room const &room)
                                .scene = scenes().current().value_or("")};
 
     for (auto const &m : room.members) {
-        auto const *client = _server.findClient(m.clientId);
+        auto const client = _server.findClient(m.clientId);
         state.members.push_back({.clientId = m.clientId,
                                  .slot = m.slot,
                                  .ready = m.ready,
-                                 .shipNetId = client ? client->shipNetId : 0});
+                                 .shipNetId = client ? client->get().shipNetId : 0});
     }
     auto const data = net::encode(state);
     for (auto const &m : room.members)
-        if (auto const *client = _server.findClient(m.clientId))
-            _server.sendTo(client->endpoint, data);
+        if (auto const client = _server.findClient(m.clientId))
+            _server.sendTo(client->get().endpoint, data);
 }
 
 void rtype::Lobby::sendError(GameServer::Client const &client, net::RoomErrorCode code)

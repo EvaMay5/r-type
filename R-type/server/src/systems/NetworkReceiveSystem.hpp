@@ -39,11 +39,11 @@ namespace rtype {
                     onConnect(packet->sender);
                     continue;
                 }
-                auto *client = _server.findClient(packet->sender);
+                auto client = _server.findClient(packet->sender);
                 if (!client)
                     continue;
-                client->lastSeen = GameServer::Clock::now();
-                onPacket(e, *client, *type, packet->data);
+                client->get().lastSeen = GameServer::Clock::now();
+                onPacket(e, client->get(), *type, packet->data);
             }
             _server.removeTimedOutClients();
         }
@@ -88,35 +88,36 @@ namespace rtype {
 
         void onConnect(GameServer::Endpoint const &sender)
         {
-            auto *client = _server.findClient(sender);
+            auto client = _server.findClient(sender);
             if (!client)
                 client = _server.addClient(sender);
             if (!client) {
                 _server.sendTo(sender, net::encode(net::PacketType::ServerFull));
                 return;
             }
-            client->lastSeen = GameServer::Clock::now();
-            _server.sendTo(sender, net::encode(net::WelcomePacket{client->id}));
+            client->get().lastSeen = GameServer::Clock::now();
+            _server.sendTo(sender, net::encode(net::WelcomePacket{client->get().id}));
         }
 
         void onInput(rengine::Engine &e, GameServer::Endpoint const &sender,
                      std::span<const std::uint8_t> data)
         {
-            auto *client = _server.findClient(sender);
+            auto found = _server.findClient(sender);
             auto input = net::decodeInput(data);
-            if (!client || !input)
+            if (!found || !input)
                 return;
-            if (client->lastSequence &&
-                static_cast<std::int32_t>(input->sequence - *client->lastSequence) <= 0)
+            GameServer::Client &client = found->get();
+            if (client.lastSequence &&
+                static_cast<std::int32_t>(input->sequence - *client.lastSequence) <= 0)
                 return;
-            client->lastSequence = input->sequence;
-            client->lastSeen = GameServer::Clock::now();
-            if (!client->ship)
+            client.lastSequence = input->sequence;
+            client.lastSeen = GameServer::Clock::now();
+            if (!client.ship)
                 return;
             auto &inputs = e.getRegistry().getComponents<PlayerInput>();
-            if (*client->ship >= inputs.size() || !inputs[*client->ship])
+            if (*client.ship >= inputs.size() || !inputs[*client.ship])
                 return;
-            auto &state = *inputs[*client->ship];
+            auto &state = *inputs[*client.ship];
             state.queue.emplace_back(input->sequence, input->keys);
             while (state.queue.size() > PlayerInput::MAX_QUEUED)
                 state.queue.pop_front();

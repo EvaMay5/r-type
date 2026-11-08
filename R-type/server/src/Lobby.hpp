@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <vector>
 #include "GameServer.hpp"
@@ -57,8 +58,10 @@ namespace rtype {
         std::uint16_t _nextRoomId = 1;
         GameServer::Clock::time_point _nextBroadcast{};
 
-        Room *findRoom(std::uint16_t id);
-        Room *roomOf(std::uint32_t clientId);
+        using RoomRef = std::optional<std::reference_wrapper<Room>>;
+
+        RoomRef findRoom(std::uint16_t id);
+        RoomRef roomOf(std::uint32_t clientId);
         void addMember(Room &room, GameServer::Client &client);
         void removeMember(Room &room, std::uint32_t clientId);
         void startGame(Room &room);

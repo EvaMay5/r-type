@@ -10,9 +10,7 @@
 #include "ResourceManager.hpp"
 
 rengine::SoundManager::SoundManager(Engine &engine) :
-    _engine(engine),
-    _music(nullptr)
-
+    _engine(engine)
 {}
 
 void rengine::SoundManager::shutdown()
